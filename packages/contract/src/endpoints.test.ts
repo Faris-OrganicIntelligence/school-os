@@ -2,6 +2,7 @@ import "./arktype.config.ts";
 import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 import { SafePath } from "./endpoints.ts";
+import { HttpUrl } from "./formats.ts";
 import { PushSubscription } from "./schemas.ts";
 
 describe("push subscriptions", () => {
@@ -45,4 +46,17 @@ describe("SafePath", () => {
   ])("refuses %j", (path) => {
     expect(!(SafePath(path) instanceof type.errors)).toBe(false);
   });
+});
+
+describe("HttpUrl", () => {
+  it.each(["https://example.org/a", " HTTP://example.org "])("accepts %s", (url) => {
+    expect(HttpUrl(url)).not.toBeInstanceOf(type.errors);
+  });
+  // Without "//" a link opens a page inside the app.
+  it.each(["https:example.org", "http:/example.org/a", "javascript:alert(1)"])(
+    "refuses %s",
+    (url) => {
+      expect(HttpUrl(url)).toBeInstanceOf(type.errors);
+    },
+  );
 });

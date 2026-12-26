@@ -1,1 +1,19 @@
-{ "precompile": { "config": "../../packages/contract/src/arktype.config.ts" } }
+{
+  "precompile": {
+    "config": "../../packages/contract/src/arktype.config.ts",
+    "members": {
+      "assert": true,
+      "~standard": true,
+      "meta": false,
+      "methods": false,
+      "withContext": false,
+      "expression": false,
+      "description": false,
+      "json": false,
+      "toJSON": false,
+      "toJsonSchema": false,
+      "~standard.jsonSchema": false
+    },
+    "prune": false
+  }
+}

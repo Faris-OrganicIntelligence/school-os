@@ -11,7 +11,7 @@ const text = type("string | undefined").pipe((v) => v || undefined);
 
 const Env = type({
   "NODE_ENV?": text,
-  PORT: type("string.numeric.parse").to("number.integer > 0").default("3000"),
+  PORT: type("string").pipe(Number).to("number.integer > 0").default("3000"),
   "CONTROL_DATABASE_URL?": text,
   "BETTER_AUTH_SECRET?": text.to(
     type("string")

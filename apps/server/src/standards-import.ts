@@ -147,7 +147,7 @@ export function readCase(file: string): Read<StandardsFile> {
   const parsed = CfPackage(raw);
   if (parsed instanceof type.errors) {
     // No list of items at all: a link to one item, to the list of subjects, or another file.
-    const whole = type({ "CFDocument?": "unknown", CFItems: "unknown[]" });
+    const whole = type({ CFDocument: "unknown", CFItems: "unknown[]" });
     return !(whole(raw) instanceof type.errors)
       ? no({ code: "badFile", detail: fieldOf(parsed) })
       : no({ code: "notPackage" });

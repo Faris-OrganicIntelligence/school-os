@@ -6,17 +6,23 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { buildChecks } from "../web/build-checks.ts";
+import { schoolMapFields } from "../server/src/school-map-fields.ts";
+import { buildChecks, writeChecks } from "../web/build-checks.ts";
 import { buildRecap } from "../web/recap.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-/** The server reads two of the repository's own files as it loads; a browser gets their text instead. */
+/**
+ * The server reads two of the repository's own files as it loads, and its records' descriptions from
+ * their schemas; a browser gets the text instead.
+ */
 const readAtBuild: Plugin = {
   name: "read-at-build",
   enforce: "pre",
   transform(code, id) {
     if (!id.includes("/apps/server/src/")) return undefined;
+    if (id.endsWith("/school-map-fields.ts"))
+      return `export const schoolMapFields = ${JSON.stringify(schoolMapFields)};`;
     return code.replaceAll(
       /readFileSync\(new URL\("([^"]+)", import\.meta\.url\), "utf8"\)/g,
       (_, path: string) => JSON.stringify(readFileSync(new URL(path, `file://${id}`), "utf8")),
@@ -100,9 +106,9 @@ export default defineConfig({
       { find: /^(nodemailer|web-push|@aws-sdk\/client-s3|\.\/pdf-text\.ts)$/, replacement: node },
     ],
   },
-  // The page only: the worker runs the server's code, which reads its own checks as it runs.
   plugins: [buildChecks, react(), tailwindcss(), demoPage],
-  worker: { format: "es", plugins: () => [readAtBuild] },
+  // The worker's checks are written at build time too: building them as it starts can hang WebKit.
+  worker: { format: "es", plugins: () => [readAtBuild, writeChecks()] },
   build: { outDir: at("dist"), emptyOutDir: true, assetsInlineLimit: 0, target: "es2023" },
   preview: { port: 4392, strictPort: true },
 });

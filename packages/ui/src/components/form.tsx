@@ -38,23 +38,31 @@ export const typedNumber = (typed: string) => (typed.trim() === "" ? undefined :
 type Problems = Partial<Record<string, string>>;
 type Words = (issue: ArkError, typed: unknown) => [ParseKeys, Record<string, unknown>?];
 
-/** Our words for the schema's usual refusals. */
+/**
+ * Our words for the schema's usual refusals. The limit is read from ArkType's own words ("at most
+ * 200 characters", "positive"), because the built app's checks carry no other trace of it.
+ */
 const wordsFor: Words = (issue, typed) => {
   if (typed === undefined || typed === null || (typeof typed === "string" && !typed.trim()))
     return ["form.required"];
+  const { expected } = issue;
+  const limit = Number(/-?\d+(\.\d+)?/.exec(expected)?.[0] ?? 0);
   switch (issue.code) {
     case "maxLength":
-      return [Array.isArray(issue.data) ? "form.tooMany" : "form.tooLong", { count: issue.rule }];
+      return [Array.isArray(issue.data) ? "form.tooMany" : "form.tooLong", { count: limit }];
     case "max":
-      return ["form.tooBig", { max: issue.rule }];
+      return ["form.tooBig", { max: limit }];
     case "minLength":
       return ["form.required"];
     case "min":
-      return [issue.exclusive ? "form.notAbove" : "form.tooSmall", { min: issue.rule }];
+      return [
+        /^(positive|more than)/.test(expected) ? "form.notAbove" : "form.tooSmall",
+        { min: limit },
+      ];
     case "divisor":
       return ["form.whole"];
     default:
-      return [issue.meta?.keyword === "string.date.iso" ? "form.date" : "form.invalid"];
+      return [expected.startsWith("an ISO 8601 date") ? "form.date" : "form.invalid"];
   }
 };
 

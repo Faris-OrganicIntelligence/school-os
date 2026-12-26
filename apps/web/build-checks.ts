@@ -31,10 +31,11 @@ const dropUnusedContract: Plugin = {
 };
 
 /**
- * Writes each ArkType check the browser uses as plain code, so ArkType itself isn't downloaded, and
- * drops the rest. Only in a build: it takes ten seconds, and the checks answer the same without it.
+ * Writes each ArkType check as plain code, so ArkType itself isn't downloaded. Only in a build: it
+ * takes a while, and the checks answer the same without it.
  */
-export const buildChecks: Plugin[] = [
-  ...[precompile.vite()].flat().map((plugin): Plugin => ({ ...plugin, apply: "build" })),
-  dropUnusedContract,
-];
+export const writeChecks = () =>
+  [precompile.vite()].flat().map((plugin): Plugin => ({ ...plugin, apply: "build" }));
+
+/** The browser's checks, without the ones it never reads. */
+export const buildChecks: Plugin[] = [...writeChecks(), dropUnusedContract];
