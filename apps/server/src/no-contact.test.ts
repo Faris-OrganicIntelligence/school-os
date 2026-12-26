@@ -23,12 +23,12 @@ describePostgres("No school contact (issue 789)", () => {
   let deliver: (job: DeliveryJob) => Promise<void>;
   /** Sisters, with the same two parents. The office closes contact with him about Layla. */
   const [layla, maryam] = [DEMO.studentHigh, DEMO.studentK5];
-  const father = PersonId.assert("guardian-1");
+  const father = PersonId.parse("guardian-1");
   const mother = DEMO.parent;
   /** Works at the school through a group's role, and starts conversations. */
   const groupStaff = DEMO.newStaff;
   /** A teacher who is also Layla's guardian, in the same family. */
-  const staffParent = PersonId.assert("staff-789");
+  const staffParent = PersonId.parse("staff-789");
   const reason = "Order 789 on file";
 
   const db = () => index.schoolDb(dbs.url("school"));
@@ -641,7 +641,7 @@ describePostgres("No school contact (issue 789)", () => {
   it("never waits for a staff import, nor the import for a message", async () => {
     const { person } = index.schoolSchema;
     // The import updates them in this order; the last is also a parent in the class written to.
-    const ids = [DEMO.office, DEMO.teacher, PersonId.assert("staff-homeroom-4")];
+    const ids = [DEMO.office, DEMO.teacher, PersonId.parse("staff-homeroom-4")];
     const rows = await db().select().from(person).where(inArray(person.id, ids));
     const csv = [
       "staff_id,given_name,family_name,email,phone,title",

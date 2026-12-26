@@ -318,7 +318,7 @@ export async function seed({
       await tx.insert(t.syllabus).values(
         data.syllabi.map((s) => ({
           ...s,
-          sectionId: SectionId.assert(s.sectionId),
+          sectionId: SectionId.parse(s.sectionId),
           schoolId: data.school.id,
         })),
       );

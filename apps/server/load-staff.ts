@@ -18,7 +18,7 @@ const { app } = await import("./src/app.ts");
 const { seed } = await import("./src/db/seed.ts");
 const as = serverAs(() => app);
 const teacher = as(DEMO.teacher).staffHub;
-const colleague = PersonId.assert("staff-science");
+const colleague = PersonId.parse("staff-science");
 const sql = new Client({ connectionString: url });
 let peak = 0;
 const print = (value: string) => process.stdout.write(value + "\n");

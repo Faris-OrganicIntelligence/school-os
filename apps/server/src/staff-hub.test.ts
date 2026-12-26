@@ -1,13 +1,12 @@
-import "@school-os/contract/arktype.config";
 import { mkdtemp, readFile, rm, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join as joinPath } from "node:path";
 import { hubTitle } from "@school-os/contract/staff-text";
-import { valid, type HubSend, type HubTarget, type HubPoll, PersonId } from "@school-os/contract";
+import { type HubSend, type HubTarget, type HubPoll, PersonId } from "@school-os/contract";
 import { DEMO } from "@school-os/fake-data";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { type } from "arktype";
+import { z } from "zod";
 import { describePostgres } from "./testing.ts";
 import { FAKE_SCHOOL_NOW, serverAs, suiteDatabases } from "./test-databases.ts";
 
@@ -23,7 +22,7 @@ describePostgres("Staff Hub on PostgreSQL", () => {
   const db = () => index.schoolDb(dbs.url("a"));
   const as = serverAs(() => app);
   const sara = as(DEMO.teacher).staffHub;
-  const imranId = PersonId.assert("staff-science");
+  const imranId = PersonId.parse("staff-science");
   const imran = as(imranId).staffHub;
   const head = as(DEMO.principal).staffHub;
   const outside = as(DEMO.homeroomTeacher).staffHub;
@@ -1013,7 +1012,7 @@ describePostgres("Staff Hub on PostgreSQL", () => {
         const event = /^event: (.*)$/m.exec(block)?.[1];
         const data = /^data: (.*)$/m.exec(block)?.[1];
         if (event && data)
-          frames.push({ event, data: type("Record<string, unknown>").assert(JSON.parse(data)) });
+          frames.push({ event, data: z.record(z.string(), z.unknown()).parse(JSON.parse(data)) });
       }
     };
     /** The next frame of this kind, waiting up to `ms`. */
@@ -1218,11 +1217,11 @@ describePostgres("Staff Hub on PostgreSQL", () => {
       await joiner.next("status");
       await reader.next("status");
       stopListening = index.listen(db(), "hub_live", (text) => text && notes.push(text));
-      const topicNote = type({
-        k: "'c'",
-        "p?": "string[] | undefined",
-        "ch?": "string | undefined",
-        c: type({ "topicId?": "string | null | undefined" }).onUndeclaredKey("ignore"),
+      const topicNote = z.object({
+        k: z.literal("c"),
+        p: z.array(z.string()).optional(),
+        ch: z.string().optional(),
+        c: z.object({ topicId: z.string().nullish() }).loose(),
       });
       await head.send(
         send(
@@ -1237,11 +1236,11 @@ describePostgres("Staff Hub on PostgreSQL", () => {
       );
       expect(await reader.next("change")).toMatchObject({ topicId: old, actorId: DEMO.principal });
       const deadline = Date.now() + 3000;
-      let sent: typeof topicNote.infer | undefined;
+      let sent: z.infer<typeof topicNote> | undefined;
       while (!sent && Date.now() < deadline) {
         sent = notes
-          .map((text) => valid(topicNote, JSON.parse(text)))
-          .find((note) => note?.c.topicId === old);
+          .map((text) => topicNote.safeParse(JSON.parse(text)))
+          .find((m) => m.success && m.data.c.topicId === old)?.data;
         if (!sent) await new Promise((resolve) => setTimeout(resolve, 20));
       }
       // The note names the topic's readers, not the channel, whose members include the joiner.
@@ -2663,7 +2662,7 @@ describePostgres("Staff Hub on PostgreSQL", () => {
         }),
       );
       expect(response.status).toBe(201);
-      const { key } = type({ key: "string" }).assert(await response.json());
+      const { key } = z.object({ key: z.string() }).parse(await response.json());
       const lastWeek = new Date(Date.now() - 7 * 86400000);
       await utimes(joinPath(dir, schoolId, key), lastWeek, lastWeek);
       return { key, name, type: "text/plain", caption: "" };

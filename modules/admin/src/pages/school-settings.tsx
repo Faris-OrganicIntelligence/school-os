@@ -1,6 +1,4 @@
-import "@school-os/contract/arktype.config";
-import { type } from "arktype";
-import { PAPER_SIZES, errorKind, holds, MemoSettings, PrintSettings } from "@school-os/contract";
+import { errorKind, holds, MemoSettings, PrintSettings } from "@school-os/contract";
 import { ReasonChoicesSection } from "@school-os/module-attendance";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,8 +26,6 @@ import {
 import { CategorySection } from "./category-settings.tsx";
 import { CheckSetting } from "./check-setting.tsx";
 import { ClosedGradesSection } from "./closed-grades-settings.tsx";
-
-const MemoTime = MemoSettings.get("time");
 
 /** The school's own settings (issue 672): its printouts, emergency alerts, weekly memo, absence reasons, grade categories and closed quarters. */
 export function SchoolSettingsPage() {
@@ -64,7 +60,7 @@ function PrintSection({ settings }: { settings: PrintSettings }) {
       onSuccess: () => toast.success(t("schoolSettings.saved")),
       onError: () => toast.error(t("schoolSettings.failed")),
     });
-  const papers = PAPER_SIZES.map((value) => ({
+  const papers = PrintSettings.shape.paperSize.options.map((value) => ({
     value,
     label: t(`schoolSettings.paper.${value}`),
   }));
@@ -78,8 +74,8 @@ function PrintSection({ settings }: { settings: PrintSettings }) {
             value={settings.paperSize}
             disabled={save.isPending}
             onValueChange={(v) => {
-              const paperSize = PAPER_SIZES.find((size) => size === v);
-              if (paperSize) change({ paperSize });
+              const paperSize = PrintSettings.shape.paperSize.safeParse(v);
+              if (paperSize.success) change({ paperSize: paperSize.data });
             }}
           >
             <SelectTrigger id={`${id}-paper`} className="w-full sm:w-64">
@@ -266,9 +262,9 @@ function DayAndTime({
   const id = useId();
   const days = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: String(d), label: weekdayName(d) }));
   const commit = (field: HTMLInputElement) => {
-    const next = MemoTime(field.value);
-    if (next instanceof type.errors) field.value = time;
-    else if (next !== time) onTime(next);
+    const next = MemoSettings.shape.time.safeParse(field.value);
+    if (!next.success) field.value = time;
+    else if (next.data !== time) onTime(next.data);
   };
   return (
     <fieldset className="flex flex-col gap-2">

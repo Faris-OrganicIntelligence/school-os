@@ -33,7 +33,7 @@ type Settings = MemoSettings & { since?: string; from?: string };
 type Row = typeof t.memoItem.$inferSelect;
 
 /** The actor on the audit entry of a memo that went out by itself: no person did it. */
-const SYSTEM = PersonId.assert("system");
+const SYSTEM = PersonId.parse("system");
 /** A server that was off at the set time still sends this long after it, and no later. */
 const LATE_HOURS = 24;
 

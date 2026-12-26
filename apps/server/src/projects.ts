@@ -26,7 +26,7 @@ const p = t.project;
 type Row = typeof p.$inferSelect;
 type Placed = Pick<Row, "id" | "stage" | "position">;
 
-const toProject = (row: Row) => Project.assert(present(row));
+const toProject = (row: Row) => Project.parse(present(row));
 
 /** The project with this ID, or NOT_FOUND: one closed to this person answers as if it weren't there. */
 async function openProject(tx: SchoolDb, viewer: Viewer, id: string) {

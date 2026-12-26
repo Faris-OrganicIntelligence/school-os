@@ -4,9 +4,8 @@
 //
 // Storage is the source of truth, read afresh on every change, so two open tabs add to one queue
 // instead of overwriting each other, and only one tab at a time sends it (`lock`).
-import "@school-os/contract/arktype.config";
-import { valid, errorKind, ErrorKind, newRequestId } from "@school-os/contract";
-import { type } from "arktype";
+import { errorKind, ErrorKind, newRequestId } from "@school-os/contract";
+import { z } from "zod";
 
 export type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 /** localStorage, reached on each call: when it is blocked even reaching it throws, and the queue copes. */
@@ -16,16 +15,16 @@ export const browserStorage: Storage = {
   removeItem: (key) => localStorage.removeItem(key),
 };
 
-const QueuedChange = type({
-  key: "string",
-  path: "string",
-  input: "unknown",
-  personId: "string",
+const QueuedChange = z.object({
+  key: z.string(),
+  path: z.string(),
+  input: z.unknown(),
+  personId: z.string(),
 });
-export type QueuedChange = typeof QueuedChange.infer;
-const RefusedChange = type({ change: QueuedChange, kind: ErrorKind });
+export type QueuedChange = z.infer<typeof QueuedChange>;
+const RefusedChange = z.object({ change: QueuedChange, kind: ErrorKind });
 /** A queued change the server refused on resend, with why, for a message in the reader's language. */
-export type RefusedChange = typeof RefusedChange.infer;
+export type RefusedChange = z.infer<typeof RefusedChange>;
 
 export const QUEUE_KEY = "school-os:queue";
 export const REFUSED_KEY = "school-os:refused";
@@ -53,17 +52,17 @@ function worthRetrying(error: unknown, path: string) {
 }
 
 /** An attendance save, as far as telling whose marks it holds in which register. */
-const RegisterSave = type({
-  "+": "ignore",
-  "sectionId?": "string | undefined",
-  "groupId?": "string | undefined",
-  date: "string",
-  entries: type({
-    "+": "ignore",
-    studentId: "string",
-    "byDefault?": "true | undefined",
-    "seen?": "string[] | undefined",
-  }).array(),
+const RegisterSave = z.looseObject({
+  sectionId: z.string().optional(),
+  groupId: z.string().optional(),
+  date: z.string(),
+  entries: z.array(
+    z.looseObject({
+      studentId: z.string(),
+      byDefault: z.literal(true).optional(),
+      seen: z.array(z.string()).optional(),
+    }),
+  ),
 });
 export const isRegister = (path: string) =>
   path === "attendance.take" || path === "attendance.takeGroup";
@@ -77,8 +76,8 @@ export const isRegister = (path: string) =>
 function withoutCorrected(earlier: QueuedChange, later: QueuedChange): QueuedChange {
   if (!isRegister(later.path) || earlier.path !== later.path || earlier.personId !== later.personId)
     return earlier;
-  const from = valid(RegisterSave, earlier.input);
-  const to = valid(RegisterSave, later.input);
+  const from = RegisterSave.safeParse(earlier.input).data;
+  const to = RegisterSave.safeParse(later.input).data;
   if (!from || !to || from.date !== to.date) return earlier;
   if (from.sectionId !== to.sectionId || from.groupId !== to.groupId) return earlier;
   // A default never replaces a mark, so it corrects nothing.
@@ -94,12 +93,12 @@ function onlyEntries(
   change: QueuedChange,
   keep: (e: { studentId: string }) => boolean,
 ): QueuedChange | undefined {
-  const input = isRegister(change.path) ? valid(RegisterSave, change.input) : undefined;
+  const input = isRegister(change.path) ? RegisterSave.safeParse(change.input).data : undefined;
   const entries = input?.entries.filter(keep) ?? [];
   return entries.length ? { ...change, input: { ...input, entries } } : undefined;
 }
 /** A register's answer when someone's newer mark stayed for these students (the contract's `Taken`). */
-const Changed = type({ "changed?": "string[] | undefined" });
+const Changed = z.object({ changed: z.array(z.string()).optional() });
 
 /** The server has this key with other marks: the save arrived before `withoutCorrected` changed it. */
 const alreadySaved = (error: unknown, path: string) =>
@@ -126,7 +125,7 @@ const browserLock: Lock = async (run) => {
  * storage is blocked or full the list lives in memory for this tab instead of throwing. Storage then
  * still gets each change that fits, so a reload never brings back an item sent or corrected since.
  */
-function storedList<T>(storage: Storage, key: string, schema: (item: unknown) => T | type.errors) {
+function storedList<T>(storage: Storage, key: string, schema: z.ZodType<T>) {
   let memory: readonly T[] | undefined; // Set while storage lacks part of the list.
   let lastRaw: string | null | undefined;
   let last: readonly T[] = [];
@@ -137,10 +136,10 @@ function storedList<T>(storage: Storage, key: string, schema: (item: unknown) =>
     } catch {
       // Corrupt: start empty rather than stop the app from starting.
     }
-    const list: readonly unknown[] = Array.isArray(parsed) ? parsed : [];
+    const list = z.array(z.unknown()).catch([]).parse(parsed);
     return list.flatMap((item) => {
-      const result = schema(item);
-      return result instanceof type.errors ? [] : [result];
+      const result = schema.safeParse(item);
+      return result.success ? [result.data] : [];
     });
   };
   const stored = (): readonly T[] => {
@@ -238,7 +237,7 @@ export function createOfflineQueue(options: {
    * sent without `seen` always replace, so they aren't asked about.
    */
   const marksDifferingNow = async (change: QueuedChange) => {
-    const input = valid(RegisterSave, change.input);
+    const input = RegisterSave.safeParse(change.input).data;
     const entries = input?.entries.flatMap((e) => (e.seen ? [{ ...e, seen: [] }] : []));
     if (!entries?.length) return undefined;
     try {
@@ -251,7 +250,7 @@ export function createOfflineQueue(options: {
 
   /** Tells the person which of their marks are someone else's now; the rest of the save is in. */
   const reportChanged = (change: QueuedChange, answer: unknown) => {
-    const ids = new Set(valid(Changed, answer)?.changed);
+    const ids = new Set(Changed.safeParse(answer).data?.changed);
     // As it is now: a mark may have been corrected in flight.
     const current = mine().find((c) => c.key === change.key) ?? change;
     const left = onlyEntries(current, (e) => ids.has(e.studentId));

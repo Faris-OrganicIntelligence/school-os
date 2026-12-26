@@ -139,7 +139,7 @@ describePostgres("families of students who left (issue 925)", () => {
   const send: Record<News, () => Promise<string>> = {
     school: () => announce({ scope: "school" }),
     grade: () => announce({ scope: "grade", gradeLevel: person(soloChild).gradeLevel! }),
-    class: () => announce({ scope: "section", sectionId: SectionId.assert(section.id) }),
+    class: () => announce({ scope: "section", sectionId: SectionId.parse(section.id) }),
     group: async () => {
       const t = index.schoolSchema;
       await db()
@@ -277,7 +277,7 @@ describePostgres("families of students who left (issue 925)", () => {
       events: (await soloView.calendar.events(range)).some((e) => e.audience.scope === "school"),
       conferences: (await soloView.conferences.list()).length > 0,
       lunch: (await soloView.lunch.menus()).orderFor.some((e) => e.personId === soloChild),
-      units: await code(soloView.units.list({ sectionId: SectionId.assert(section.id) })),
+      units: await code(soloView.units.list({ sectionId: SectionId.parse(section.id) })),
       grades: await code(soloView.gradebook.studentGrades({ studentId: soloChild })),
     });
     const before = await listed();
@@ -307,7 +307,7 @@ describePostgres("families of students who left (issue 925)", () => {
     const before = (await notices()).length;
     // No mark is saved for a day after they left (issue 947), so nothing to send.
     const taken = teacher.attendance.take({
-      sectionId: SectionId.assert(section.id),
+      sectionId: SectionId.parse(section.id),
       date: TODAY,
       entries: [{ studentId: soloChild, status: "absent" }],
     });
@@ -323,7 +323,7 @@ describePostgres("families of students who left (issue 925)", () => {
     await leave(TODAY);
     const before = await notices();
     await as(DEMO.principal).messaging.start({
-      sectionId: SectionId.assert(section.id),
+      sectionId: SectionId.parse(section.id),
       studentIds: [soloChild],
       subject: "Records",
       body: "Your records are ready.",
@@ -351,7 +351,7 @@ describePostgres("families of students who left (issue 925)", () => {
       .insert(t.pushSubscription)
       .values({
         endpoint: "https://push.example.test/1",
-        personId: PersonId.assert(soloChild),
+        personId: PersonId.parse(soloChild),
         keys: { p256dh: "a", auth: "b" },
       });
     held = [];
@@ -377,7 +377,7 @@ describePostgres("families of students who left (issue 925)", () => {
     const rows = await db()
       .select({ leftOn: t.person.leftOn })
       .from(t.person)
-      .where(inArray(t.person.id, [PersonId.assert(solo), PersonId.assert(soloChild)]));
+      .where(inArray(t.person.id, [PersonId.parse(solo), PersonId.parse(soloChild)]));
     expect(rows.map((r) => r.leftOn)).toEqual([null, null]);
   });
 
@@ -417,9 +417,9 @@ describePostgres("families of students who left (issue 925)", () => {
     };
     const records = { "class list": true, todo: "ok", grades: "ok", attendance: "ok" };
     const table = {
-      "left, sibling stayed": await answers(DEMO.parent, PersonId.assert(sibling)),
-      "stayed, sibling left": await answers(DEMO.parent, PersonId.assert(k5)),
-      "only child left": await answers(solo, PersonId.assert(soloChild)),
+      "left, sibling stayed": await answers(DEMO.parent, PersonId.parse(sibling)),
+      "stayed, sibling left": await answers(DEMO.parent, PersonId.parse(k5)),
+      "only child left": await answers(solo, PersonId.parse(soloChild)),
     };
     const news = (family: boolean, own: boolean) => ({
       "school news": family,
@@ -446,7 +446,7 @@ describePostgres("families of students who left (issue 925)", () => {
     await db()
       .update(index.schoolSchema.person)
       .set({ leftOn: TODAY })
-      .where(eq(index.schoolSchema.person.id, PersonId.assert(before[0])));
+      .where(eq(index.schoolSchema.person.id, PersonId.parse(before[0])));
     const after = (await as(DEMO.parent).core.me()).students;
     expect(after.map((s) => [s.id, s.left])).toEqual(
       [...before.slice(1), before[0]!].map((id) => [id, id === before[0] ? true : undefined]),
@@ -457,22 +457,22 @@ describePostgres("families of students who left (issue 925)", () => {
   it("keeps a booked conference listed and cancellable, and names it in a sibling's clash", async () => {
     const taught = (student: PersonId) =>
       data.sections.filter((s) => s.studentIds.includes(student)).flatMap((s) => s.teacherIds);
-    const teacherA = taught(PersonId.assert(sibling)).find(
-      (id) => !taught(PersonId.assert(k5)).includes(id),
+    const teacherA = taught(PersonId.parse(sibling)).find(
+      (id) => !taught(PersonId.parse(k5)).includes(id),
     )!;
-    const teacherB = taught(PersonId.assert(k5)).find(
-      (id) => !taught(PersonId.assert(sibling)).includes(id),
+    const teacherB = taught(PersonId.parse(k5)).find(
+      (id) => !taught(PersonId.parse(sibling)).includes(id),
     )!;
     const at = { date: "2027-01-13", time: "13:00", count: 1, minutes: 20 };
     const [first] = await as(teacherA).conferences.offer(at);
     const [second] = await as(teacherB).conferences.offer(at);
     const parent = as(DEMO.parent);
-    await parent.conferences.book({ slotId: first!.id, studentId: PersonId.assert(sibling) });
+    await parent.conferences.book({ slotId: first!.id, studentId: PersonId.parse(sibling) });
     await leftBefore948(TODAY);
     const listed = (await parent.conferences.list()).find((s) => s.id === first!.id);
     expect(listed?.studentIds).toContain(sibling);
     const clash = await parent.conferences
-      .book({ slotId: second!.id, studentId: PersonId.assert(k5) })
+      .book({ slotId: second!.id, studentId: PersonId.parse(k5) })
       .catch((e: unknown) => (e instanceof ORPCError ? e.data : e));
     expect(clash).toEqual({ clashWith: first!.id });
     await parent.conferences.cancel({ slotId: first!.id });
@@ -499,7 +499,7 @@ describePostgres("families of students who left (issue 925)", () => {
         .filter((m) => !before.has(m.id))
         .map((m) => m.body);
     };
-    const studentId = PersonId.assert(soloChild);
+    const studentId = PersonId.parse(soloChild);
     await parent.conferences.book({ slotId: times[0]!.id, studentId });
     expect((await cancelled(times[0]!.id)).join()).toContain("Book another time");
     await parent.conferences.book({ slotId: times[1]!.id, studentId });

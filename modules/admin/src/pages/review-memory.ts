@@ -1,6 +1,6 @@
 // An interrupted import (closed tab, lost connection) saves nothing, but the office's review choices
 // stay on the device as a draft, so choosing the same file again picks up where they left off (#22).
-import { valid, ClassroomDecisions, DECISIONS, type Decision } from "@school-os/contract";
+import { ClassroomDecisions, DECISIONS, type Decision } from "@school-os/contract";
 
 const isDecision = (v: unknown): v is Decision => DECISIONS.some((d) => d === v);
 
@@ -40,7 +40,7 @@ export function restoreDecisions(
 /** A Classroom import's saved choices (one draft per class and section), or none if they can't be read. */
 export function restoreClassroom(saved: string): ClassroomDecisions {
   try {
-    return valid(ClassroomDecisions, JSON.parse(saved)) ?? [];
+    return ClassroomDecisions.catch([]).parse(JSON.parse(saved));
   } catch {
     return [];
   }

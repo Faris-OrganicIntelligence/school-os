@@ -75,12 +75,12 @@ describePostgres("the Students list and a student's page (issue 946)", () => {
     for (const who of [DEMO.teacher, DEMO.parent, DEMO.student612, DEMO.billing, DEMO.newStaff]) {
       expect(await code(as(who).students.list({}))).toBe("FORBIDDEN");
       expect(await code(as(who).students.get({ studentId: leaver }))).toBe("FORBIDDEN");
-      expect(await code(as(who).students.get({ studentId: PersonId.assert("student-none") }))).toBe(
+      expect(await code(as(who).students.get({ studentId: PersonId.parse("student-none") }))).toBe(
         "FORBIDDEN",
       );
     }
     const office = as(DEMO.office);
-    expect(await code(office.students.get({ studentId: PersonId.assert("student-none") }))).toBe(
+    expect(await code(office.students.get({ studentId: PersonId.parse("student-none") }))).toBe(
       "NOT_FOUND",
     );
     expect(await code(office.students.get({ studentId: DEMO.teacher }))).toBe("NOT_FOUND");

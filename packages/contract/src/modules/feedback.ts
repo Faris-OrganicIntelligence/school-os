@@ -1,38 +1,32 @@
-import "../arktype.config.ts";
-import { type } from "arktype";
+import * as z from "zod";
 import { api, postRead } from "../procedure.ts";
 import { IsoDateTime, SchoolScoped } from "../record.ts";
 import { Language, PersonId } from "../schemas.ts";
 import { ErrorRef } from "./incidents.ts";
 
 /** What a note is about, picked with one tap. Notes from before the choice existed are "idea". */
-export const FEEDBACK_CATEGORIES = ["broken", "confusing", "expected_other", "idea"] as const;
-export const FeedbackCategory = type.enumerated(...FEEDBACK_CATEGORIES);
-export type FeedbackCategory = typeof FeedbackCategory.infer;
-export const FEEDBACK_STATUSES = ["open", "resolved"] as const;
-export const FeedbackStatus = type.enumerated(...FEEDBACK_STATUSES);
-export type FeedbackStatus = typeof FeedbackStatus.infer;
-
-const AppVersion = type("string <= 100");
-const Viewport = type("'phone' | 'tablet' | 'desktop'");
+export const FeedbackCategory = z.enum(["broken", "confusing", "expected_other", "idea"]);
+export type FeedbackCategory = z.infer<typeof FeedbackCategory>;
+export const FeedbackStatus = z.enum(["open", "resolved"]);
+export type FeedbackStatus = z.infer<typeof FeedbackStatus>;
 
 /** A note from the feedback button on every screen until beta ends (issue 132): who sent it and from which page. */
-export const Feedback = SchoolScoped.merge({
+export const Feedback = SchoolScoped.extend({
   at: IsoDateTime,
   personId: PersonId,
-  personName: "string",
-  page: "string <= 500",
+  personName: z.string(),
+  page: z.string().max(500),
   /** Blank when the category and page say enough. */
-  note: "string <= 5000",
+  note: z.string().max(5000),
   category: FeedbackCategory,
   status: FeedbackStatus,
   /** The code of the error the person was shown, as in the incident list. */
-  errorRef: ErrorRef.or("null"),
-  appVersion: AppVersion.or("null"),
-  language: Language.or("null"),
-  viewport: Viewport.or("null"),
+  errorRef: ErrorRef.nullable(),
+  appVersion: z.string().max(100).nullable(),
+  language: Language.nullable(),
+  viewport: z.enum(["phone", "tablet", "desktop"]).nullable(),
 });
-export type Feedback = typeof Feedback.infer;
+export type Feedback = z.infer<typeof Feedback>;
 
 export const feedbackProcedures = {
   send: api
@@ -42,23 +36,18 @@ export const feedbackProcedures = {
       summary: "Save a note from the feedback button with the page it came from. Anyone signed in",
     })
     .input(
-      Feedback.pick("page", "note")
-        .merge({
+      Feedback.pick({ page: true, note: true })
+        .extend({
           category: FeedbackCategory.default("idea"),
-          "errorRef?": ErrorRef.or("undefined"),
-          "appVersion?": AppVersion.or("undefined"),
-          "language?": Language.or("undefined"),
-          "viewport?": Viewport.or("undefined"),
+          errorRef: ErrorRef.optional(),
+          appVersion: Feedback.shape.appVersion.unwrap().optional(),
+          language: Language.optional(),
+          viewport: Feedback.shape.viewport.unwrap().optional(),
         })
         // A page that broke or confused someone is worth knowing about without a word; an idea isn't.
-        .narrow(
-          (f, ctx) =>
-            f.category !== "idea" ||
-            f.note.trim() !== "" ||
-            ctx.reject({ message: "Invalid input", relativePath: ["note"] }),
-        ),
+        .refine((f) => f.category !== "idea" || f.note.trim() !== "", { path: ["note"] }),
     )
-    .output(type({ id: "string" })),
+    .output(z.object({ id: z.string() })),
   list: postRead
     .route({
       method: "POST",
@@ -66,7 +55,7 @@ export const feedbackProcedures = {
       summary: "Every feedback note, newest first. Principal only, for triage",
     })
     .errors({ FORBIDDEN: {} })
-    .output(Feedback.array()),
+    .output(z.array(Feedback)),
   setStatus: api
     .route({
       method: "POST",
@@ -74,6 +63,6 @@ export const feedbackProcedures = {
       summary: "Mark a feedback note resolved, or open again. Principal only",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(Feedback.pick("id", "status"))
-    .output(Feedback.pick("id", "status")),
+    .input(Feedback.pick({ id: true, status: true }))
+    .output(Feedback.pick({ id: true, status: true })),
 };

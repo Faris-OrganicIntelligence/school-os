@@ -312,7 +312,7 @@ export async function send(c: SignedIn, d: HubDirectory, input: HubSend, deliver
         from ${q} where ${q.personId}=${senderId} and ${q.clientId}=${clientId})`,
     })
     .from(t.school);
-  const id = digest(hubSend.assert(input));
+  const id = digest(hubSend.parse(input));
   const saved = replay?.saved;
   if (saved) {
     if (saved.id !== id) conflict();
@@ -321,7 +321,7 @@ export async function send(c: SignedIn, d: HubDirectory, input: HubSend, deliver
   }
   const queued = replay?.queued;
   if (queued) {
-    if (!queued.send || digest(hubSend.assert(queued.send)) !== id) conflict();
+    if (!queued.send || digest(hubSend.parse(queued.send)) !== id) conflict();
     await validate(db, d, input);
     return { topicId: null, messageId: null, scheduled: true };
   }

@@ -1,5 +1,3 @@
-import "@school-os/contract/arktype.config";
-import { type } from "arktype";
 import { AbsenceReasonChoices, errorKind } from "@school-os/contract";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,11 +39,11 @@ function ChoicesForm({ saved }: { saved: string[] }) {
     e.preventDefault();
     if (save.isPending) return;
     const lines = text.split("\n").flatMap((line) => words.stored(line.trim()) || []);
-    const next = AbsenceReasonChoices(lines);
-    setWrong(next instanceof type.errors);
-    if (next instanceof type.errors) return;
+    const next = AbsenceReasonChoices.safeParse(lines);
+    setWrong(!next.success);
+    if (!next.success) return;
     save.mutate(
-      { choices: next },
+      { choices: next.data },
       {
         onSuccess: (now) => {
           setText(now.map(words.shown).join("\n"));

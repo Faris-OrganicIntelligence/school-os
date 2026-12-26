@@ -1,10 +1,9 @@
 // The host's changes to a school's people: its first Principal, Principal access for a locked-out
 // person, and locking out or letting back in someone who left. Each change is audited.
-import "@school-os/contract/arktype.config";
 import { randomUUID } from "node:crypto";
 import { PersonId } from "@school-os/contract";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { type } from "arktype";
+import * as z from "zod";
 import { isStaffAdmin } from "../access.ts";
 import { record } from "../audit.ts";
 import { schoolSchema, type SchoolDb } from "../db/index.ts";
@@ -36,7 +35,7 @@ export async function addPrincipal(opts: {
     .where(eq(sql`lower(${schoolSchema.person.email})`, email));
   if (existing)
     return grantPrincipal({ school: opts.school, person: existing.id, reason: "add-principal" });
-  const id = PersonId.assert(`p-${randomUUID()}`);
+  const id = PersonId.parse(`p-${randomUUID()}`);
   // One transaction, so the Principal never exists without the audit entries that explain them.
   await db.transaction(async (tx) => {
     await tx.insert(schoolSchema.person).values({
@@ -93,7 +92,7 @@ export async function grantPrincipal(opts: { school: string; person: string; rea
     const [row] = await tx
       .select()
       .from(schoolSchema.person)
-      .where(eq(schoolSchema.person.id, PersonId.assert(opts.person)))
+      .where(eq(schoolSchema.person.id, PersonId.parse(opts.person)))
       .for("update");
     if (!row) {
       throw new AdminError(
@@ -127,14 +126,14 @@ export async function setLeavingDate(opts: {
   on: string;
   reason: string;
 }) {
-  const on = type("string.date.iso.date")(opts.on);
-  if (on instanceof type.errors)
+  const on = z.iso.date().safeParse(opts.on);
+  if (!on.success)
     throw new AdminError("bad_date", `Not a date: ${opts.on}.`, "Write it as YYYY-MM-DD.");
   const { db, schoolId } = await connect(opts.school);
-  const personId = PersonId.assert(opts.person);
+  const personId = PersonId.parse(opts.person);
   await db.transaction(async (tx) => {
     // The same change as the office's screen: bookings from that day are cancelled too.
-    const done = await changeLeaving(tx, { actorId: HOST, studentId: personId, leftOn: on });
+    const done = await changeLeaving(tx, { actorId: HOST, studentId: personId, leftOn: on.data });
     if (!done || done === "changed")
       throw new AdminError(
         "unknown_student",
@@ -142,11 +141,11 @@ export async function setLeavingDate(opts: {
         "Only a student has a leaving date; lock anyone else out with disable-person.",
       );
     if (done.notices.length) await storeNotices({ schoolId, db: tx }, done.notices);
-    await logHostAccess(tx, schoolId, `set-leaving-date ${on}: ${opts.reason}`);
+    await logHostAccess(tx, schoolId, `set-leaving-date ${on.data}: ${opts.reason}`);
   });
   return {
-    message: `${opts.person} leaves ${schoolId} on ${on}: no news from that day.`,
-    person: { id: personId, leftOn: on },
+    message: `${opts.person} leaves ${schoolId} on ${on.data}: no news from that day.`,
+    person: { id: personId, leftOn: on.data },
   };
 }
 
@@ -161,7 +160,7 @@ export async function setPersonDisabled(opts: {
   disabled: boolean;
 }) {
   const { db, schoolId } = await connect(opts.school);
-  const personId = PersonId.assert(opts.person);
+  const personId = PersonId.parse(opts.person);
   await db.transaction(async (tx) => {
     const [row] = await tx
       .update(schoolSchema.person)

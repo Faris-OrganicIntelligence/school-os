@@ -2,7 +2,6 @@ import { CalendarIcon, PencilIcon, Undo2Icon } from "lucide-react";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  LEAVING_REASONS,
   errorKind,
   LeavingReason,
   type LeavingBooking,
@@ -337,13 +336,11 @@ function LeavingDialog({
           <ToggleGroup
             aria-labelledby={whyId}
             value={reason ? [reason] : []}
-            onValueChange={(v: string[]) =>
-              setReason(LEAVING_REASONS.find((r) => r === v[0]) ?? null)
-            }
+            onValueChange={(v: string[]) => setReason(LeavingReason.safeParse(v[0]).data ?? null)}
             variant="outline"
             className="flex-wrap"
           >
-            {LEAVING_REASONS.map((r) => (
+            {LeavingReason.options.map((r) => (
               <ToggleGroupItem key={r} value={r}>
                 {t(`students.leaving.reasons.${r}`)}
               </ToggleGroupItem>

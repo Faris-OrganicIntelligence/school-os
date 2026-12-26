@@ -1,5 +1,4 @@
-import "./arktype.config.ts";
-import { type } from "arktype";
+import * as z from "zod";
 import type { Access, AdminPermission, Person, Section, SectionId } from "./schemas.ts";
 
 /**
@@ -83,10 +82,8 @@ export const SCHOOL_ABILITIES = [
   "manageStandards",
 ] as const;
 
-/** Every ability, in the order the settings page lists them. */
-export const ABILITIES = [...CLASS_ABILITIES, ...SCHOOL_ABILITIES] as const;
-export const Ability = type.enumerated(...ABILITIES);
-export type Ability = typeof Ability.infer;
+export const Ability = z.enum([...CLASS_ABILITIES, ...SCHOOL_ABILITIES]);
+export type Ability = z.infer<typeof Ability>;
 
 export type StarterKey = AdminPermission | "assistant" | "head";
 
@@ -154,7 +151,7 @@ export function withNeeded(abilities: readonly Ability[]): Ability[] {
     const needed = NEEDS[a];
     if (needed) all.add(needed);
   }
-  return ABILITIES.filter((a) => all.has(a));
+  return Ability.options.filter((a) => all.has(a));
 }
 
 /** These abilities without one of them, and without whatever can't work once it is gone. */
@@ -184,7 +181,7 @@ export const roleAllows = (
   role: { full: boolean; abilities: readonly Ability[] },
   scope: { kind: "school" | "grades" | "classes" },
 ): Ability[] =>
-  (role.full ? ABILITIES : role.abilities).filter(
+  (role.full ? Ability.options : role.abilities).filter(
     (a) => scope.kind === "school" || !isSchoolAbility(a),
   );
 
@@ -195,7 +192,7 @@ export const starterAccess = (key: StarterKey): Access => {
     roleId: id,
     roleName: name,
     full,
-    abilities: full ? [...ABILITIES] : [...abilities],
+    abilities: full ? [...Ability.options] : [...abilities],
     sectionIds: null,
     gradeLevels: [],
   };

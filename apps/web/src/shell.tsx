@@ -1,5 +1,3 @@
-import "@school-os/contract/arktype.config";
-import { type } from "arktype";
 import { SourceHash } from "@school-os/ui/lib/source-target";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { onlineManager } from "@tanstack/react-query";
@@ -416,9 +414,9 @@ function RefusedBanner() {
 /** A retry cannot restore an expired upload or an old topic. Show only the writer's own words. */
 function UnsentMessage({ input }: { input: unknown }) {
   const { t } = useTranslation();
-  const parsed = hubSend(input);
-  if (parsed instanceof type.errors) return null;
-  const { target, body, poll, files } = parsed;
+  const parsed = hubSend.safeParse(input);
+  if (!parsed.success) return null;
+  const { target, body, poll, files } = parsed.data;
   const lines = [
     target.kind === "channel" && target.title,
     body,

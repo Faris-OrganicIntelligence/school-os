@@ -2,7 +2,6 @@
 // GOOGLE_CLASSROOM_IMPORT=on it reads Google's Classroom API as the signed-in teacher, read-only. In
 // development and tests it reads the made-up Classroom from the contract (classroom-demo.ts) instead. Otherwise
 // Classroom is unavailable. Every read is whole or throws: a partial read never imports.
-import "@school-os/contract/arktype.config";
 import {
   CLASSROOM_SCOPES,
   type ClassroomClass,
@@ -11,7 +10,7 @@ import {
   type ClassroomSource,
   demoClassroom,
 } from "@school-os/contract";
-import { type } from "arktype";
+import * as z from "zod";
 import type { SignedIn } from "./access.ts";
 import { config } from "./config.ts";
 import { sectionsWhere, toPerson } from "./core.ts";
@@ -25,53 +24,56 @@ const failing = (problem: ClassroomProblem): ClassroomSource => ({
 });
 
 // Google's answers, parsed once where they enter.
-const GoogleDate = type({ year: "number", month: "number", day: "number" });
-const day = (d: typeof GoogleDate.infer) =>
+const GoogleDate = z.object({ year: z.number(), month: z.number(), day: z.number() });
+const day = (d: z.infer<typeof GoogleDate>) =>
   `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`;
-const Course = type({
-  id: "string",
-  name: "string",
-  "section?": "string | undefined",
-  "gradebookSettings?": type({
-    "gradeCategories?": type({ id: "string", name: "string" }).array().or("undefined"),
-  }).or("undefined"),
+const Course = z.object({
+  id: z.string(),
+  name: z.string(),
+  section: z.string().optional(),
+  gradebookSettings: z
+    .object({
+      gradeCategories: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
+    })
+    .optional(),
 });
-const Student = type({
-  userId: "string",
-  profile: {
-    "name?": type({ "givenName?": "string | undefined", "familyName?": "string | undefined" }).or(
-      "undefined",
-    ),
-    "emailAddress?": "string | undefined",
-  },
+const Student = z.object({
+  userId: z.string(),
+  profile: z.object({
+    name: z
+      .object({ givenName: z.string().optional(), familyName: z.string().optional() })
+      .optional(),
+    emailAddress: z.string().optional(),
+  }),
 });
-const CourseWork = type({
-  id: "string",
-  title: "string",
-  "maxPoints?": "number | undefined",
-  "dueDate?": GoogleDate.or("undefined"),
-  creationTime: "string",
-  "gradeCategory?": type({ id: "string" }).or("undefined"),
-  "gradingPeriodId?": "string | undefined",
+const CourseWork = z.object({
+  id: z.string(),
+  title: z.string(),
+  maxPoints: z.number().optional(),
+  dueDate: GoogleDate.optional(),
+  creationTime: z.string(),
+  gradeCategory: z.object({ id: z.string() }).optional(),
+  gradingPeriodId: z.string().optional(),
 });
-const Submission = type({
-  courseWorkId: "string",
-  userId: "string",
-  "draftGrade?": "number | undefined",
-  "assignedGrade?": "number | undefined",
+const Submission = z.object({
+  courseWorkId: z.string(),
+  userId: z.string(),
+  draftGrade: z.number().optional(),
+  assignedGrade: z.number().optional(),
 });
-const GradingPeriods = type({
-  "gradingPeriods?": type({
-    id: "string",
-    "startDate?": GoogleDate.or("undefined"),
-    "endDate?": GoogleDate.or("undefined"),
-  })
-    .array()
-    .or("undefined"),
+const GradingPeriods = z.object({
+  gradingPeriods: z
+    .array(
+      z.object({
+        id: z.string(),
+        startDate: GoogleDate.optional(),
+        endDate: GoogleDate.optional(),
+      }),
+    )
+    .optional(),
 });
 
-const Page = type({ "+": "ignore", "nextPageToken?": "string | undefined" });
-const Items = type("unknown[] | undefined");
+const Page = z.object({ nextPageToken: z.string().optional() }).catchall(z.unknown());
 
 /** Classroom's API as the person whose token this is. `fetchFn` is for tests. */
 export function googleClassroom(token: string, fetchFn: typeof fetch = fetch): ClassroomSource {
@@ -96,18 +98,13 @@ export function googleClassroom(token: string, fetchFn: typeof fetch = fetch): C
     if (!res.ok) throw new ClassroomError({ kind: "readFailed" });
     return res.json().catch(() => undefined);
   }
-  const parse = <T>(schema: (value: unknown) => T | type.errors, value: unknown): T => {
-    const parsed = schema(value);
-    if (parsed instanceof type.errors) throw new ClassroomError({ kind: "readFailed" });
-    return parsed;
+  const parse = <T>(schema: z.ZodType<T>, value: unknown): T => {
+    const parsed = schema.safeParse(value);
+    if (!parsed.success) throw new ClassroomError({ kind: "readFailed" });
+    return parsed.data;
   };
   /** Every page of a list, or nothing. */
-  async function all<T>(
-    path: string,
-    key: string,
-    item: (value: unknown) => T | type.errors,
-    params = {},
-  ) {
+  async function all<T>(path: string, key: string, item: z.ZodType<T>, params = {}) {
     const items: T[] = [];
     let pageToken: string | undefined;
     do {
@@ -116,8 +113,7 @@ export function googleClassroom(token: string, fetchFn: typeof fetch = fetch): C
         // oxlint-disable-next-line no-await-in-loop -- each page needs the token from the one before
         await get(path, { ...params, pageSize: "100", ...(pageToken ? { pageToken } : {}) }),
       );
-      for (const value of parse(Items, Reflect.get(page, key)) ?? [])
-        items.push(parse(item, value));
+      items.push(...(parse(z.array(item).optional(), page[key]) ?? []));
       pageToken = page.nextPageToken;
     } while (pageToken);
     return items;

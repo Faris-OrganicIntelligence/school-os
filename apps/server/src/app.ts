@@ -1,6 +1,5 @@
 // The HTTP server: the contract over oRPC's RPC protocol at /rpc (the web app) and as REST at /api
 // (OpenAPI clients and the contract tests). Each request is served from its school's database.
-import "@school-os/contract/arktype.config";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { StandardOpenAPIMatcher } from "@orpc/openapi/standard";
 import { RPCHandler } from "@orpc/server/fetch";
@@ -14,7 +13,7 @@ import { Hono, type Context as HonoContext, type MiddlewareHandler } from "hono"
 import { createMiddleware } from "hono/factory";
 import { clientIp, crossOrigin, inlineScriptHashes, rateLimit } from "./request-guards.ts";
 import { secureHeaders } from "hono/secure-headers";
-import { type } from "arktype";
+import * as z from "zod";
 import { routePath } from "hono/route";
 import { bodyLimit } from "hono/body-limit";
 import { authFor, connectClassroom, googleToken, signedInPerson, signedInViewer } from "./auth.ts";
@@ -320,9 +319,9 @@ app.on(["GET", "POST"], "/auth/*", (c) => authFor(c.var.school).handler(c.req.ra
 app.get("/classroom/connect", async (c) => {
   if (!(await signedInPerson(c.var.school, c.req.raw.headers)))
     return c.json({ message: "Sign in first." }, 401);
-  const returnTo = SafePath(c.req.query("returnTo") ?? "/import");
-  if (returnTo instanceof type.errors) return c.body(null, 400);
-  return connectClassroom(c.var.school, c.req.raw.headers, returnTo);
+  const returnTo = SafePath.safeParse(c.req.query("returnTo") ?? "/import");
+  if (!returnTo.success) return c.body(null, 400);
+  return connectClassroom(c.var.school, c.req.raw.headers, returnTo.data);
 });
 
 // Files (issue 123): signed-in people of the school upload and download through one storage adapter.
@@ -614,14 +613,13 @@ function mount(
 export const IDEMPOTENCY_KEPT_FOR = "30 days";
 
 /** The conversations a saved messaging answer holds: one or several, wrapped in `json` by /rpc. */
-const SavedThreads = type({ id: "string" }).array();
-const Wrapped = type({ json: "unknown" });
-function threadIdsIn(body: string) {
-  const saved: unknown = JSON.parse(body);
-  const wrapped = Wrapped(saved);
-  const threads = wrapped instanceof type.errors ? saved : (wrapped.json ?? saved);
-  return SavedThreads.assert([threads].flat()).map((th) => th.id);
-}
+const SavedThreads = z
+  .preprocess(
+    (body) => [z.object({ json: z.unknown() }).safeParse(body).data?.json ?? body].flat(),
+    z.array(z.object({ id: z.string() })),
+  )
+  .transform((threads) => threads.map((th) => th.id));
+const threadIdsIn = (body: string) => SavedThreads.parse(JSON.parse(body));
 
 class Undo {
   response: Response;

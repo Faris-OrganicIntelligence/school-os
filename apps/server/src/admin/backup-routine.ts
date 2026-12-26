@@ -2,12 +2,10 @@
 // backup, the encrypted copy off the server, a weekly restore into a scratch database, and word to the
 // host when something is wrong. What it found is kept in the backup folder, so `backup-status` can
 // answer at any time without doing anything.
-import "@school-os/contract/arktype.config";
 import { mkdir, readdir, readFile, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
-import { type } from "arktype";
-import { valid, UtcDateTime } from "@school-os/contract";
+import * as z from "zod";
 import { config } from "../config.ts";
 import { closeSchoolDb, CONTROL_DATABASE_URL, schoolDb } from "../db/index.ts";
 import { dropDatabase, ensureDatabase } from "../db/migrate.ts";
@@ -32,23 +30,23 @@ const DAY = 24 * HOUR;
 const SILENT_AFTER = 3 * HOUR;
 const LEAST_FREE = 0.1;
 
-const State = type({
-  ranAt: UtcDateTime,
+const State = z.object({
+  ranAt: z.iso.datetime(),
   /** The newest backup of each school that is off the server, and when it got there. */
-  copied: type("string[]").default(() => []),
-  "copiedAt?": UtcDateTime.or("undefined"),
-  "testedAt?": UtcDateTime.or("undefined"),
+  copied: z.array(z.string()).default([]),
+  copiedAt: z.iso.datetime().optional(),
+  testedAt: z.iso.datetime().optional(),
   /** Where the tested backup came from: turning the off-server copy on calls for a new test. */
-  "testedFrom?": "'this server' | 'the off-server copy' | undefined",
+  testedFrom: z.enum(["this server", "the off-server copy"]).optional(),
   /** Set while a test runs, so one that was killed is noticed. */
-  "testStartedAt?": UtcDateTime.or("undefined"),
+  testStartedAt: z.iso.datetime().optional(),
   /** What is wrong now, by check; each check clears its own when it passes. */
-  problems: type("Record<string, string>").default(() => ({})),
+  problems: z.record(z.string(), z.string()).default({}),
   /** The checks the host was last emailed about, and when. */
-  told: type("string[]").default(() => []),
-  "toldAt?": UtcDateTime.or("undefined"),
+  told: z.array(z.string()).default([]),
+  toldAt: z.iso.datetime().optional(),
 });
-type State = typeof State.infer;
+type State = z.infer<typeof State>;
 
 const statePath = (dir: string) => join(dir, "state", "backup-routine.json");
 
@@ -56,7 +54,7 @@ async function readState(dir: string): Promise<State | undefined> {
   // A missing or damaged state only means every check runs again.
   const text = await readFile(statePath(dir), "utf8").catch(() => "null");
   try {
-    return valid(State, JSON.parse(text));
+    return State.safeParse(JSON.parse(text)).data;
   } catch {
     return undefined;
   }
@@ -182,7 +180,7 @@ async function routine(
 ) {
   await mkdir(dir, { recursive: true });
   const iso = () => new Date(now()).toISOString();
-  const state: State = (await readState(dir)) ?? State.assert({ ranAt: iso() });
+  const state: State = (await readState(dir)) ?? State.parse({ ranAt: iso() });
   const problems = new Map(Object.entries(state.problems));
   /** Runs one check: its problem is whatever it throws, and passing clears the last one. */
   const check = async (name: string, run: () => Promise<void>) => {

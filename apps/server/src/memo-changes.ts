@@ -17,7 +17,7 @@ type Reach = Awaited<ReturnType<typeof reachOf>>;
 type Now = MemoTelling & { removed: boolean };
 
 /** The actor on the audit entry of a notice the server sent. */
-const SYSTEM = PersonId.assert("system");
+const SYSTEM = PersonId.parse("system");
 
 /** The linked events these rows name that are still shared events. */
 async function linkedEvents(db: SchoolDb, rows: Pick<Row, "when">[]) {

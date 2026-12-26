@@ -10,7 +10,7 @@ export function useRubric(assignmentId: string, studentId?: string) {
   const api = useApi();
   const query = useQuery(
     api.rubrics.get.queryOptions({
-      input: { assignmentId, ...(studentId && { studentId: PersonId.assert(studentId) }) },
+      input: { assignmentId, ...(studentId && { studentId: PersonId.parse(studentId) }) },
     }),
   );
   return {

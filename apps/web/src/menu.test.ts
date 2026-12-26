@@ -4,7 +4,7 @@ import {
   commandsFor,
   navFor,
   phonePlaces,
-  RECENT_KINDS,
+  recentRecord,
   SectionId,
   PersonId,
   starterAccess,
@@ -21,7 +21,7 @@ const person = (
   role: Person["roles"][number] | Person["roles"],
   permissions: AdminPermission[] = [],
 ): Person => ({
-  id: PersonId.assert("p"),
+  id: PersonId.parse("p"),
   schoolId: "s",
   givenName: "A",
   familyName: "B",
@@ -222,7 +222,7 @@ describe("palette commands by role (issue 474)", () => {
   it("gives a teaching assistant attendance in their class, and no grade commands", () => {
     const assistant: Person = {
       ...person("admin"),
-      access: [{ ...starterAccess("assistant"), sectionIds: [SectionId.assert("section-36")] }],
+      access: [{ ...starterAccess("assistant"), sectionIds: [SectionId.parse("section-36")] }],
     };
     expect(commands(assistant)).toEqual([ATTENDANCE, "Add event"]);
   });
@@ -278,7 +278,7 @@ describe("go-to sequences (issue 475)", () => {
 
 it("registers every server record kind and both translations through the modules", () => {
   const labels = recordLabels(manifests);
-  expect(Object.keys(labels).sort()).toEqual([...RECENT_KINDS].sort());
+  expect(Object.keys(labels).sort()).toEqual([...recentRecord.shape.kind.options].sort());
   for (const m of manifests) {
     for (const key of Object.values(m.records))
       for (const lng of ["en", "ar"]) expect(i18n.exists(key, { lng })).toBe(true);

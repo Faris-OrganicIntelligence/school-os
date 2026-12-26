@@ -7,9 +7,9 @@ import { suiteDatabases } from "./test-databases.ts";
 import { describePostgres } from "./testing.ts";
 import type { SchoolConnection } from "./db/index.ts";
 
-const kid = PersonId.assert("kid");
-const mum = PersonId.assert("mum");
-const dad = PersonId.assert("dad");
+const kid = PersonId.parse("kid");
+const mum = PersonId.parse("mum");
+const dad = PersonId.parse("dad");
 
 type Mail = { to: string[]; raw: string };
 

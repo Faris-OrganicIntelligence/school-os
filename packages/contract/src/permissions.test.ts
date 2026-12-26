@@ -4,7 +4,7 @@ import { mayChangeAccessOf, mayManageRole, planTeacherRole } from "./permissions
 import { type Access, PersonId } from "./schemas.ts";
 
 const who = (id: string, ...access: Access[]) => ({
-  id: PersonId.assert(id),
+  id: PersonId.parse(id),
   roles: ["admin" as const],
   access,
 });

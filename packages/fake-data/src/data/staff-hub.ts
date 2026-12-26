@@ -57,7 +57,7 @@ const billing = DEMO.billing;
 const assistant = DEMO.assistant;
 const leila = DEMO.homeroomTeacher;
 const daniel = DEMO.teacherParent;
-const staff = (id: string) => PersonId.assert(`staff-${id}`);
+const staff = (id: string) => PersonId.parse(`staff-${id}`);
 const hana = staff("homeroom-0");
 const grace = staff("homeroom-1");
 const asma = staff("homeroom-3");

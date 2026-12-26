@@ -33,7 +33,7 @@ export function buildAnnouncements(sections: Section[]): Announcement[] {
     ),
     a(
       "ann-trip",
-      PersonId.assert("staff-social"),
+      PersonId.parse("staff-social"),
       { scope: "grade", gradeLevel: 7 },
       "7th grade museum trip: permission slips due Monday",
       "The trip is on Tuesday, December 15. Please sign the slip in the backpack and send it back by Monday.",

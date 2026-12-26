@@ -17,11 +17,11 @@ describeServer("group pages", () => {
     const school = fakeSchool(DEMO.principal);
     const classes = await school.client.messaging.recipients();
     const one = classes.flatMap((c) => c.students).find((s) => s.guardians.length > 0)!;
-    const studentId = PersonId.assert(one.student.id);
+    const studentId = PersonId.parse(one.student.id);
     const group = await school.client.groups.save({
       name: "Quiet club",
       kindId: "activity",
-      ownerId: PersonId.assert(DEMO.principal),
+      ownerId: PersonId.parse(DEMO.principal),
       staffIds: [],
       studentIds: [studentId],
       schedule: null,
@@ -30,7 +30,7 @@ describeServer("group pages", () => {
     for (const { id } of one.guardians)
       await school.client.students.setNoContact({
         studentId,
-        guardianId: PersonId.assert(id),
+        guardianId: PersonId.parse(id),
         on: true,
         reason: "Order on file",
         was: null,

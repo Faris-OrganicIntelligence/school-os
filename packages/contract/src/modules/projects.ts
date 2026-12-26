@@ -1,5 +1,4 @@
-import "../arktype.config.ts";
-import { type } from "arktype";
+import * as z from "zod";
 import { apiErrors } from "../errors.ts";
 import { api } from "../procedure.ts";
 import { IsoDate, IsoDateTime, SchoolScoped } from "../record.ts";
@@ -8,33 +7,32 @@ import { ProjectVisibility } from "../projects.ts";
 import { Person, PersonId, ProjectStage } from "../schemas.ts";
 
 // shortcut: a fixed label set, so each has a tint that passes contrast; make labels per school if schools ask.
-export const PROJECT_LABELS = ["urgent", "event", "admin", "facilities", "fundraising"] as const;
-export const ProjectLabel = type.enumerated(...PROJECT_LABELS);
+export const ProjectLabel = z.enum(["urgent", "event", "admin", "facilities", "fundraising"]);
 
 /** Staff work such as an event, a trip or accreditation (#31). Never student details. */
-export const Project = SchoolScoped.merge({
-  title: "string",
-  "description?": "string | undefined",
+export const Project = SchoolScoped.extend({
+  title: z.string(),
+  description: z.string().optional(),
   stage: ProjectStage,
   /** Who or what, when the stage is "waiting". */
-  "waitingOn?": "string | undefined",
+  waitingOn: z.string().optional(),
   /** One line. Required when moving to "doing". */
-  "nextStep?": "string | undefined",
+  nextStep: z.string().optional(),
   ownerId: PersonId,
-  helperIds: PersonId.array(),
-  "dueOn?": IsoDate.or("undefined"),
-  links: type({ label: "string", url: "string" }).array(),
-  comments: type({ authorId: PersonId, at: IsoDateTime, body: "string" }).array(),
+  helperIds: z.array(PersonId),
+  dueOn: IsoDate.optional(),
+  links: z.array(z.object({ label: z.string(), url: z.string() })),
+  comments: z.array(z.object({ authorId: PersonId, at: IsoDateTime, body: z.string() })),
   /** Any edit, comment or move. Stale after 14 days without one. */
   changedAt: IsoDateTime,
-  labels: ProjectLabel.array(),
+  labels: z.array(ProjectLabel),
   visibility: ProjectVisibility,
   /** 0-based order in its stage's column, counting only the projects the reader sees. */
-  position: "number.integer >= 0",
+  position: z.number().int().min(0),
 });
 
-export type ProjectLabel = typeof ProjectLabel.infer;
-export type Project = typeof Project.infer;
+export type ProjectLabel = z.infer<typeof ProjectLabel>;
+export type Project = z.infer<typeof Project>;
 
 export const projectsProcedures = {
   list: api
@@ -46,32 +44,32 @@ export const projectsProcedures = {
     })
     .errors({ FORBIDDEN: {} })
     .output(
-      type({
-        projects: Project.array(),
-        staff: Person.array(),
+      z.object({
+        projects: z.array(Project),
+        staff: z.array(Person),
         /** Stage changes, changes to who can see a project and deletions, newest first. */
-        log: AuditEntry.array(),
+        log: z.array(AuditEntry),
       }),
     ),
   /** Deletes a project; the deletion stays in the log. Owner or principal. */
   delete: api
     .route({ method: "DELETE", path: "/projects/{id}", summary: "Delete a project" })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(type({ id: "string" }))
-    .output(type({ ok: "boolean" })),
+    .input(z.object({ id: z.string() }))
+    .output(z.object({ ok: z.boolean() })),
   create: api
     .route({ method: "POST", path: "/projects", summary: "A new project, last in its stage" })
     .errors({ FORBIDDEN: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      type({
-        title: type("string.trim").to("1 <= string <= 120"),
-        "description?": type("string.trim").to("string <= 1000").or("undefined"),
+      z.object({
+        title: z.string().trim().min(1).max(120),
+        description: z.string().trim().max(1000).optional(),
         ownerId: PersonId,
-        "nextStep?": type("string.trim").to("string <= 200").or("undefined"),
-        "dueOn?": "string | undefined",
-        "labels?": ProjectLabel.array().or("undefined"),
+        nextStep: z.string().trim().max(200).optional(),
+        dueOn: z.string().optional(),
+        labels: z.array(ProjectLabel).optional(),
         /** All staff when left out. */
-        "visibility?": ProjectVisibility.or("undefined"),
+        visibility: ProjectVisibility.optional(),
       }),
     )
     .output(Project),
@@ -80,14 +78,14 @@ export const projectsProcedures = {
     .route({ method: "PATCH", path: "/projects/{id}", summary: "Edit a project" })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      type({
-        id: "string",
-        "title?": type("string.trim").to("1 <= string <= 120").or("undefined"),
-        "description?": type("string.trim").to("string <= 1000").or("undefined"),
-        "ownerId?": PersonId.or("undefined"),
-        "dueOn?": "string | null | undefined",
-        "labels?": ProjectLabel.array().or("undefined"),
-        "visibility?": ProjectVisibility.or("undefined"),
+      z.object({
+        id: z.string(),
+        title: z.string().trim().min(1).max(120).optional(),
+        description: z.string().trim().max(1000).optional(),
+        ownerId: PersonId.optional(),
+        dueOn: z.string().nullable().optional(),
+        labels: z.array(ProjectLabel).optional(),
+        visibility: ProjectVisibility.optional(),
       }),
     )
     .output(Project),
@@ -99,18 +97,18 @@ export const projectsProcedures = {
     .route({ method: "POST", path: "/projects/{id}/move", summary: "Move a project" })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      type({
-        id: "string",
+      z.object({
+        id: z.string(),
         stage: ProjectStage,
-        "position?": "number.integer >= 0 | undefined",
-        "nextStep?": type("string.trim").to("string <= 200").or("undefined"),
-        "waitingOn?": type("string.trim").to("string <= 200").or("undefined"),
+        position: z.number().int().min(0).optional(),
+        nextStep: z.string().trim().max(200).optional(),
+        waitingOn: z.string().trim().max(200).optional(),
       }),
     )
     .output(Project),
   comment: api
     .route({ method: "POST", path: "/projects/{id}/comments", summary: "Comment on a project" })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(type({ id: "string", body: type("string.trim").to("1 <= string <= 2000") }))
+    .input(z.object({ id: z.string(), body: z.string().trim().min(1).max(2000) }))
     .output(Project),
 };

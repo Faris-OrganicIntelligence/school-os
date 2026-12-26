@@ -167,7 +167,7 @@ describePostgres("memo items for a group on PostgreSQL", () => {
 
   it("gives a staff member who sees a group only through their own child its families' items alone", async () => {
     const principal = as(DEMO.principal);
-    const teacherParent = PersonId.assert(DEMO.teacherParent);
+    const teacherParent = PersonId.parse(DEMO.teacherParent);
     const scope = { kind: "school" } as const;
     const { id: roleId } = await principal.core.saveRole({
       name: "Draft checker",
@@ -177,7 +177,7 @@ describePostgres("memo items for a group on PostgreSQL", () => {
     await principal.core.giveRole({ roleId, personId: teacherParent, scope });
     const { schoolId: _, ...group } = reading;
     const save = (staffIds = group.staffIds) =>
-      principal.groups.save({ ...group, staffIds, studentIds: [PersonId.assert("student-1")] });
+      principal.groups.save({ ...group, staffIds, studentIds: [PersonId.parse("student-1")] });
     const week = "2027-03-22";
     try {
       await save();
@@ -211,8 +211,8 @@ describePostgres("memo items for a group on PostgreSQL", () => {
     await principal.groups.changeStudents({
       id: reading.id,
       changeId: "memo-groups-1",
-      add: [PersonId.assert(DEMO.student612)],
-      remove: [PersonId.assert(otherChild)],
+      add: [PersonId.parse(DEMO.student612)],
+      remove: [PersonId.parse(otherChild)],
     });
     await principal.groups.delete({ id: reading.id });
     const [held] = (await principal.memo.week({ weekOf: week })).items.filter(

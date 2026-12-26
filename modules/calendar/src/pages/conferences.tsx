@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import {
-  valid,
   ConferenceClash,
   type ConferenceSlot,
   errorKind,
@@ -109,10 +108,9 @@ export function FamilySection({
   // Another family may have taken the time a moment ago.
   const taken = ["conflict", "notFound"].includes(bookKind);
   // Or the family already has a meeting then; the server names which one.
-  const clashWith = valid(
-    ConferenceClash,
+  const clashWith = ConferenceClash.safeParse(
     book.error && "data" in book.error ? book.error.data : undefined,
-  )?.clashWith;
+  ).data?.clashWith;
   const clash = slots.find((s) => s.id === clashWith);
 
   const rows = students.flatMap((child) => {

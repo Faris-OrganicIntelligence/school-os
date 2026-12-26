@@ -1,54 +1,51 @@
-import "../arktype.config.ts";
-import { type } from "arktype";
-import { HttpUrl } from "../formats.ts";
+import * as z from "zod";
 import { apiErrors } from "../errors.ts";
 import { api, id } from "../procedure.ts";
 import { Id, IsoDateTime, SchoolScoped } from "../record.ts";
 
 /** Events other systems can subscribe to (#34). Each is listed in the OpenAPI file's `webhooks`. */
-export const WEBHOOK_EVENT_TYPES = [
+export const WebhookEventType = z.enum([
   "student.enrolled",
   "attendance.recorded",
   "announcement.published",
   "alert.sent",
-] as const;
-export const WebhookEventType = type.enumerated(...WEBHOOK_EVENT_TYPES);
+]);
 
 /** What every webhook body looks like: the event, when, and the record's ids. Never names or grades. */
-export const WebhookEvent = type({
+export const WebhookEvent = z.object({
   type: WebhookEventType,
   timestamp: IsoDateTime,
-  data: "Record<string, string>",
+  data: z.record(z.string(), z.string()),
 });
 
 /** Where the school sends events (#34). The secret is shown once, when it is created. */
-export const WebhookEndpoint = SchoolScoped.merge({
-  url: "string",
-  events: WebhookEventType.array().atLeastLength(1),
-  paused: "boolean",
+export const WebhookEndpoint = SchoolScoped.extend({
+  url: z.string(),
+  events: z.array(WebhookEventType).min(1),
+  paused: z.boolean(),
   /** Allowed to reach an address on the school's own network. */
-  allowPrivate: "boolean",
+  allowPrivate: z.boolean(),
   /** The last 4 characters, so the admin can tell secrets apart. */
-  secretEnd: "string",
+  secretEnd: z.string(),
   createdAt: IsoDateTime,
 });
 
-export const WebhookDelivery = SchoolScoped.merge({
+export const WebhookDelivery = SchoolScoped.extend({
   endpointId: Id,
   event: WebhookEventType,
   at: IsoDateTime,
-  test: "boolean",
-  status: "'delivered' | 'failed'",
+  test: z.boolean(),
+  status: z.enum(["delivered", "failed"]),
   /** The receiver's HTTP status, or null when it couldn't be reached. */
-  responseCode: "number | null",
+  responseCode: z.number().nullable(),
   /** The signed headers that were sent, for checking a receiver. */
-  headers: "Record<string, string>",
-  body: "string",
+  headers: z.record(z.string(), z.string()),
+  body: z.string(),
 });
 
-export type WebhookEventType = typeof WebhookEventType.infer;
-export type WebhookEndpoint = typeof WebhookEndpoint.infer;
-export type WebhookDelivery = typeof WebhookDelivery.infer;
+export type WebhookEventType = z.infer<typeof WebhookEventType>;
+export type WebhookEndpoint = z.infer<typeof WebhookEndpoint>;
+export type WebhookDelivery = z.infer<typeof WebhookDelivery>;
 
 export const webhooksProcedures = {
   list: api
@@ -58,7 +55,9 @@ export const webhooksProcedures = {
       summary: "Endpoints, and deliveries newest first",
     })
     .errors({ FORBIDDEN: {} })
-    .output(type({ endpoints: WebhookEndpoint.array(), deliveries: WebhookDelivery.array() })),
+    .output(
+      z.object({ endpoints: z.array(WebhookEndpoint), deliveries: z.array(WebhookDelivery) }),
+    ),
   create: api
     .route({
       method: "POST",
@@ -68,23 +67,23 @@ export const webhooksProcedures = {
     })
     .errors({ FORBIDDEN: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      type({
-        url: HttpUrl,
-        events: WebhookEventType.array().atLeastLength(1),
-        allowPrivate: type("boolean").default(false),
+      z.object({
+        url: z.url({ protocol: /^https?$/ }),
+        events: z.array(WebhookEventType).min(1),
+        allowPrivate: z.boolean().default(false),
       }),
     )
-    .output(type({ endpoint: WebhookEndpoint, secret: "string" })),
+    .output(z.object({ endpoint: WebhookEndpoint, secret: z.string() })),
   setPaused: api
     .route({ method: "PATCH", path: "/webhooks/{id}", summary: "Pause or resume an endpoint" })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(type({ id, paused: "boolean" }))
+    .input(z.object({ id, paused: z.boolean() }))
     .output(WebhookEndpoint),
   delete: api
     .route({ method: "DELETE", path: "/webhooks/{id}", summary: "Remove an endpoint" })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(type({ id }))
-    .output(type({ ok: "boolean" })),
+    .input(z.object({ id }))
+    .output(z.object({ ok: z.boolean() })),
   test: api
     .route({
       method: "POST",
@@ -92,7 +91,7 @@ export const webhooksProcedures = {
       summary: "Send a signed test event now",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(type({ id }))
+    .input(z.object({ id }))
     .output(WebhookDelivery),
   resend: api
     .route({
@@ -101,6 +100,6 @@ export const webhooksProcedures = {
       summary: "Send a logged delivery again, with a fresh timestamp and signature",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(type({ deliveryId: id }))
+    .input(z.object({ deliveryId: id }))
     .output(WebhookDelivery),
 };

@@ -13,7 +13,7 @@ describe("contract layout", () => {
 
   it("defines no procedures or records in the barrel", () => {
     const barrel = readFileSync(`${here}/index.ts`, "utf8");
-    expect(barrel).not.toMatch(/\.route\(|\btype[.(]|\boc\./);
+    expect(barrel).not.toMatch(/\.route\(|\bz\.|\boc\./);
   });
 
   // schemas.ts holds only core records and what several modules share (issue 314); the audit log is audit-entry.ts.
@@ -27,7 +27,6 @@ describe("contract layout", () => {
     expect(new Set(exported)).toEqual(
       new Set([
         "Access",
-        "ADMIN_PERMISSIONS",
         "AdminPermission",
         "Audience",
         "CoverGrant",
@@ -37,10 +36,8 @@ describe("contract layout", () => {
         "Guardianship",
         "hasRole",
         "Language",
-        "LANGUAGES",
         "limitsCustody",
         "Notice",
-        "PAPER_SIZES",
         "Person",
         "PersonId",
         "PrintSettings",
@@ -48,7 +45,6 @@ describe("contract layout", () => {
         "PushSubscription",
         "RichText",
         "Role",
-        "ROLES",
         "School",
         "Section",
         "SectionId",
@@ -59,6 +55,6 @@ describe("contract layout", () => {
 
   it("keeps schemas.ts small and free of module imports", () => {
     expect(schemas).not.toMatch(/from "\.\/modules\//);
-    expect(schemas.length).toBeLessThan(10_500);
+    expect(schemas.length).toBeLessThan(10_000);
   });
 });

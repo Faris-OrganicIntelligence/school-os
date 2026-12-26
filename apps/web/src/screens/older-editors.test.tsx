@@ -18,7 +18,7 @@ import {
 } from "../testing/app.tsx";
 
 // An editor whose record someone else changed since it opened, on the real screens (issue 739).
-const sectionId = SectionId.assert("section-49");
+const sectionId = SectionId.parse("section-49");
 const CHANGED = "This changed after you opened it";
 const MINE = "Save mine in place of the other version";
 const THEIRS = "Drop mine and load the other version";

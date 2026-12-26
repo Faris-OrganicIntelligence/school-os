@@ -1,14 +1,13 @@
-import "@school-os/contract/arktype.config";
 import { expect, type Page } from "@playwright/test";
-import { type } from "arktype";
+import * as z from "zod";
 import { open, test } from "./people.ts";
 
 // Who can see a project (issue 843): all staff, or only the people on it. The principal opens every one.
 
 const cannotOpen =
   "You can't open that project. It may have been deleted, or only the people on it can see it.";
-const Listed = type({
-  json: { projects: type({ id: "string", title: "string" }).array() },
+const Listed = z.object({
+  json: z.object({ projects: z.array(z.object({ id: z.string(), title: z.string() })) }),
 });
 const asks = (page: Page) =>
   page.getByRole("dialog").getByRole("group", { name: "Who can see it?" });
@@ -46,7 +45,7 @@ test("a teacher keeps a new project to the people on it, then opens it to all st
     headers: { origin: new URL(teacher.url()).origin },
     data: {},
   });
-  const { projects } = Listed.assert(await answer.json()).json;
+  const { projects } = Listed.parse(await answer.json()).json;
   const id = projects.find((p) => p.title === title)?.id;
   expect(id).toBeDefined();
   const link = `/projects?open=${id}`;

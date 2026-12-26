@@ -1,12 +1,4 @@
-import "@school-os/contract/arktype.config";
-import { type } from "arktype";
-import {
-  MAX_EXTRA_ATTEMPTS,
-  MAX_EXTRA_MINUTES,
-  type PersonId,
-  QuizAccommodation,
-  type SectionId,
-} from "@school-os/contract";
+import { type PersonId, QuizAccommodation, type SectionId } from "@school-os/contract";
 import { useId } from "react";
 import { XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -45,13 +37,13 @@ const extra = (typed: string) => (typed.trim() === "" ? 0 : Number(typed));
 
 /** The accommodation the draft describes, or null while the contract refuses it. */
 export function fromDraft(d: AccommodationDraft): QuizAccommodation | null {
-  const parsed = QuizAccommodation({
+  const parsed = QuizAccommodation.safeParse({
     studentId: d.studentId,
     extraMinutes: extra(d.extraMinutes),
     extraAttempts: extra(d.extraAttempts),
     dueAt: d.dueAt || null,
   });
-  return parsed instanceof type.errors ? null : parsed;
+  return parsed.success ? parsed.data : null;
 }
 
 /** The same list as text, for staff who may see it but not change it. */
@@ -181,8 +173,8 @@ export function Accommodations({
                 {bad && (
                   <FieldError id={`${id}-error`}>
                     {t("quizzes.accommodationBad", {
-                      minutes: MAX_EXTRA_MINUTES,
-                      attempts: MAX_EXTRA_ATTEMPTS,
+                      minutes: QuizAccommodation.shape.extraMinutes.maxValue,
+                      attempts: QuizAccommodation.shape.extraAttempts.maxValue,
                     })}
                   </FieldError>
                 )}

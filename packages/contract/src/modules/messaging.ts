@@ -1,80 +1,83 @@
-import "../arktype.config.ts";
-import { type } from "arktype";
+import * as z from "zod";
 import { api, id, postRead } from "../procedure.ts";
 import { Id, IsoDateTime, SchoolScoped } from "../record.ts";
 import { Person, PersonId, Section, SectionId } from "../schemas.ts";
 
-export const Message = type({
+export const Message = z.object({
   id: Id,
   authorId: PersonId,
-  body: "string",
+  body: z.string(),
   sentAt: IsoDateTime,
 });
 
-export const Thread = SchoolScoped.merge({
-  subject: "string",
-  participantIds: PersonId.array(),
+export const Thread = SchoolScoped.extend({
+  subject: z.string(),
+  participantIds: z.array(PersonId),
   /** The student the conversation is about, if any. */
-  "studentId?": PersonId.or("undefined"),
+  studentId: PersonId.optional(),
   /** The class it is about, if any. */
-  "sectionId?": SectionId.or("undefined"),
-  messages: Message.array(),
+  sectionId: SectionId.optional(),
+  messages: z.array(Message),
   /** Last time each participant opened the thread; the fake school's data marks unread with "". */
-  readAt: { "[string]": IsoDateTime },
+  readAt: z.record(Id, IsoDateTime),
   /** Each person's own star and archive; nobody else sees them. */
-  starredBy: Id.array().default(() => []),
-  archivedBy: Id.array().default(() => []),
+  starredBy: z.array(Id).default([]),
+  archivedBy: z.array(Id).default([]),
 });
 
-export type Message = typeof Message.infer;
-export type Thread = typeof Thread.infer;
+export type Message = z.infer<typeof Message>;
+export type Thread = z.infer<typeof Thread>;
 
-const MessageBody = type("string.trim").to("1 <= string <= 5000");
+const MessageBody = z.string().trim().min(1).max(5000);
 
 /** A thread as the signed-in person sees it: everyone in it, and their own read, star and archive. */
-export const ThreadWithPeople = Thread.omit("starredBy", "archivedBy").merge({
+export const ThreadWithPeople = Thread.omit({ starredBy: true, archivedBy: true }).extend({
   /** Everyone ever in it, so earlier messages keep their writer; `participantIds` is who gets it now. */
-  participants: Person.array(),
+  participants: z.array(Person),
   /** The student the thread is about, and which participants are their guardians. */
-  "about?": Person.pick("givenName", "familyName", "arabicName")
-    .merge({ guardianIds: PersonId.array() })
-    .or("undefined"),
+  about: Person.pick({ givenName: true, familyName: true, arabicName: true })
+    .extend({ guardianIds: z.array(PersonId) })
+    .optional(),
   /** The class's name, when the thread is about one. */
-  "sectionName?": "string | undefined",
-  unread: "boolean",
-  starred: "boolean",
-  archived: "boolean",
-  "hasOlder?": "boolean | undefined",
+  sectionName: z.string().optional(),
+  unread: z.boolean(),
+  starred: z.boolean(),
+  archived: z.boolean(),
+  hasOlder: z.boolean().optional(),
 });
 
 /** A class the signed-in person may write about. Families are reached through their child. */
-export const RecipientClass = type({
-  section: Section.pick("id", "courseName"),
-  students: type({
-    student: Person,
-    guardians: Person.array(),
-    /** The student's other guardians, whom a message can't reach. Never why: they may have left. */
-    unreachable: Person.pick("id", "givenName", "familyName", "arabicName").array(),
-  }).array(),
+export const RecipientClass = z.object({
+  section: Section.pick({ id: true, courseName: true }),
+  students: z.array(
+    z.object({
+      student: Person,
+      guardians: z.array(Person),
+      /** The student's other guardians, whom a message can't reach. Never why: they may have left. */
+      unreachable: z.array(
+        Person.pick({ id: true, givenName: true, familyName: true, arabicName: true }),
+      ),
+    }),
+  ),
 });
 
-export type ThreadWithPeople = typeof ThreadWithPeople.infer;
+export type ThreadWithPeople = z.infer<typeof ThreadWithPeople>;
 /** The inbox gets the latest message and a count for the whole thread. */
-const InboxThread = ThreadWithPeople.merge({ messageCount: "number.integer > 0" });
-export type InboxThread = typeof InboxThread.infer;
-export type RecipientClass = typeof RecipientClass.infer;
+const InboxThread = ThreadWithPeople.extend({ messageCount: z.int().positive() });
+export type InboxThread = z.infer<typeof InboxThread>;
+export type RecipientClass = z.infer<typeof RecipientClass>;
 
-const cursor = type({ id, sentAt: IsoDateTime });
-const inboxCursor = cursor.merge({ "starred?": "boolean | undefined" });
-export type MessageCursor = typeof inboxCursor.infer;
+const cursor = z.object({ id, sentAt: IsoDateTime });
+const inboxCursor = cursor.extend({ starred: z.boolean().optional() });
+export type MessageCursor = z.infer<typeof inboxCursor>;
 export const messageFolders = ["inbox", "unread", "starred", "sent", "archived"] as const;
-const inboxFilter = type({
-  "before?": inboxCursor.or("undefined"),
-  "phrase?": type("string.trim").to("string <= 200").or("undefined"),
-  "folder?": type.enumerated(...messageFolders).or("undefined"),
-  "sectionId?": SectionId.or("undefined"),
+const inboxFilter = z.object({
+  before: inboxCursor.optional(),
+  phrase: z.string().trim().max(200).optional(),
+  folder: z.enum(messageFolders).optional(),
+  sectionId: SectionId.optional(),
 });
-export type MessageFilter = typeof inboxFilter.infer;
+export type MessageFilter = z.infer<typeof inboxFilter>;
 
 export const messagingProcedures = {
   inbox: postRead
@@ -86,11 +89,11 @@ export const messagingProcedures = {
     })
     .input(inboxFilter)
     .output(
-      type({
-        items: InboxThread.array(),
-        next: inboxCursor.or("null"),
-        unread: "number.integer",
-        classes: type({ id: SectionId, name: "string" }).array(),
+      z.object({
+        items: z.array(InboxThread),
+        next: inboxCursor.nullable(),
+        unread: z.int(),
+        classes: z.array(z.object({ id: SectionId, name: z.string() })),
       }),
     ),
   history: postRead
@@ -100,7 +103,7 @@ export const messagingProcedures = {
       summary: "One page of messages in a household conversation I belong to.",
     })
     .errors({ NOT_FOUND: {} })
-    .input(type({ threadId: id, "before?": cursor.or("undefined"), "anchor?": id.or("undefined") }))
+    .input(z.object({ threadId: id, before: cursor.optional(), anchor: id.optional() }))
     .output(ThreadWithPeople),
   threads: api
     .route({
@@ -108,14 +111,14 @@ export const messagingProcedures = {
       path: "/me/threads",
       summary: "The signed-in person's conversations, newest first. Only threads they are in.",
     })
-    .output(ThreadWithPeople.array()),
+    .output(z.array(ThreadWithPeople)),
   recipients: api
     .route({
       method: "GET",
       path: "/me/recipients",
       summary: "The classes the signed-in person may write about, each with its families",
     })
-    .output(RecipientClass.array()),
+    .output(z.array(RecipientClass)),
   groupRecipients: api
     .route({
       method: "GET",
@@ -124,8 +127,8 @@ export const messagingProcedures = {
         "A group's families, for the person who runs it or manages groups and may write to every one of them; otherwise none, with `some` when a family is out of their reach (issue 962)",
     })
     .errors({ NOT_FOUND: {} })
-    .input(type({ groupId: id }))
-    .output(type({ students: RecipientClass.get("students"), some: "boolean" })),
+    .input(z.object({ groupId: id }))
+    .output(z.object({ students: RecipientClass.shape.students, some: z.boolean() })),
   start: api
     .route({
       method: "POST",
@@ -134,23 +137,22 @@ export const messagingProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
     .input(
-      type({
-        /** The class written about, or instead the group whose families these are. */
-        "sectionId?": SectionId.or("undefined"),
-        "groupId?": id.or("undefined"),
-        studentIds: PersonId.array().atLeastLength(1).atMostLength(100),
-        subject: type("string.trim").to("1 <= string <= 200"),
-        body: MessageBody,
-      }).narrow(
-        (i, ctx) =>
-          !i.sectionId !== !i.groupId || ctx.reject({ message: "Name a class or a group." }),
-      ),
+      z
+        .object({
+          /** The class written about, or instead the group whose families these are. */
+          sectionId: SectionId.optional(),
+          groupId: id.optional(),
+          studentIds: z.array(PersonId).min(1).max(100),
+          subject: z.string().trim().min(1).max(200),
+          body: MessageBody,
+        })
+        .refine((i) => !i.sectionId !== !i.groupId, "Name a class or a group."),
     )
-    .output(ThreadWithPeople.array()),
+    .output(z.array(ThreadWithPeople)),
   send: api
     .route({ method: "POST", path: "/threads/{threadId}/messages", summary: "Reply" })
     .errors({ NOT_FOUND: {} })
-    .input(type({ threadId: id, body: MessageBody }))
+    .input(z.object({ threadId: id, body: MessageBody }))
     .output(ThreadWithPeople),
   update: api
     .route({
@@ -160,11 +162,11 @@ export const messagingProcedures = {
     })
     .errors({ NOT_FOUND: {} })
     .input(
-      type({
+      z.object({
         threadId: id,
-        "unread?": "boolean | undefined",
-        "starred?": "boolean | undefined",
-        "archived?": "boolean | undefined",
+        unread: z.boolean().optional(),
+        starred: z.boolean().optional(),
+        archived: z.boolean().optional(),
       }),
     )
     .output(ThreadWithPeople),
@@ -177,10 +179,10 @@ export const messagingProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
     .input(
-      type({
+      z.object({
         threadId: id,
-        reason: type("string.trim").to("3 <= string <= 500"),
-        "before?": cursor.or("undefined"),
+        reason: z.string().trim().min(3).max(500),
+        before: cursor.optional(),
       }),
     )
     .output(ThreadWithPeople),

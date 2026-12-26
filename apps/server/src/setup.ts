@@ -2,7 +2,6 @@
 // staff, classes, their teachers, grade categories and enrolled students. Students and families come in
 // through the CSV import first; this file only enrols them. Re-running the same file changes nothing, and
 // a file with any problem writes nothing.
-import "@school-os/contract/arktype.config";
 import { randomUUID } from "node:crypto";
 import {
   AdminPermission,
@@ -13,7 +12,7 @@ import {
   STARTER_ROLES,
 } from "@school-os/contract";
 import { eq } from "drizzle-orm";
-import { type } from "arktype";
+import * as z from "zod";
 import { schoolSchema as t, type SchoolDb } from "./db/index.ts";
 import {
   addStandardCategories,
@@ -22,73 +21,74 @@ import {
   lockedRules,
 } from "./gradebook.ts";
 
-const day = type("string").matching(/^\d{4}-\d{2}-\d{2}$/, "a date like 2026-09-01");
-const time = type("string")
-  .matching(/^([01]\d|2[0-3]):[0-5]\d$/, "a time like 08:30")
-  .pipe((v) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3)));
-const email = type("string.trim")
-  .to("string.lower")
-  .to(type("string").matching(/^[^@\s]+@[^@\s]+$/, "an email address"));
-const name = type("string.trim").to("string >= 1");
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a date like 2026-09-01");
+const time = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "a time like 08:30")
+  .transform((v) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3)));
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[^@\s]+@[^@\s]+$/, "an email address");
+const name = z.string().trim().min(1);
 
-const SchoolSetup = type({
-  "+": "reject",
-  "timeZone?": type("string")
-    .narrow(
-      (tz, ctx) =>
-        Intl.supportedValuesOf("timeZone").includes(tz) ||
-        tz === "UTC" ||
-        ctx.reject({ message: "a time zone like America/New_York" }),
+const SchoolSetup = z.strictObject({
+  timeZone: z
+    .string()
+    .refine(
+      (tz) => Intl.supportedValuesOf("timeZone").includes(tz) || tz === "UTC",
+      "a time zone like America/New_York",
     )
-    .or("undefined"),
-  gradingPeriods: type({ "+": "reject", id: name, name, startsOn: day, endsOn: day })
-    .array()
-    .default(() => []),
-  staff: type({
-    "+": "reject",
-    givenName: name,
-    familyName: name,
-    email,
-    roles: "('teacher' | 'admin')[] >= 1",
-    permissions: AdminPermission.array().default(() => []),
-    "title?": "string | undefined",
-  })
-    .array()
-    .default(() => []),
-  sections: type({
-    "+": "reject",
-    id: name,
-    courseName: name,
-    subject: name,
-    gradeLevel: "-1 <= number.integer <= 12",
-    room: type("string").default(""),
-    startsAt: time,
-    endsAt: time,
-    /** 1 = Monday … 7 = Sunday. */
-    days: "(1 <= number.integer <= 7)[] >= 1",
-    teachers: email.array().atLeastLength(1),
-    /** Weights are percentages of the grade and add up to 100; stored as fractions (0–1). */
-    categories: type({
-      "+": "reject",
-      name: CategoryShare.get("name"),
-      weight: "0 < number <= 100",
-    })
-      .array()
-      .default(() => []),
-    /** Students already in school-os (from the CSV import), matched by name and grade. */
-    students: type({
-      "+": "reject",
-      givenName: name,
-      familyName: name,
-      gradeLevel: "number.integer",
-    })
-      .array()
-      .default(() => []),
-    /** The first day of these enrolments; defaults to the first grading period's start. */
-    "startsOn?": day.or("undefined"),
-  })
-    .array()
-    .default(() => []),
+    .optional(),
+  gradingPeriods: z
+    .array(z.strictObject({ id: name, name, startsOn: day, endsOn: day }))
+    .default([]),
+  staff: z
+    .array(
+      z.strictObject({
+        givenName: name,
+        familyName: name,
+        email,
+        roles: z.array(z.enum(["teacher", "admin"])).min(1),
+        permissions: z.array(AdminPermission).default([]),
+        title: z.string().optional(),
+      }),
+    )
+    .default([]),
+  sections: z
+    .array(
+      z.strictObject({
+        id: name,
+        courseName: name,
+        subject: name,
+        gradeLevel: z.number().int().min(-1).max(12),
+        room: z.string().default(""),
+        startsAt: time,
+        endsAt: time,
+        /** 1 = Monday … 7 = Sunday. */
+        days: z.array(z.number().int().min(1).max(7)).min(1),
+        teachers: z.array(email).min(1),
+        /** Weights are percentages of the grade and add up to 100; stored as fractions (0–1). */
+        categories: z
+          .array(
+            z.strictObject({
+              name: CategoryShare.shape.name,
+              weight: z.number().positive().max(100),
+            }),
+          )
+          .default([]),
+        /** Students already in school-os (from the CSV import), matched by name and grade. */
+        students: z
+          .array(
+            z.strictObject({ givenName: name, familyName: name, gradeLevel: z.number().int() }),
+          )
+          .default([]),
+        /** The first day of these enrolments; defaults to the first grading period's start. */
+        startsOn: day.optional(),
+      }),
+    )
+    .default([]),
 });
 
 export class SetupProblems extends Error {
@@ -103,12 +103,12 @@ const lower = (v: string) => v.trim().toLowerCase();
 
 /** Applies the file. Additive: people, classes and enrolments missing from the file stay as they are. */
 export async function setupSchool(db: SchoolDb, schoolId: string, raw: unknown) {
-  const parsed = SchoolSetup(raw);
-  if (parsed instanceof type.errors)
+  const parsed = SchoolSetup.safeParse(raw);
+  if (!parsed.success)
     throw new SetupProblems(
-      parsed.issues.map((i) => `${i.path.join(".") || "file"}: ${i.message}`),
+      parsed.error.issues.map((i) => `${i.path.join(".") || "file"}: ${i.message}`),
     );
-  const file = parsed;
+  const file = parsed.data;
   const report = {
     staffAdded: 0,
     staffUpdated: 0,
@@ -205,7 +205,7 @@ export async function setupSchool(db: SchoolDb, schoolId: string, raw: unknown) 
       const known = people.find((p) => lower(p.email ?? "") === s.email);
       if (!known) {
         const row = {
-          id: PersonId.assert(`p-${randomUUID()}`),
+          id: PersonId.parse(`p-${randomUUID()}`),
           schoolId,
           givenName: s.givenName,
           familyName: s.familyName,
@@ -245,7 +245,7 @@ export async function setupSchool(db: SchoolDb, schoolId: string, raw: unknown) 
 
     const firstDay = file.gradingPeriods.map((g) => g.startsOn).sort()[0];
     for (const s of file.sections) {
-      const id = SectionId.assert(s.id);
+      const id = SectionId.parse(s.id);
       const fields = {
         courseName: s.courseName,
         subject: s.subject,

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom-server
 // Emergency alerts on the screen (issue 734): what the sender reads when something goes wrong once
 // the texts may be out, and which alerts lead a staff Home.
-import { ALERT_TEMPLATES, type Alert, type ApiClient } from "@school-os/contract";
+import { type Alert, AlertTemplate, type ApiClient } from "@school-os/contract";
 import { clearDrafts } from "@school-os/ui/lib/drafts";
 import { act } from "react";
 import { beforeAll, expect, it, onTestFinished, vi } from "vitest";
@@ -602,7 +602,7 @@ describeServer("sending an emergency alert", () => {
 
 describeServer("an alert's report beside the sender's Home", () => {
   const failures = [["record"], ["notice"], ["record", "notice"]] as const;
-  const cases = ALERT_TEMPLATES.flatMap((template) =>
+  const cases = AlertTemplate.options.flatMap((template) =>
     failures.map((steps) => ({ template, steps, name: `${template}: ${steps.join(" and ")}` })),
   );
   it.each(cases)("agrees with Home when these fail, $name", async ({ template, steps }) => {

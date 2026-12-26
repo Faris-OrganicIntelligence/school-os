@@ -90,8 +90,6 @@ export {
 } from "./module.ts";
 export * from "./schemas.ts";
 export { NoNul } from "./record.ts";
-export { valid } from "./valid.ts";
-export { OffsetDateTime, UtcDateTime } from "./formats.ts";
 export { newRequestId } from "./request-id.ts";
 export * from "./audit-entry.ts";
 export { isPrivateEndpoint, SafePath } from "./endpoints.ts";

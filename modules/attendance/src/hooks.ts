@@ -1,5 +1,4 @@
 // The only file in this module that talks to the API (ADR 0002).
-import "@school-os/contract/arktype.config";
 import {
   useMutation,
   useQueries,
@@ -8,7 +7,6 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import {
-  valid,
   AttendanceStatus,
   DEFAULT_ABSENCE_REASONS,
   holds,
@@ -24,7 +22,7 @@ import {
   usePendingChanges,
   type ApiCache,
 } from "@school-os/contract/react";
-import { type } from "arktype";
+import { z } from "zod";
 
 /** A class's register, or a group's (issue 511). */
 export type RegisterOf = { sectionId: string } | { groupId: string };
@@ -174,18 +172,20 @@ export function useTakeAttendance(
   });
 }
 
-const PendingTake = type({
-  "sectionId?": SectionId.or("undefined"),
-  "groupId?": "string | undefined",
-  date: "string",
-  entries: type({
-    studentId: "string",
-    status: AttendanceStatus,
-    "byDefault?": "true | undefined",
-    "seen?": AttendanceStatus.array().or("undefined"),
-  }).array(),
+const PendingTake = z.object({
+  sectionId: SectionId.optional(),
+  groupId: z.string().optional(),
+  date: z.string(),
+  entries: z.array(
+    z.object({
+      studentId: z.string(),
+      status: AttendanceStatus,
+      byDefault: z.literal(true).optional(),
+      seen: z.array(AttendanceStatus).optional(),
+    }),
+  ),
 });
-type PendingMark = (typeof PendingTake.infer)["entries"][number];
+type PendingMark = z.infer<typeof PendingTake>["entries"][number];
 /** Marks for a register's day saved on this device and not sent yet, by student; the latest wins. */
 export function usePendingMarks(
   of: RegisterOf,
@@ -194,10 +194,11 @@ export function usePendingMarks(
   const marks: Record<string, PendingMark> = {};
   const group = "groupId" in of;
   for (const input of usePendingChanges(group ? "attendance.takeGroup" : "attendance.take")) {
-    const take = valid(PendingTake, input);
-    if (!take || take.date !== date) continue;
-    if ((group ? take.groupId : take.sectionId) !== (group ? of.groupId : of.sectionId)) continue;
-    for (const e of take.entries) marks[e.studentId] = e;
+    const take = PendingTake.safeParse(input);
+    if (!take.success || take.data.date !== date) continue;
+    if ((group ? take.data.groupId : take.data.sectionId) !== (group ? of.groupId : of.sectionId))
+      continue;
+    for (const e of take.data.entries) marks[e.studentId] = e;
   }
   return marks;
 }
@@ -208,7 +209,7 @@ export function usePendingMarks(
  */
 export function useMarksLeft(input: unknown) {
   const api = useApi();
-  const take = valid(PendingTake, input);
+  const take = PendingTake.safeParse(input).data;
   const { sectionId, groupId } = take ?? {};
   const of = groupId ? { groupId } : { sectionId: sectionId ?? "" };
   const register = useRegister(of, Boolean(groupId ?? sectionId)).data;

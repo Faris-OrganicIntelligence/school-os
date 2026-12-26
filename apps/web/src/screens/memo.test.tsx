@@ -349,7 +349,7 @@ describeServer("a memo item on the checker's page", () => {
 
   it("tells a writer who may no longer add that their item waits for a check", async () => {
     // Not the teacher above, who was given a role to add with.
-    const writer = PersonId.assert("staff-homeroom-2");
+    const writer = PersonId.parse("staff-homeroom-2");
     const school = fakeSchool(writer);
     await school.client.memo.add({
       weekOf: "2026-12-07",

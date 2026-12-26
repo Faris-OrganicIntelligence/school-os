@@ -1,5 +1,3 @@
-import "./arktype.config.ts";
-import { type } from "arktype";
 import { LineItem, type Category, type Result } from "./modules/gradebook.ts";
 import { PersonId, SectionId } from "./schemas.ts";
 import { describe, expect, it } from "vitest";
@@ -27,7 +25,7 @@ const cat = (id: string, weight: number, dropLowest = 0) =>
   ({
     id,
     schoolId: "s",
-    sectionId: SectionId.assert("x"),
+    sectionId: SectionId.parse("x"),
     name: id,
     weight,
     dropLowest,
@@ -36,7 +34,7 @@ const item = (id: string, categoryId: string, pointsPossible = 10) =>
   ({
     id,
     schoolId: "s",
-    sectionId: SectionId.assert("x"),
+    sectionId: SectionId.parse("x"),
     categoryId,
     gradingPeriodId: "q2",
     title: id,
@@ -56,7 +54,7 @@ const result = (
     id: `r-${lineItemId}`,
     schoolId: "s",
     lineItemId,
-    studentId: PersonId.assert("st"),
+    studentId: PersonId.parse("st"),
     status,
     score,
     submittedAt,
@@ -161,7 +159,7 @@ describe("late and missing rules (issue 204)", () => {
 describe("a student's own due date (issues 197, 201, 265)", () => {
   const rules = { latePercentPerDay: 10, missingPercent: 50 };
   const h1 = item("h1", "hw"); // due 2026-12-02T23:59:00 for the class
-  const st = PersonId.assert("st");
+  const st = PersonId.parse("st");
   const handedIn = result("h1", 9, "graded", "2026-12-04T08:00:00"); // two days late for the class
   const teacherDate = { lineItemId: "h1", studentId: st, dueAt: "2026-12-05T23:59:00" };
 
@@ -181,7 +179,7 @@ describe("a student's own due date (issues 197, 201, 265)", () => {
   });
 
   it("leaves other students on the class's date", () => {
-    const other = { ...handedIn, studentId: PersonId.assert("other") };
+    const other = { ...handedIn, studentId: PersonId.parse("other") };
     expect(countedScore(other, h1, rules, [teacherDate])).toBe(7);
   });
 });
@@ -245,11 +243,11 @@ describe("edge cases (issue 312)", () => {
   it("refuses negative, zero and endless points and scores at the contract", () => {
     const li = item("h1", "hw");
     for (const pointsPossible of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
-      expect(!(LineItem({ ...li, pointsPossible }) instanceof type.errors)).toBe(false);
+      expect(LineItem.safeParse({ ...li, pointsPossible }).success).toBe(false);
     const grade = { assignmentId: "a", studentId: "st" };
     for (const score of [-1, Number.NaN, Number.POSITIVE_INFINITY])
-      expect(!(GradeInput({ ...grade, score }) instanceof type.errors)).toBe(false);
-    expect(!(GradeInput({ ...grade, score: 0 }) instanceof type.errors)).toBe(true);
+      expect(GradeInput.safeParse({ ...grade, score }).success).toBe(false);
+    expect(GradeInput.safeParse({ ...grade, score: 0 }).success).toBe(true);
   });
 });
 

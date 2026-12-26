@@ -3,12 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "sideEffects": [
-    "./src/arktype.config.ts"
-  ],
   "exports": {
     ".": "./src/index.ts",
-    "./arktype.config": "./src/arktype.config.ts",
     "./staff-text": "./src/staff-text.ts",
     "./react": "./src/react.tsx"
   },
@@ -19,11 +15,12 @@
     "@orpc/client": "^1.17.3",
     "@orpc/contract": "^1.17.3",
     "@orpc/tanstack-query": "^1.17.3",
-    "arktype": "^3.0.11",
-    "marked": "17.0.6"
+    "marked": "17.0.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@orpc/openapi": "^1.17.3",
+    "@orpc/zod": "^1.17.3",
     "@types/react": "^19.3.3"
   },
   "peerDependencies": {

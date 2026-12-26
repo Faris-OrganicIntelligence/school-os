@@ -342,7 +342,7 @@ export function generateDataset(seed = 20261209): Dataset {
 
   for (const [id, givenName, familyName, title, set] of staffSpecs) {
     people.push({
-      id: PersonId.assert(id),
+      id: PersonId.parse(id),
       schoolId: SCHOOL_ID,
       givenName,
       familyName,
@@ -386,7 +386,7 @@ export function generateDataset(seed = 20261209): Dataset {
     const guardianIds: PersonId[] = [];
     const twoParents = fi === 0 || rnd.chance(0.75);
     const mother = rnd.pick(mothers);
-    guardianIds.push(PersonId.assert(plan.guardianId ?? `guardian-${++guardianCount}`));
+    guardianIds.push(PersonId.parse(plan.guardianId ?? `guardian-${++guardianCount}`));
     people.push({
       id: guardianIds[0]!,
       schoolId: SCHOOL_ID,
@@ -399,7 +399,7 @@ export function generateDataset(seed = 20261209): Dataset {
     });
     if (twoParents) {
       const father = fi === 0 ? "Samir" : rnd.pick(fathers);
-      const id = PersonId.assert(`guardian-${++guardianCount}`);
+      const id = PersonId.parse(`guardian-${++guardianCount}`);
       guardianIds.push(id);
       people.push({
         id,
@@ -424,7 +424,7 @@ export function generateDataset(seed = 20261209): Dataset {
               ] as const
             )[i]!
           : rnd.pick(girl ? girls : boys);
-      const id = fi === 0 ? demoStudentIds[i]! : PersonId.assert(`student-${++studentCount}`);
+      const id = fi === 0 ? demoStudentIds[i]! : PersonId.parse(`student-${++studentCount}`);
       people.push({
         id,
         schoolId: SCHOOL_ID,
@@ -459,7 +459,7 @@ export function generateDataset(seed = 20261209): Dataset {
   // A child whose parents live apart: a second family record with the other parent.
   const shared = families[5]!;
   const otherParent: Person = {
-    id: PersonId.assert(`guardian-${++guardianCount}`),
+    id: PersonId.parse(`guardian-${++guardianCount}`),
     schoolId: SCHOOL_ID,
     givenName: "Waleed",
     familyName: "Nasser",
@@ -479,7 +479,7 @@ export function generateDataset(seed = 20261209): Dataset {
 
   // A student who joined last week: no grades yet.
   const newStudent: Person = {
-    id: PersonId.assert("student-new"),
+    id: PersonId.parse("student-new"),
     schoolId: SCHOOL_ID,
     givenName: "Inaya",
     familyName: "Wahid",
@@ -532,12 +532,12 @@ export function generateDataset(seed = 20261209): Dataset {
     const startsAt = 8 * 60 + (period % 7) * 55;
     const k5Special = spec.grades[0]! <= 5 && ["islamic", "arabic", "quran"].includes(spec.subject);
     return {
-      id: SectionId.assert(`section-${i}`),
+      id: SectionId.parse(`section-${i}`),
       schoolId: SCHOOL_ID,
       courseName: spec.course,
       subject: spec.subject,
       gradeLevel: spec.grades[0]!,
-      teacherIds: [PersonId.assert(spec.teacher)],
+      teacherIds: [PersonId.parse(spec.teacher)],
       studentIds: students.filter((s) => spec.grades.includes(s.gradeLevel!)).map((s) => s.id),
       room: spec.grades[0]! <= 5 ? `Room ${101 + spec.grades[0]!}` : `Room ${201 + (i % 12)}`,
       startsAt,
@@ -665,7 +665,7 @@ export function generateDataset(seed = 20261209): Dataset {
     attendance.push(record);
     return record;
   };
-  for (const [studentId] of absentToday) markToday(PersonId.assert(studentId));
+  for (const [studentId] of absentToday) markToday(PersonId.parse(studentId));
   const taken = sections.filter((s) => s.teacherIds.includes(DEMO.teacher)).slice(0, 2);
   for (const section of taken) {
     // Not the student who moved away (below): they aren't on the first class's register any more.

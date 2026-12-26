@@ -1,5 +1,3 @@
-import "@school-os/contract/arktype.config";
-import { type } from "arktype";
 import { useId, useState } from "react";
 import { PlusIcon, XIcon } from "lucide-react";
 import {
@@ -95,17 +93,17 @@ function Preferences({ close }: Close) {
   const [invalid, fail] = useState(false);
   const change = (part: Partial<HubPreferences>) => set({ ...p, ...part });
   const save = () => {
-    const parsed = hubPreferences({
+    const parsed = hubPreferences.safeParse({
       ...p,
       favorites: [...new Set(emoji.split(/\s+/).filter(Boolean))],
     });
-    if (parsed instanceof type.errors || !!p.quietFrom !== !!p.quietTo) {
+    if (!parsed.success || !!p.quietFrom !== !!p.quietTo) {
       fail(true);
       return;
     }
     // The dialog stays open until this is saved too, and shows why if it isn't.
-    if (enter === enterToSend) saveRest(parsed);
-    else saveEnter.mutate({ on: enter }, { onSuccess: () => saveRest(parsed) });
+    if (enter === enterToSend) saveRest(parsed.data);
+    else saveEnter.mutate({ on: enter }, { onSuccess: () => saveRest(parsed.data) });
   };
   const saveRest = (preferences: HubPreferences) => {
     if (temporary !== local.temporary) {

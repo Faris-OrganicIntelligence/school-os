@@ -1,11 +1,4 @@
-import {
-  ALERT_TEMPLATES,
-  valid,
-  AlertTemplate,
-  SMS_COST_PER_SEGMENT,
-  smsSegments,
-  type Alert,
-} from "@school-os/contract";
+import { AlertTemplate, SMS_COST_PER_SEGMENT, smsSegments, type Alert } from "@school-os/contract";
 import { errorKind, holds } from "@school-os/contract";
 import { Link, useBlocker } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -251,13 +244,13 @@ export function EmergencyAlertsPage(search: { template?: AlertTemplate | undefin
             aria-label={t("alerts.whatHappened")}
             value={[template]}
             onValueChange={(v: string[]) => {
-              const tpl = valid(AlertTemplate, v[0]);
+              const tpl = AlertTemplate.safeParse(v[0]).data;
               if (tpl) choose(tpl, lang);
             }}
             variant="outline"
             className="flex-wrap"
           >
-            {ALERT_TEMPLATES.map((tpl) => (
+            {AlertTemplate.options.map((tpl) => (
               <ToggleGroupItem key={tpl} value={tpl}>
                 {t(`alerts.template.${tpl}`)}
               </ToggleGroupItem>
