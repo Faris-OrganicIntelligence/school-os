@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  Ability,
+  ABILITIES,
   beyondPrivacyTable,
   hasFullAccess,
   holds,
@@ -14,7 +14,7 @@ import {
 } from "./abilities.ts";
 import { type Access, PersonId, SectionId } from "./schemas.ts";
 
-const [math, art] = [SectionId.parse("math"), SectionId.parse("art")];
+const [math, art] = [SectionId.assert("math"), SectionId.assert("art")];
 const admin = (...access: Access[]) => ({ roles: ["admin" as const], access });
 const coordinator: Access = {
   roleId: "role-x",
@@ -27,7 +27,7 @@ const coordinator: Access = {
 
 describe("starter roles", () => {
   it("allow exactly these (#26, docs/privacy.md)", () => {
-    expect(starterAccess("principal").abilities).toEqual(Ability.options);
+    expect(starterAccess("principal").abilities).toEqual(ABILITIES);
     expect(starterAccess("office").abilities).toEqual([
       "viewStudents",
       "takeAttendance",
@@ -86,13 +86,13 @@ describe("holds", () => {
   });
 
   it("allows class editing only to the teacher or a staff role that can change grades", () => {
-    const teacherId = PersonId.parse("teacher");
+    const teacherId = PersonId.assert("teacher");
     const section = { id: math, teacherIds: [teacherId] };
     expect(
       mayInClass({ id: teacherId, roles: ["teacher"], access: [] }, section, "changeGrades"),
     ).toBe(true);
 
-    const officeId = PersonId.parse("office");
+    const officeId = PersonId.assert("office");
     expect(
       mayInClass(
         { id: officeId, roles: ["admin"], access: [starterAccess("office")] },
@@ -122,7 +122,7 @@ describe("holds", () => {
     };
     for (const access of [[], [lists]]) {
       const person = {
-        id: PersonId.parse("sub"),
+        id: PersonId.assert("sub"),
         roles: ["teacher" as const, "admin" as const],
         access,
       };
@@ -151,6 +151,6 @@ describe("role editing helpers (issue 381)", () => {
     const role = { full: false, abilities: ["viewStudents", "managePeople"] as const };
     expect(roleAllows(role, { kind: "school" })).toEqual(["viewStudents", "managePeople"]);
     expect(roleAllows(role, { kind: "classes" })).toEqual(["viewStudents"]);
-    expect(roleAllows({ full: true, abilities: [] }, { kind: "school" })).toEqual(Ability.options);
+    expect(roleAllows({ full: true, abilities: [] }, { kind: "school" })).toEqual(ABILITIES);
   });
 });

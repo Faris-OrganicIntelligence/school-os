@@ -1,10 +1,11 @@
+import "@school-os/contract/arktype.config";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { errorKind, hasRole, holds, isSchoolEvent } from "@school-os/contract";
+import { valid, errorKind, hasRole, holds, isSchoolEvent } from "@school-os/contract";
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { arSA, enUS } from "react-day-picker/locale";
-import * as z from "zod";
+import { type } from "arktype";
 import type { CalendarEvent, ClassColor, Person, SectionId } from "@school-os/contract";
 import { Button } from "@school-os/ui/components/button";
 import { Calendar } from "@school-os/ui/components/calendar";
@@ -52,8 +53,8 @@ import { newEventCommand } from "../manifest.ts";
 const TINTS: ClassColor[] = ["blue", "teal", "green", "amber", "rose", "violet"];
 
 /** What the history entry of an open event remembers, so Back and a reload keep the person's place. */
-const Place = z.object({
-  calendar: z.object({ day: z.iso.date(), hidden: z.array(z.string()) }),
+const Place = type({
+  calendar: { day: "string.date.iso.date", hidden: "string[]" },
 });
 
 /** `eventId` and `date` open one event, for links from other screens. */
@@ -78,7 +79,7 @@ export function CalendarPage({
   const today = parseLocal(me.today);
   const navigate = useNavigate();
   const router = useRouter();
-  const [place] = useState(() => Place.safeParse(router.history.location.state).data?.calendar);
+  const [place] = useState(() => valid(Place, router.history.location.state)?.calendar);
   const [cursor, setCursor] = useState(() => {
     const day = place?.day ?? date;
     return day ? parseLocal(day) : today;
@@ -219,7 +220,7 @@ export function CalendarPage({
   };
   const close = () => {
     // Opened from here: go back to the entry before. A direct link has none of ours to go back to.
-    if (Place.safeParse(router.history.location.state).success) router.history.back();
+    if (!(Place(router.history.location.state) instanceof type.errors)) router.history.back();
     else void navigate({ to: "/calendar", search: {}, replace: true, resetScroll: false });
   };
   // Not `mutate`'s callbacks: a second delete would drop the first one's.

@@ -8,6 +8,8 @@
   "ignorePatterns": ["**/dist/**", "prototypes/**", "packages/ui/src/components/**"],
   "rules": {
     "typescript/no-explicit-any": "error",
+    // ArkType's function is called `type`, a plain word that parameters use too.
+    "no-shadow": ["error", { "allow": ["type"] }],
     "typescript/ban-ts-comment": [
       "error",
       {
@@ -36,7 +38,7 @@
     "import/no-unassigned-import": [
       "error",
       {
-        "allow": ["**/*.css"]
+        "allow": ["**/*.css", "**/arktype.config", "**/arktype.config.ts"]
       }
     ],
     "no-underscore-dangle": [

@@ -1,35 +1,37 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
+import { ClockTime } from "../formats.ts";
 import { apiErrors } from "../errors.ts";
 import { api } from "../procedure.ts";
 import { Id, SchoolScoped } from "../record.ts";
 import { PersonId } from "../schemas.ts";
 
 /** One parent–teacher conference time a teacher offers (issue 205, Canvas Scheduler). */
-export const ConferenceSlot = SchoolScoped.extend({
+export const ConferenceSlot = SchoolScoped.merge({
   teacherId: PersonId,
-  teacherName: z.string(),
+  teacherName: "string",
   /** School-local wall time, "2026-12-11T13:00:00". */
-  startsAt: z.string(),
-  endsAt: z.string(),
+  startsAt: "string",
+  endsAt: "string",
   /** Set once booked. A parent sees only their own children's bookings (docs/privacy.md). */
-  booking: z.object({ studentId: PersonId, studentName: z.string() }).optional(),
+  "booking?": type({ studentId: PersonId, studentName: "string" }).or("undefined"),
   /** For a parent: which of their children this teacher teaches. Empty on the teacher's own slots. */
-  studentIds: z.array(PersonId),
+  studentIds: PersonId.array(),
 });
 
-export const NewConferenceSlots = z.object({
-  date: z.iso.date(),
+export const NewConferenceSlots = type({
+  date: "string.date.iso.date",
   /** The first slot's start; the rest follow back to back. */
-  time: z.iso.time({ precision: -1 }),
-  minutes: z.number().int().min(5).max(60),
-  count: z.number().int().min(1).max(20),
+  time: ClockTime,
+  minutes: "5 <= number.integer <= 60",
+  count: "1 <= number.integer <= 20",
 });
 
 /** Why a booking was refused: the family's own booking it overlaps (issue 281). */
-export const ConferenceClash = z.object({ clashWith: Id });
+export const ConferenceClash = type({ clashWith: Id });
 
-export type ConferenceSlot = z.infer<typeof ConferenceSlot>;
-export type NewConferenceSlots = z.infer<typeof NewConferenceSlots>;
+export type ConferenceSlot = typeof ConferenceSlot.infer;
+export type NewConferenceSlots = typeof NewConferenceSlots.infer;
 
 export const conferencesProcedures = {
   list: api
@@ -39,7 +41,7 @@ export const conferencesProcedures = {
       summary:
         "Conference slots from today on, soonest first: a teacher's own, and for a parent their children's teachers' open slots and their own bookings",
     })
-    .output(z.array(ConferenceSlot)),
+    .output(ConferenceSlot.array()),
   offer: api
     .route({
       method: "POST",
@@ -49,7 +51,7 @@ export const conferencesProcedures = {
     })
     .errors({ FORBIDDEN: {}, BAD_REQUEST: apiErrors.BAD_REQUEST, CONFLICT: {} })
     .input(NewConferenceSlots)
-    .output(z.array(ConferenceSlot)),
+    .output(ConferenceSlot.array()),
   book: api
     .route({
       method: "POST",
@@ -57,8 +59,8 @@ export const conferencesProcedures = {
       summary:
         "Book an open slot for one of the parent's children with their teacher; one booking per child and teacher. CONFLICT names the family's booking it overlaps",
     })
-    .errors({ NOT_FOUND: {}, FORBIDDEN: {}, CONFLICT: { data: ConferenceClash.optional() } })
-    .input(z.object({ slotId: Id, studentId: PersonId }))
+    .errors({ NOT_FOUND: {}, FORBIDDEN: {}, CONFLICT: { data: ConferenceClash.or("undefined") } })
+    .input(type({ slotId: Id, studentId: PersonId }))
     .output(ConferenceSlot),
   cancel: api
     .route({
@@ -68,6 +70,6 @@ export const conferencesProcedures = {
         "The teacher removes their slot (and any booking on it, messaging the family); a parent cancels their child's booking",
     })
     .errors({ NOT_FOUND: {} })
-    .input(z.object({ slotId: Id }))
-    .output(z.object({ ok: z.boolean() })),
+    .input(type({ slotId: Id }))
+    .output(type({ ok: "boolean" })),
 };

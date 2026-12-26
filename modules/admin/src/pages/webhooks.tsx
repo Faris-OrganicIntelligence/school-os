@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { errorKind, holds } from "@school-os/contract";
+import { WEBHOOK_EVENT_TYPES, errorKind, holds } from "@school-os/contract";
 import { useTranslation } from "react-i18next";
 import { WebhookEventType, type WebhookDelivery, type WebhookEndpoint } from "@school-os/contract";
 import { statusIcon } from "@school-os/ui/lib/icons";
@@ -23,7 +23,7 @@ import {
   useWebhooks,
 } from "../hooks.ts";
 
-const EVENTS = WebhookEventType.options;
+const EVENTS = WEBHOOK_EVENT_TYPES;
 
 /**
  * Where the school sends events, for automation tools such as n8n or Zapier

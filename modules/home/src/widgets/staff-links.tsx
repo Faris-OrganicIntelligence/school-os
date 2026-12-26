@@ -1,3 +1,4 @@
+import { ArkErrors } from "arktype";
 import { useSourceTarget } from "@school-os/ui/lib/source-target";
 import { errorKind, holds, StaffLinkInput, type StaffLink } from "@school-os/contract";
 import { ExternalLinkIcon, PinIcon, PlusIcon, Trash2Icon } from "lucide-react";
@@ -31,6 +32,12 @@ const SHOWN = 8;
  * for all staff or one staff group, optionally until a last day; anyone can pin one for themself.
  * Self-contained, so it can become a home widget (issues 436–439).
  */
+const Address = StaffLinkInput.get("url");
+function badAddress(url: string) {
+  const checked = Address(url);
+  return checked instanceof ArkErrors && checked.issues.some((i) => i.code !== "maxLength");
+}
+
 export function StaffLinks() {
   const { t } = useTranslation();
   const me = useMe();
@@ -209,11 +216,7 @@ function AddLinkButton({ groups }: { groups: { id: string; name: string }[] }) {
     check: ({ title, url }) => ({
       title: title.trim() ? undefined : t("home.links.errors.title"),
       // Only the address's shape: too long has its own words.
-      url: StaffLinkInput.shape.url
-        .safeParse(url.trim())
-        .error?.issues.some((i) => i.code === "invalid_format")
-        ? t("home.links.errors.url")
-        : undefined,
+      url: badAddress(url.trim()) ? t("home.links.errors.url") : undefined,
     }),
     onSubmit: (link, _, unchanged) =>
       add.mutateAsync(link, {

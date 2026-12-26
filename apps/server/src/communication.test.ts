@@ -177,7 +177,7 @@ describePostgres("communication on PostgreSQL", () => {
     // Only other teachers' existing classes may be asked for.
     const [ownId] = taught;
     if (!ownId) throw new Error("Expected a class the teacher teaches");
-    for (const sectionId of [ownId, SectionId.parse("no-such-class")])
+    for (const sectionId of [ownId, SectionId.assert("no-such-class")])
       expect(
         await code(
           teacher.calendar.events({

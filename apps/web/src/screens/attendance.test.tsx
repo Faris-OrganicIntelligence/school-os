@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom-server
+import "@school-os/contract/arktype.config";
 import { PersonId, SectionId, type AttendanceStatus } from "@school-os/contract";
 import { act } from "react";
 import { expect, it, onTestFinished } from "vitest";
-import { z } from "zod";
+import { type as ark } from "arktype";
 import {
   click,
   DEMO,
@@ -89,7 +90,7 @@ describeServer("taking attendance", () => {
 
   it("says a child left out by their own parent isn't marked yet", async () => {
     const school = fakeSchool("staff-homeroom-4");
-    const sectionId = SectionId.parse("section-21");
+    const sectionId = SectionId.assert("section-21");
     const { date, entries } = await school.client.attendance.sectionToday({ sectionId });
     const child = entries.find((e) => e.ownChild)!.student;
     await school.client.attendance.take({
@@ -192,7 +193,7 @@ describeServer("a register two people have open", () => {
     const { id: groupId } = await groups.save({
       name: `Robotics ${as}`,
       kindId: (await groups.list()).kinds[0]!.id,
-      ownerId: as === "runner" ? PersonId.parse(DEMO.teacher) : person.id,
+      ownerId: as === "runner" ? PersonId.assert(DEMO.teacher) : person.id,
       staffIds: [],
       studentIds,
       schedule: null,
@@ -290,8 +291,8 @@ describeServer("a register two people have open", () => {
     await waitFor(() => !queryText("Already saved as"), "the note to go");
   });
 
-  const Left = z.object({
-    entries: z.array(z.object({ studentId: z.string(), status: z.string() })),
+  const Left = ark({
+    entries: ark({ studentId: "string", status: "string" }).array(),
   });
   /** The office's register open and, by default, everyone present; `elsewhere` marks from another device. */
   async function officeOffline(taken = true) {
@@ -336,7 +337,7 @@ describeServer("a register two people have open", () => {
           .refused()
           .map((r) => [
             r.kind,
-            Left.parse(r.change.input).entries.map((e) => [e.studentId, e.status]),
+            Left.assert(r.change.input).entries.map((e) => [e.studentId, e.status]),
           ]),
     };
   }
@@ -510,7 +511,7 @@ describeServer("a register two people have open", () => {
       // Another device's mark since then: a resend of what already arrived must not undo it.
       if (lost)
         await fakeSchool(teacher).client.attendance.take({
-          sectionId: SectionId.parse(path.split("/")[2]),
+          sectionId: SectionId.assert(path.split("/")[2]),
           date,
           entries: [{ studentId: away.student.id, status: "excused" }],
         });
@@ -872,7 +873,7 @@ describeServer("absences the office and parents see", () => {
   });
 
   it("asks staff about their own child on their Home, only while the child is away", async () => {
-    const child = PersonId.parse("student-1"); // Layla, whose father teaches 4th grade
+    const child = PersonId.assert("student-1"); // Layla, whose father teaches 4th grade
     const asked = async (viewer: string) => {
       const school = fakeSchool(viewer);
       await renderApp("/", school);
@@ -956,7 +957,7 @@ describeServer("absences the office and parents see", () => {
   });
 
   it("saves the office's reason without the mark its page still shows, and says the mark changed", async () => {
-    const child = PersonId.parse("student-1");
+    const child = PersonId.assert("student-1");
     await markInClass(child, "absent");
     onTestFinished(() => markInClass(child, "present"));
     const school = fakeSchool(DEMO.office);

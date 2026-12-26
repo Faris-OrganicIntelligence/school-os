@@ -33,6 +33,8 @@ import type { School } from "./staff-access.tsx";
 /** What the editor opens with: a new role, a copy, or a role to change. */
 type Draft = { id?: string; name: string; abilities: Ability[]; full: boolean };
 
+const RoleFields = StaffRole.pick("name", "abilities");
+
 /** The school's roles: make, copy, rename and change them (issue 381). */
 export function RolesSection({ school }: { school: School }) {
   const { t } = useTranslation();
@@ -149,7 +151,7 @@ function RoleDialog({
     beyondPrivacyTable(chosen).filter((a) => !before?.abilities.includes(a));
   const form = useSchoolForm({
     values: { name: draft.name, abilities: draft.abilities },
-    schema: StaffRole.pick({ name: true, abilities: true }),
+    schema: RoleFields,
     toInput: (typed) => typed,
     check: ({ name }) => {
       const wanted = name.trim().toLowerCase();

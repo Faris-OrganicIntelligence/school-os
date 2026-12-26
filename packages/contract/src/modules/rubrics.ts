@@ -1,4 +1,5 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
 import { apiErrors } from "../errors.ts";
 import { api, id } from "../procedure.ts";
 import { Rubric, RubricDraft, RubricPicks } from "../rubrics.ts";
@@ -13,8 +14,8 @@ export const rubricsProcedures = {
         "An assignment's rubric, for its class. With a student: their picked levels too (held from the student and parents until posted)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ assignmentId: id, studentId: PersonId.optional() }))
-    .output(z.object({ rubric: Rubric.nullable(), picks: RubricPicks.nullable() })),
+    .input(type({ assignmentId: id, "studentId?": PersonId.or("undefined") }))
+    .output(type({ rubric: Rubric.or("null"), picks: RubricPicks.or("null") })),
   save: api
     .route({
       method: "PUT",
@@ -24,7 +25,7 @@ export const rubricsProcedures = {
     })
     .errors({ FORBIDDEN: apiErrors.FORBIDDEN, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(RubricDraft)
-    .output(Rubric.nullable()),
+    .output(Rubric.or("null")),
   assess: api
     .route({
       method: "PUT",
@@ -32,6 +33,6 @@ export const rubricsProcedures = {
       summary: "Pick a student's level on each criterion. The score is set apart, by grading",
     })
     .errors({ FORBIDDEN: apiErrors.FORBIDDEN, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(z.object({ assignmentId: id, studentId: PersonId, picks: RubricPicks }))
+    .input(type({ assignmentId: id, studentId: PersonId, picks: RubricPicks }))
     .output(RubricPicks),
 };

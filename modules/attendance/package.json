@@ -11,8 +11,8 @@
   "dependencies": {
     "@school-os/contract": "workspace:*",
     "@school-os/ui": "workspace:*",
-    "lucide-react": "^1.89.0",
-    "zod": "^4.6.7"
+    "arktype": "^3.0.11",
+    "lucide-react": "^1.89.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3"

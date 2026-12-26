@@ -157,7 +157,7 @@ async function questions(data: Dataset, head: ApiClient): Promise<Question[]> {
     [principal, teacher, "Ms Sara", "Find Ms Sara"],
     [teacher, office, "أمينة المكتب", "ابحث عن أمينة المكتب"],
     [teacher, principal, "Dr K", "Open Dr K"],
-    [principal, PersonId.parse("staff-science"), "Coach Imran", "Find Coach Imran"],
+    [principal, PersonId.assert("staff-science"), "Coach Imran", "Find Coach Imran"],
   ] as const) {
     await head.core.changeName({ kind: "add", target: { kind: "person", id }, name: alias });
     set.push({
@@ -315,7 +315,7 @@ describePostgres("School map evaluation", () => {
     expect(new Set(cases.map((c) => c.query)).size).toBe(30);
     // A genuine competing result for each phrase. Neither participant asks any
     // of the questions. Look for their private text and IDs in *every* tool reply.
-    const recipient = PersonId.parse("staff-science");
+    const recipient = PersonId.assert("staff-science");
     const office = as(DEMO.office).staffHub;
     expect(cases.every((q) => q.asker !== recipient && q.asker !== DEMO.office)).toBe(true);
     const marker = "Private timetable draft";

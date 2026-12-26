@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { errorKind, FeedbackStatus, holds, type Feedback } from "@school-os/contract";
+import {
+  FEEDBACK_STATUSES,
+  errorKind,
+  FeedbackStatus,
+  holds,
+  type Feedback,
+} from "@school-os/contract";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@school-os/ui/components/badge";
 import { Button } from "@school-os/ui/components/button";
@@ -37,10 +43,10 @@ export function FeedbackPage() {
         aria-label={t("feedbackList.show")}
         value={[status]}
         // One is always chosen: tapping the chosen one again sends nothing.
-        onValueChange={(v) => setStatus((s) => FeedbackStatus.options.find((o) => o === v[0]) ?? s)}
+        onValueChange={(v) => setStatus((s) => FEEDBACK_STATUSES.find((o) => o === v[0]) ?? s)}
         variant="outline"
       >
-        {FeedbackStatus.options.map((s) => (
+        {FEEDBACK_STATUSES.map((s) => (
           <ToggleGroupItem key={s} value={s}>
             {t(`feedbackList.status.${s}`)}
           </ToggleGroupItem>

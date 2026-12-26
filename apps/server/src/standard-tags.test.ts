@@ -488,7 +488,7 @@ describePostgres("standards on units and assignments", () => {
       // As with units: a co-teacher sees it, a substitute covering today doesn't.
       const t = index.schoolSchema;
       const schoolId = (await db().select().from(t.school))[0]!.id;
-      const teacherId = PersonId.parse("staff-science");
+      const teacherId = PersonId.assert("staff-science");
       const sub = as("staff-science");
       const both = async () => [
         await code(sub.units.list({ sectionId: geometry })),
@@ -551,7 +551,7 @@ describePostgres("standards on units and assignments", () => {
       const kids = (await both.core.me()).students.map((x) => x.id);
       const own = (await both.core.sections({})).find(
         (x) =>
-          x.teacherIds.includes(PersonId.parse(DEMO.teacherParent)) &&
+          x.teacherIds.includes(PersonId.assert(DEMO.teacherParent)) &&
           x.studentIds.some((id) => kids.includes(id)),
       )!;
       const principal = as(DEMO.principal);

@@ -4,7 +4,7 @@
 // cover grants (issue 121) all count here.
 import { implement, ORPCError } from "@orpc/server";
 import {
-  Ability,
+  ABILITIES,
   type Access,
   type Audience,
   audienceIncludes,
@@ -101,9 +101,17 @@ export type SignedIn = Context & Viewing;
 export const open = implement(contract).$context<Context>();
 
 /** Turns the session's person into `context.viewer` and reads the school's day once (issue 149). */
-export const signedIn = open.middleware(async ({ context, next, path }) => {
+export const signedIn = open.middleware(async ({ context, next, path }, input: unknown) => {
   const { db, viewerId } = context;
   if (!viewerId) throw new ORPCError("UNAUTHORIZED");
+  // ArkType lets a list, a date or a web address pass as an object whose keys are all optional. No
+  // procedure takes one as its whole input.
+  if (
+    typeof input === "object" &&
+    input &&
+    Object.prototype.toString.call(input) !== "[object Object]"
+  )
+    throw new ORPCError("BAD_REQUEST");
   // The session lookup reads the person in the same query; read it here only without one.
   const [row] =
     context.viewerRow?.id === viewerId
@@ -353,7 +361,7 @@ export async function withAccess<P extends Pick<Person, "id" | "roles">>(
         roleId: role.id,
         roleName: role.name,
         full: role.full,
-        abilities: role.full ? [...Ability.options] : role.abilities,
+        abilities: role.full ? [...ABILITIES] : role.abilities,
         ...limits(g.scope),
       })),
     );

@@ -1,8 +1,9 @@
 // The two pop-ups of a group (issue 963): make or change it, then "Who is in it?". What is typed stays
 // on the device, for this person only, until it is saved or thrown away.
+import "@school-os/contract/arktype.config";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import * as z from "zod";
+import { type } from "arktype";
 import {
   errorKind,
   hasRole,
@@ -70,45 +71,45 @@ const unconfirmed = (error: unknown) => {
 };
 
 /** A form's unsaved input, kept on the device until saved or thrown away. */
-const Form = z.object({
-  name: z.string(),
-  kindId: z.string(),
+const Form = type({
+  name: "string",
+  kindId: "string",
   ownerId: PersonId,
-  staffIds: z.array(PersonId),
-  days: z.array(z.number()),
-  startsAt: z.string(),
-  endsAt: z.string(),
-  room: z.string(),
-  startsOn: z.string(),
-  endsOn: z.string(),
+  staffIds: PersonId.array(),
+  days: "number[]",
+  startsAt: "string",
+  endsAt: "string",
+  room: "string",
+  startsOn: "string",
+  endsOn: "string",
 });
-type Form = z.infer<typeof Form>;
-const Schedule = z.object({
-  days: z.array(z.number()),
-  startsAt: z.number(),
-  endsAt: z.number(),
-  room: z.string().optional(),
-  startsOn: z.string().optional(),
-  endsOn: z.string().optional(),
+type Form = typeof Form.infer;
+const Schedule = type({
+  days: "number[]",
+  startsAt: "number",
+  endsAt: "number",
+  "room?": "string | undefined",
+  "startsOn?": "string | undefined",
+  "endsOn?": "string | undefined",
 });
-const Sent = z.object({
-  id: z.string().optional(),
-  newId: z.string().optional(),
-  name: z.string(),
-  kindId: z.string(),
+const Sent = type({
+  "id?": "string | undefined",
+  "newId?": "string | undefined",
+  name: "string",
+  kindId: "string",
   ownerId: PersonId,
-  staffIds: z.array(PersonId),
-  schedule: Schedule.nullable(),
-  version: z.string().optional(),
+  staffIds: PersonId.array(),
+  schedule: Schedule.or("null"),
+  "version?": "string | undefined",
 });
 /**
  * Only the fields this person changed, so an edit never writes back one they didn't touch, and the
  * group's version when they started, so it isn't saved over newer changes unasked (issue 983).
  */
-const GroupDraft = z.object({
+const GroupDraft = type({
   fields: Form.partial(),
-  version: z.string().optional(),
-  sent: Sent.optional(),
+  "version?": "string | undefined",
+  "sent?": Sent.or("undefined"),
 });
 
 export function GroupDialog({
@@ -165,14 +166,14 @@ export function GroupDialog({
     if (!versioned.blocked) save.reset();
   };
 
-  const send = (input: z.infer<typeof Sent>) => {
+  const send = (input: typeof Sent.infer) => {
     const fields = kept?.fields ?? {};
     keep({ fields, version: input.version, sent: input });
     // onSaved as the mutation's option, so it doesn't close a dialog opened after this one.
     // Only while the draft still holds what this save sent: newer typing is not its to drop.
-    const settle = (next: z.infer<typeof GroupDraft> | undefined) =>
+    const settle = (next: typeof GroupDraft.infer | undefined) =>
       keep((saved) =>
-        JSON.stringify(saved?.sent) === JSON.stringify(Sent.parse(input)) ? next : saved,
+        JSON.stringify(saved?.sent) === JSON.stringify(Sent.assert(input)) ? next : saved,
       );
     save.mutateAsync(input, { onSuccess: onSaved }).then(
       () => settle(undefined),
@@ -516,17 +517,17 @@ function Tick({
   );
 }
 
-const Change = z.object({
-  id: z.string(),
-  changeId: z.string(),
-  add: z.array(PersonId),
-  remove: z.array(PersonId),
+const Change = type({
+  id: "string",
+  changeId: "string",
+  add: PersonId.array(),
+  remove: PersonId.array(),
 });
 /** The ticks changed, not the whole list, so two people changing a group at once lose nothing. */
-const StudentsDraft = z.object({
-  add: z.array(PersonId),
-  remove: z.array(PersonId),
-  sent: Change.optional(),
+const StudentsDraft = type({
+  add: PersonId.array(),
+  remove: PersonId.array(),
+  "sent?": Change.or("undefined"),
 });
 
 export function StudentsDialog({
@@ -686,16 +687,16 @@ export function StudentsDialog({
   );
 }
 
-const Off = z.object({
-  id: z.string(),
-  changeId: z.string(),
-  date: z.string(),
-  reason: z.string(),
+const Off = type({
+  id: "string",
+  changeId: "string",
+  date: "string",
+  reason: "string",
 });
-const OffDraft = z.object({
-  date: z.string().optional(),
-  reason: z.string().optional(),
-  sent: Off.optional(),
+const OffDraft = type({
+  "date?": "string | undefined",
+  "reason?": "string | undefined",
+  "sent?": Off.or("undefined"),
 });
 
 /** Calls off one meeting, the next one unless another is chosen (issue 964). */
@@ -721,7 +722,7 @@ export function CallOffDialog({
   const meeting = meetings.find((m) => m.date === kept?.date) ?? meetings[0];
   const date = sent?.date ?? meeting?.date;
   const reason = sent?.reason ?? kept?.reason ?? "";
-  const set = (patch: z.infer<typeof OffDraft>) => {
+  const set = (patch: typeof OffDraft.infer) => {
     keep({ ...kept, ...patch });
     callOff.reset();
   };

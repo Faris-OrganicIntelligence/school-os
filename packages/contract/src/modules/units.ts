@@ -1,4 +1,5 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
 import { apiErrors } from "../errors.ts";
 import { api, id, postRead } from "../procedure.ts";
 import { QuizAnswer } from "../quizzes.ts";
@@ -14,8 +15,8 @@ export const unitsProcedures = {
         "A class's units in order. Its staff see hidden units too; its students and their parents see the rest",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ sectionId: SectionId }))
-    .output(z.array(ShownUnit)),
+    .input(type({ sectionId: SectionId }))
+    .output(ShownUnit.array()),
   save: api
     .route({
       method: "POST",
@@ -32,13 +33,13 @@ export const unitsProcedures = {
       summary: "Move a unit up or down one place",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ id, direction: z.enum(["up", "down"]) }))
-    .output(z.object({ ok: z.boolean() })),
+    .input(type({ id, direction: "'up' | 'down'" }))
+    .output(type({ ok: "boolean" })),
   delete: api
     .route({ method: "DELETE", path: "/units/{id}", summary: "Delete a unit" })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ id }))
-    .output(z.object({ ok: z.boolean() })),
+    .input(type({ id }))
+    .output(type({ ok: "boolean" })),
   practice: postRead
     .route({
       method: "POST",
@@ -48,21 +49,21 @@ export const unitsProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      z.object({
+      type({
         id,
         /** The practice quiz's own ID. */
-        item: z.string().min(1).max(64),
+        item: "1 <= string <= 64",
         /** The IDs of the questions answered, in the order shown; refused if the quiz changed since. */
-        questionIds: z.array(z.string().max(64)).max(50),
-        answers: z.array(QuizAnswer).max(50),
+        questionIds: "(string <= 64)[] <= 50",
+        answers: QuizAnswer.array().atMostLength(50),
       }),
     )
     .output(
-      z.object({
+      type({
         /** By question, in the order shown. */
-        right: z.array(z.boolean()),
-        score: z.number(),
-        total: z.number(),
+        right: "boolean[]",
+        score: "number",
+        total: "number",
       }),
     ),
   syllabus: api
@@ -73,8 +74,8 @@ export const unitsProcedures = {
         "A class's syllabus, for its staff, students and their parents. No body until written",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ sectionId: SectionId }))
-    .output(z.object({ body: RichText.nullable() })),
+    .input(type({ sectionId: SectionId }))
+    .output(type({ body: RichText.or("null") })),
   saveSyllabus: api
     .route({
       method: "PUT",
@@ -82,6 +83,6 @@ export const unitsProcedures = {
       summary: "Write the syllabus of a class the teacher teaches",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ sectionId: SectionId, body: RichText }))
-    .output(z.object({ ok: z.boolean() })),
+    .input(type({ sectionId: SectionId, body: RichText }))
+    .output(type({ ok: "boolean" })),
 };

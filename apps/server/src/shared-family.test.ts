@@ -24,11 +24,11 @@ describePostgres("a family whose parents don't share every child (issue 972)", (
   let deliver: (job: DeliveryJob) => Promise<void>;
   /** Nadia and her husband are parents of all three children; the two below only of Abdur-Rahman. */
   const [shared, notShared] = [DEMO.student612, DEMO.studentHigh];
-  const daniel = PersonId.parse("staff-homeroom-4");
-  const father = PersonId.parse("guardian-1");
-  const second = PersonId.parse("guardian-972");
+  const daniel = PersonId.assert("staff-homeroom-4");
+  const father = PersonId.assert("guardian-1");
+  const second = PersonId.assert("guardian-972");
   /** Teaches at the school, and is in the family for the shared child only. */
-  const staffParent = PersonId.parse("staff-972");
+  const staffParent = PersonId.assert("staff-972");
 
   const db = () => index.schoolDb(dbs.url("school"));
   const link = (guardianId: PersonId, studentId: PersonId) => ({
@@ -414,7 +414,7 @@ describePostgres("a family whose parents don't share every child (issue 972)", (
   });
 
   it("lets a teacher write to a class with their own child in it, without telling themself", async () => {
-    const own = PersonId.parse("student-2");
+    const own = PersonId.assert("student-2");
     const me = as(daniel);
     const section = (await me.messaging.recipients()).find((c) => c.section.id === "section-20")!;
     const before = await noticesOf(daniel);
@@ -552,7 +552,7 @@ describePostgres("a family whose parents don't share every child (issue 972)", (
     const found: Record<string, unknown> = {};
     const wanted: Record<string, unknown> = {};
     for (const [i, [name, c]] of Object.entries(cases).entries()) {
-      const id = PersonId.parse(`case-${i}`);
+      const id = PersonId.assert(`case-${i}`);
       const [row] = await db()
         .insert(t.person)
         .values({
@@ -684,7 +684,7 @@ describePostgres("a family whose parents don't share every child (issue 972)", (
       people(
         ...cell(notShared)
           .split(",")
-          .map((id) => PersonId.parse(id)),
+          .map((id) => PersonId.assert(id)),
       ),
     ).toEqual(people(father, DEMO.parent));
     expect(cell(shared).split(",")).toEqual(expect.arrayContaining([DEMO.parent, second]));

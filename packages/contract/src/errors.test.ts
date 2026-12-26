@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/client";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { errorKind, retryQuery } from "./errors.ts";
+import { errorRefOf } from "./modules/incidents.ts";
 
 describe("errorKind", () => {
   it("reads the reason before the code, so a screen can explain the refusal", () => {
@@ -24,6 +25,12 @@ describe("errorKind", () => {
     expect(errorKind(new ORPCError("UNPROCESSABLE_CONTENT"))).toBe("badRequest");
     expect(errorKind(new ORPCError("INTERNAL_SERVER_ERROR"))).toBe("server");
     expect(errorKind(new ORPCError("SERVICE_UNAVAILABLE"))).toBe("server");
+  });
+
+  it("still knows a server error after its code was read", () => {
+    const err = new ORPCError("INTERNAL_SERVER_ERROR", { data: { errorRef: "ERR-7K2M9X" } });
+    expect(errorRefOf(err)).toBe("ERR-7K2M9X");
+    expect(errorKind(err)).toBe("server");
   });
 
   it("tells a lost connection from a bug", () => {

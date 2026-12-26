@@ -42,7 +42,7 @@ describePostgres("saves from an older editor on PostgreSQL", () => {
   const teacher = as(DEMO.teacher);
   const principal = as(DEMO.principal);
   const student = as("student-demo-10");
-  const sectionId = SectionId.parse("section-49");
+  const sectionId = SectionId.assert("section-49");
 
   /** "saved", or the version a refusal names, or the refusal's code. */
   const outcome = (save: Promise<unknown>) =>
@@ -702,7 +702,7 @@ describePostgres("saves from an older editor on PostgreSQL", () => {
       kindId: "activity",
       ownerId: DEMO.teacher,
       staffIds: [],
-      studentIds: ["student-demo-10", "student-demo-7"].map((id) => PersonId.parse(id)),
+      studentIds: ["student-demo-10", "student-demo-7"].map((id) => PersonId.assert(id)),
       schedule: { days: [3, 1], startsAt: 900, endsAt: 960 },
     };
     const { id } = await principal.groups.save(form);
@@ -768,7 +768,7 @@ describePostgres("saves from an older editor on PostgreSQL", () => {
     expect(named.map((g) => g.id)).toEqual([id]);
 
     const { version } = named[0]!;
-    const added = PersonId.parse("student-demo-7");
+    const added = PersonId.assert("student-demo-7");
     await principal.groups.changeStudents({
       id,
       changeId: "add-one-student",
@@ -843,7 +843,7 @@ describePostgres("saves from an older editor on PostgreSQL", () => {
       name: "Hall duty",
       members: {
         kind: "people" as const,
-        personIds: [DEMO.office, DEMO.teacher].map((id) => PersonId.parse(id)),
+        personIds: [DEMO.office, DEMO.teacher].map((id) => PersonId.assert(id)),
       },
       roles: [],
     };
@@ -871,7 +871,7 @@ describePostgres("saves from an older editor on PostgreSQL", () => {
     });
     await principal.core.giveRole({
       roleId: role.id,
-      personId: PersonId.parse(DEMO.office),
+      personId: PersonId.assert(DEMO.office),
       scope: { kind: "school" },
     });
     const theirs = (await as(DEMO.office).core.permissions()).groups.find((g) => g.id === id)!;

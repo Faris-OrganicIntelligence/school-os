@@ -1,3 +1,4 @@
+import "@school-os/contract/arktype.config";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   hubAddress,
@@ -7,14 +8,14 @@ import {
   type HubTarget,
 } from "@school-os/contract";
 import { deviceStorage, draftKeys, readDraft, saveDraft } from "@school-os/ui/lib/drafts";
-import { z } from "zod";
+import { type } from "arktype";
 
-const Draft = hubSend.omit({ target: true, senderId: true }).extend({
-  body: z.string().max(8000),
-  title: z.string().max(120),
-  audience: z.string(),
+const Draft = hubSend.omit("target", "senderId").merge({
+  body: "string <= 8000",
+  title: "string <= 120",
+  audience: "string",
 });
-type Draft = z.infer<typeof Draft>;
+type Draft = typeof Draft.infer;
 const blank = (audience: string): Draft => ({
   body: "",
   files: [],
@@ -46,7 +47,7 @@ export function draftAddress(
   quote: Draft["quote"],
   replyClientId?: string,
 ): HubAddress {
-  if (target.kind !== "topic" || !quote) return hubAddress.parse(target);
+  if (target.kind !== "topic" || !quote) return hubAddress.assert(target);
   const { messageId, sourceEditedAt } = quote;
   return {
     kind: "topic",
@@ -61,15 +62,15 @@ export function savedAddresses() {
     const [, kind, ...rest] = key.split(":");
     const id = rest.join(":");
     try {
-      const parsed = hubAddress.safeParse(
+      const parsed = hubAddress(
         kind === "direct"
           ? { kind, recipients: JSON.parse(id) }
           : kind === "topic"
             ? { kind, topicId: id }
             : { kind, channelId: id },
       );
-      if (parsed.success) {
-        const address = parsed.data;
+      if (!(parsed instanceof type.errors)) {
+        const address = parsed;
         if (address.kind !== "topic") return [address];
         const text = readDraft(storage, key);
         return [
@@ -114,8 +115,8 @@ export function setSessionOnly(active: boolean) {
 const decode = (value: string, audience: string): Draft => {
   if (value) {
     try {
-      const parsed = Draft.safeParse(JSON.parse(value));
-      if (parsed.success) return parsed.data;
+      const parsed = Draft(JSON.parse(value));
+      if (!(parsed instanceof type.errors)) return parsed;
     } catch {
       /* Ignore damaged browser storage. */
     }
@@ -159,9 +160,9 @@ function encode(next: Draft) {
 /** An accepted send can outlive its composer, including a retry after a reload.
  * A teacher may already have started the next reply at that address. */
 export function finishStaffDraft(input: unknown, savedKey?: string) {
-  const parsed = hubSend.safeParse(input);
-  if (!parsed.success) return;
-  const { target, clientId } = parsed.data;
+  const parsed = hubSend(input);
+  if (parsed instanceof type.errors) return;
+  const { target, clientId } = parsed;
   const key = savedKey ?? draftKey(target);
   const storage = deviceStorage();
   const value = readDraft(storage, key);

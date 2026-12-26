@@ -55,7 +55,7 @@ type PersonRow = typeof t.person.$inferSelect;
 /** A row as the contract wants it: optional fields absent, never null. */
 export const present = (row: object) =>
   Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null));
-export const toPerson = (row: PersonRow) => Person.parse(present(row));
+export const toPerson = (row: PersonRow) => Person.assert(present(row));
 /** People rows by ID; IDs with no row are left out. */
 export const peopleById = async (db: SchoolDb, ids: PersonId[]) => {
   const rows = (await Promise.all([...new Set(ids)].map((id) => personRow(db, id)))).flat();

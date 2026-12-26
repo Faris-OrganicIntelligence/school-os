@@ -2,7 +2,7 @@ import {
   SectionId,
   usesStaffHub,
   type RecentRecord,
-  recentRecord,
+  RECENT_KINDS,
   searchKey,
   type SchoolHit,
   type SchoolResults,
@@ -58,7 +58,7 @@ const owners: Record<SchoolHit["kind"], Owner[]> = {
 };
 
 async function* pages(c: SignedIn, q: SearchTerms) {
-  const kinds = recentRecord.shape.kind.options.filter(
+  const kinds = RECENT_KINDS.filter(
     (kind) => accepts(q, kind) && (!q.only || q.only.some((r) => r.kind === kind)),
   );
   const sources = new Set(kinds.flatMap((kind) => owners[kind]));
@@ -109,7 +109,7 @@ export const searchPeople = authed.core.search.handler(async ({ context, input }
           ...(hit.arabicName && { arabicName: hit.arabicName }),
           ...(hit.gradeLevel !== undefined && { gradeLevel: hit.gradeLevel }),
         }
-      : { kind: "class" as const, id: SectionId.parse(hit.id), name: hit.title, href: hit.href },
+      : { kind: "class" as const, id: SectionId.assert(hit.id), name: hit.title, href: hit.href },
   );
 });
 

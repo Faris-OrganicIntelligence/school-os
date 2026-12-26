@@ -1,21 +1,22 @@
 // Needs PostgreSQL: set CONTROL_DATABASE_URL (CI does). Issue 127 (ADR 0003): a change resent from the
 // offline queue with the same Idempotency-Key is saved once.
+import "@school-os/contract/arktype.config";
 import { contract } from "@school-os/contract";
 import { DEMO } from "@school-os/fake-data";
 import { Client } from "pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { describePostgres, wrapQueries } from "./testing.ts";
 import { FAKE_SCHOOL_NOW, serverAs, suiteDatabases } from "./test-databases.ts";
-import * as z from "zod";
+import { type } from "arktype";
 
-const Body = z.object({ json: z.unknown() });
-const Procedure = z.object({
-  "~orpc": z.object({
-    route: z.object({ method: z.string().default("POST"), path: z.string() }),
-    meta: z.object({ reads: z.boolean().default(false) }),
-  }),
+const Body = type({ "json?": "unknown" });
+const Procedure = type({
+  "~orpc": {
+    route: { method: type("string").default("POST"), path: "string" },
+    meta: { reads: type("boolean").default(false) },
+  },
 });
-const obj = (v: unknown) => z.record(z.string(), z.unknown()).parse(v);
+const obj = (v: unknown) => type("Record<string, unknown>").assert(v);
 
 describePostgres("idempotency keys on PostgreSQL", () => {
   let app: typeof import("./app.ts").app;
@@ -57,14 +58,14 @@ describePostgres("idempotency keys on PostgreSQL", () => {
         ...(key && { "idempotency-key": key }),
       },
     );
-    return { status: res.status, body: Body.parse(await res.json()) };
+    return { status: res.status, body: Body.assert(await res.json()) };
   };
 
   it("saves a resent change once and answers the resend with the first result", async () => {
     const office = await cookieFor(DEMO.office);
     const principal = await cookieFor(DEMO.principal);
     const { body: sections } = await rpc("core/sections", {}, principal);
-    const sectionId = z.array(z.object({ id: z.string() })).parse(sections.json)[0]!.id;
+    const sectionId = type({ id: "string" }).array().assert(sections.json)[0]!.id;
     const grant = {
       sectionId,
       teacherId: DEMO.teacher,
@@ -73,9 +74,9 @@ describePostgres("idempotency keys on PostgreSQL", () => {
     };
     const coverCount = async () => {
       const { body } = await rpc("core/permissions", undefined, principal);
-      return z
-        .array(z.object({ action: z.string() }))
-        .parse(obj(body.json)["log"])
+      return type({ action: "string" })
+        .array()
+        .assert(obj(body.json)["log"])
         .filter((e) => e.action === "cover.granted").length;
     };
     const before = await coverCount();
@@ -94,7 +95,7 @@ describePostgres("idempotency keys on PostgreSQL", () => {
     const office = await cookieFor(DEMO.office);
     const principal = await cookieFor(DEMO.principal);
     const { body: sections } = await rpc("core/sections", {}, principal);
-    const sectionId = z.array(z.object({ id: z.string() })).parse(sections.json)[0]!.id;
+    const sectionId = type({ id: "string" }).array().assert(sections.json)[0]!.id;
     const grant = {
       sectionId,
       teacherId: DEMO.teacher,
@@ -113,7 +114,7 @@ describePostgres("idempotency keys on PostgreSQL", () => {
   it("refuses a key reused for a different request instead of replaying the first answer", async () => {
     const office = await cookieFor(DEMO.office);
     const { body: sections } = await rpc("core/sections", {}, office);
-    const sectionId = z.array(z.object({ id: z.string() })).parse(sections.json)[0]!.id;
+    const sectionId = type({ id: "string" }).array().assert(sections.json)[0]!.id;
     const grant = {
       sectionId,
       teacherId: DEMO.teacher,
@@ -194,12 +195,12 @@ describePostgres("idempotency keys on PostgreSQL", () => {
     const procedures: { path: string[]; method: string; url: string; reads: boolean }[] = [];
     const walk = (node: object, path: string[]) => {
       for (const [name, value] of Object.entries(node)) {
-        const found = Procedure.safeParse(value);
-        if (!found.success) {
+        const found = Procedure(value);
+        if (found instanceof type.errors) {
           walk(value, [...path, name]);
           continue;
         }
-        const { route, meta } = found.data["~orpc"];
+        const { route, meta } = found["~orpc"];
         procedures.push({
           path: [...path, name],
           method: route.method,

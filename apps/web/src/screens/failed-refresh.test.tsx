@@ -44,7 +44,7 @@ async function typedThenRefreshed(
 async function geometry(viewer = DEMO.teacher) {
   const school = fakeSchool(viewer);
   const sections = await school.client.core.sections({});
-  const sectionId = SectionId.parse(sections.find((s) => s.courseName === "Geometry")!.id);
+  const sectionId = SectionId.assert(sections.find((s) => s.courseName === "Geometry")!.id);
   return { school, sectionId, quizId: `${sectionId}-quiz-1` };
 }
 
@@ -305,7 +305,7 @@ describeServer("a failed refresh keeps editors open", () => {
     const channel = channels.find((c) => c.id === "group:demo-grade-six")!;
     await school.client.staffHub.send({
       clientId: crypto.randomUUID(),
-      senderId: PersonId.parse(DEMO.teacher),
+      senderId: PersonId.assert(DEMO.teacher),
       target: { kind: "channel", channelId: channel.id, audience: channel.audience, title: "" },
       body: "Bring the projector",
       files: [],

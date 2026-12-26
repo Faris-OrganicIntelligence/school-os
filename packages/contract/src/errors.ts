@@ -1,10 +1,12 @@
 // Errors the API can return, in a form a screen can act on without reading the server's English
 // message: the HTTP-style code, plus a reason on the refusals a screen explains in its own words.
+import "./arktype.config.ts";
 import { ORPCError } from "@orpc/client";
-import * as z from "zod";
+import { type } from "arktype";
+import { valid } from "./valid.ts";
 
 /** Why the server refused a request it understood. Each has an `errors.<reason>` translation. */
-export const ErrorReason = z.enum([
+const ERROR_REASONS = [
   /** A webhook address on the school's own network that the endpoint or the host doesn't allow. */
   "privateEndpoint",
   /** Attendance taken outside the day it was for (an offline register sent too late). */
@@ -41,15 +43,16 @@ export const ErrorReason = z.enum([
   "groupNotMeeting",
   /** A new calendar event sent again after it was saved and then deleted (issue 820). */
   "deletedSince",
-]);
-export type ErrorReason = z.infer<typeof ErrorReason>;
-export const ErrorData = z.object({
+] as const;
+export const ErrorReason = type.enumerated(...ERROR_REASONS);
+export type ErrorReason = typeof ErrorReason.infer;
+export const ErrorData = type({
   reason: ErrorReason,
-  version: z.string().optional(),
+  "version?": "string | undefined",
   /** The records it is about, when the screen can point at them. */
-  ids: z.array(z.string()).optional(),
+  "ids?": "string[] | undefined",
 });
-export type ErrorData = z.infer<typeof ErrorData>;
+export type ErrorData = typeof ErrorData.infer;
 
 /**
  * Error declarations for `.errors(...)`. Every procedure can answer UNAUTHORIZED (no session) and
@@ -57,10 +60,10 @@ export type ErrorData = z.infer<typeof ErrorData>;
  */
 export const apiErrors = {
   UNAUTHORIZED: {},
-  FORBIDDEN: { data: ErrorData.optional() },
+  FORBIDDEN: { data: ErrorData.or("undefined") },
   NOT_FOUND: {},
   CONFLICT: {},
-  BAD_REQUEST: { data: ErrorData.optional() },
+  BAD_REQUEST: { data: ErrorData.or("undefined") },
   TOO_MANY_REQUESTS: {},
 } as const;
 
@@ -68,8 +71,8 @@ export const apiErrors = {
  * What went wrong, for choosing a message (`t(\`errors.${kind}\`)`) or a next step. "network" means
  * the request never got an answer; "server" a 5xx; "unknown" an error that isn't from the API.
  */
-export const ErrorKind = z.enum([
-  ...ErrorReason.options,
+export const ERROR_KINDS = [
+  ...ERROR_REASONS,
   "unauthorized",
   "forbidden",
   "notFound",
@@ -79,15 +82,16 @@ export const ErrorKind = z.enum([
   "network",
   "server",
   "unknown",
-]);
-export type ErrorKind = z.infer<typeof ErrorKind>;
+] as const;
+export const ErrorKind = type.enumerated(...ERROR_KINDS);
+export type ErrorKind = typeof ErrorKind.infer;
 
 export function errorKind(error: unknown): ErrorKind {
   // fetch rejects with a TypeError when the request never reached the server.
   if (error instanceof TypeError) return "network";
   if (!(error instanceof ORPCError)) return "unknown";
-  const reason = ErrorData.safeParse(error.data);
-  if (reason.success) return reason.data.reason;
+  const reason = errorData(error)?.reason;
+  if (reason) return reason;
   const status: number = error.status;
   if (status >= 500) return "server";
   switch (status) {
@@ -107,7 +111,7 @@ export function errorKind(error: unknown): ErrorKind {
 }
 
 const errorData = (error: unknown) =>
-  error instanceof ORPCError ? ErrorData.safeParse(error.data).data : undefined;
+  error instanceof ORPCError ? valid(ErrorData, error.data) : undefined;
 
 /** The standards a save was refused for: retired, or their set turned off, after the editor opened. */
 export function unavailableStandards(error: unknown): readonly string[] {

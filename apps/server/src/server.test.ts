@@ -2,6 +2,7 @@
 // server's answers over HTTP. The seeded school's read answers are snapshots in __snapshots__,
 // recorded when the server still matched the old in-browser fake school (issue 305); after an
 // intended change, check the diff and re-record them with `vitest -u`.
+import "@school-os/contract/arktype.config";
 import { ORPCError } from "@orpc/client";
 import {
   hasRole,
@@ -15,7 +16,7 @@ import type { ApiClient, Section } from "@school-os/contract";
 import { DEMO } from "@school-os/fake-data";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import * as z from "zod";
+import { type } from "arktype";
 import { cookieOf, FAKE_SCHOOL_NOW, serverAs, suiteDatabases } from "./test-databases.ts";
 import { describePostgres } from "./testing.ts";
 
@@ -310,9 +311,9 @@ describePostgres("server on PostgreSQL", () => {
   it("doesn't offer turning in online once the student has left the class (issue 799)", async () => {
     const { schoolDb, schoolSchema: t } = await import("./db/index.ts");
     const db = schoolDb(seedUrl);
-    const studentId = PersonId.parse("student-demo-10");
+    const studentId = PersonId.assert("student-demo-10");
     const student = server(studentId);
-    const sectionId = SectionId.parse("section-55");
+    const sectionId = SectionId.assert("section-55");
     const page = () => student.gradebook.classPage({ studentId, sectionId });
     const missing = (await page()).missing;
     expect(missing.map((m) => m.turnIn)).toContain("online");
@@ -684,7 +685,7 @@ describePostgres("server on PostgreSQL", () => {
           headers: { cookie, "content-type": "text/plain" },
         }),
       );
-      const key = z.object({ key: z.string() }).parse(await res.json()).key;
+      const key = type({ key: "string" }).assert(await res.json()).key;
       const download = async (who: string) =>
         (
           await app.fetch(
@@ -726,7 +727,7 @@ describePostgres("server on PostgreSQL", () => {
       const { schoolDb, schoolSchema: t } = await import("./db/index.ts");
       const ended = and(
         eq(t.sectionMember.sectionId, geometry.id),
-        eq(t.sectionMember.personId, PersonId.parse(student)),
+        eq(t.sectionMember.personId, PersonId.assert(student)),
       );
       const db = schoolDb(seedUrl);
       const [was] = await db.select().from(t.sectionMember).where(ended);
@@ -932,7 +933,7 @@ describePostgres("server on PostgreSQL", () => {
           headers: { cookie, "content-type": "text/plain" },
         }),
       );
-      return z.object({ key: z.string() }).parse(await res.json()).key;
+      return type({ key: "string" }).assert(await res.json()).key;
     };
     const download = async (who: string, key: string) => {
       const cookie = await server.cookie(who);
@@ -1752,7 +1753,7 @@ describePostgres("server on PostgreSQL", () => {
         outcome(
           server("guardian-2").conferences.book({
             slotId: slot!.id,
-            studentId: PersonId.parse("student-3"),
+            studentId: PersonId.assert("student-3"),
           }),
         ),
       ]);

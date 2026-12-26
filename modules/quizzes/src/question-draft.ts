@@ -1,3 +1,5 @@
+import "@school-os/contract/arktype.config";
+import { type } from "arktype";
 import { QuizQuestion, blankParts } from "@school-os/contract";
 
 export const KINDS = [
@@ -82,7 +84,7 @@ export function fromQuestion(q: QuizQuestion): Draft {
 export function toQuestion(d: Draft): QuizQuestion | null {
   const base = { id: d.key, prompt: d.prompt, points: Number(d.points) };
   const num = (s: string) => (s.trim() === "" ? Number.NaN : Number(s));
-  const parsed = QuizQuestion.safeParse(
+  const parsed = QuizQuestion(
     d.kind === "choice"
       ? {
           ...base,
@@ -102,5 +104,5 @@ export function toQuestion(d: Draft): QuizQuestion | null {
                 ? { ...base, kind: "blank", ...fromBrackets(d.prompt) }
                 : { ...base, kind: "essay" },
   );
-  return parsed.success ? parsed.data : null;
+  return parsed instanceof type.errors ? null : parsed;
 }

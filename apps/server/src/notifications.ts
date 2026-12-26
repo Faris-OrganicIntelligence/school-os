@@ -4,13 +4,14 @@
 // Each recipient gets their own email, so split households never see each other's addresses.
 // Notices are an outbox (issue 213): a notice row is stored first, then its job is queued and the
 // row marked `queued_at`; `recover` queues any row a crash or a queue outage left unmarked.
+import "@school-os/contract/arktype.config";
 import { createHash } from "node:crypto";
 import type { Language, PersonId } from "@school-os/contract";
 import { and, desc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { createTransport } from "nodemailer";
 import { sendNotification } from "web-push";
-import * as z from "zod";
+import { type } from "arktype";
 import { atSchool, inConversation, stillAtSchool } from "./access.ts";
 import { schoolToday } from "./clock.ts";
 import { config } from "./config.ts";
@@ -417,10 +418,10 @@ export function webPush(vapid: {
   };
 }
 
-const TwilioReply = z.object({
-  sid: z.string().optional(),
-  status: z.string().optional(),
-  message: z.string().optional(),
+const TwilioReply = type({
+  "sid?": "string | undefined",
+  "status?": "string | undefined",
+  "message?": "string | undefined",
 });
 
 /** SMS through Twilio's Messages API. */
@@ -438,8 +439,8 @@ export function twilioSms(account: { sid: string; token: string; from: string })
       return { kind: "transient", detail: String(error) };
     }
     // A proxy or an outage can answer with an HTML page: read what JSON there is, if any.
-    const parsed = TwilioReply.safeParse(await res.json().catch(() => undefined));
-    const reply = parsed.success ? parsed.data : {};
+    const parsed = TwilioReply(await res.json().catch(() => undefined));
+    const reply = parsed instanceof type.errors ? {} : parsed;
     if (res.ok) return { kind: "accepted", status: reply.status ?? "queued", id: reply.sid };
     const detail = `Twilio ${res.status}${reply.message ? `: ${reply.message}` : ""}`;
     return res.status === 429 || res.status >= 500

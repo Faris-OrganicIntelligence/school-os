@@ -18,7 +18,7 @@ import {
 } from "../testing/app.tsx";
 
 // Standards in the unit editor and the assignment form, on the real screens (issue 607).
-const sectionId = SectionId.parse("section-49");
+const sectionId = SectionId.assert("section-49");
 const lines = { code: "MA.912.GR.1.1", id: "standards-math-MA.912.GR.1.1" };
 const congruence = { code: "MA.912.GR.1.2", id: "standards-math-MA.912.GR.1.2" };
 const triangles = { code: "MA.912.GR.1.3", id: "standards-math-MA.912.GR.1.3" };

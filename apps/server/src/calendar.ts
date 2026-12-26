@@ -160,7 +160,7 @@ async function datedFor(
         members.some((m) => m.personId === id && m.sectionId === li.sectionId),
       );
       // A teacher whose own child is in the class still sees the class's date.
-      const classToo = !studentId && teaches.has(SectionId.parse(li.sectionId));
+      const classToo = !studentId && teaches.has(SectionId.assert(li.sectionId));
       return onOwnDueDates(event, li, ids, dueDates, classToo);
     })
     .filter(({ event: e }) => e.endsAt.slice(0, 10) >= from && e.startsAt.slice(0, 10) <= to)
@@ -434,7 +434,7 @@ export async function feedForToken(db: SchoolDb, token: string) {
   const viewing = { db, viewer: person, today: await schoolToday(db) };
   if (!row.sectionId) return personalFeed(viewing);
   // Leaving the class stops its feed.
-  const section = await classOf(viewing, SectionId.parse(row.sectionId)).catch(() => undefined);
+  const section = await classOf(viewing, SectionId.assert(row.sectionId)).catch(() => undefined);
   return section && classFeed(db, section);
 }
 
@@ -482,7 +482,7 @@ const recordOf = ({ title, kind, startsAt, endsAt, allDay, audience, place, note
   ...(place && { place }),
   ...(note && { note }),
   title,
-  kind: SchoolEventKind.parse(kind),
+  kind: SchoolEventKind.assert(kind),
   startsAt,
   endsAt,
   allDay,
@@ -502,7 +502,7 @@ async function otherSectionsOf(v: Viewing) {
     .from(t.section)
     .orderBy(asc(t.section.gradeLevel), asc(t.section.courseName));
   return sections
-    .map((section) => ({ ...section, id: SectionId.parse(section.id) }))
+    .map((section) => ({ ...section, id: SectionId.assert(section.id) }))
     .filter((section) => !own.has(section.id));
 }
 

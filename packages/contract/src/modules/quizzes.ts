@@ -1,4 +1,5 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
 import { apiErrors } from "../errors.ts";
 import { api, id } from "../procedure.ts";
 import {
@@ -23,8 +24,8 @@ export const quizzesProcedures = {
         "A quiz's questions with their answers and students' accommodations, for the class's staff. Null before it has any",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ assignmentId: id }))
-    .output(Quiz.nullable()),
+    .input(type({ assignmentId: id }))
+    .output(Quiz.or("null")),
   save: api
     .route({
       method: "PUT",
@@ -43,26 +44,26 @@ export const quizzesProcedures = {
         "A quiz as a student sees it, without answers, and their attempts (the signed-in student by default, or a parent's child)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ assignmentId: id, studentId: PersonId.optional() }))
+    .input(type({ assignmentId: id, "studentId?": PersonId.or("undefined") }))
     .output(
-      z.object({
+      type({
         /** The questions stay hidden until an attempt starts, so an access code protects them. */
-        questionCount: z.number().int(),
+        questionCount: "number.integer",
         /** Attempts, time limit and due date include this student's own accommodations. */
-        attemptsAllowed: z.number().int(),
-        timeLimit: z.number().int().nullable(),
+        attemptsAllowed: "number.integer",
+        timeLimit: "number.integer | null",
         /** This student's own later due date; null when the assignment's applies. */
-        dueAt: z.string().nullable(),
-        oneAtATime: z.boolean(),
-        needsCode: z.boolean(),
-        attempts: z.array(QuizAttempt),
+        dueAt: "string | null",
+        oneAtATime: "boolean",
+        needsCode: "boolean",
+        attempts: QuizAttempt.array(),
         /**
          * A score the class's staff typed in the gradebook over the quiz's own. Marking essays and
          * new attempts leave it in place. Null when the quiz sets the score, and for anyone else.
          */
-        typedScore: z.number().nullable(),
+        typedScore: "number | null",
         /** The signed-in student's started attempt; null for anyone else. */
-        open: OpenQuizAttempt.nullable(),
+        open: OpenQuizAttempt.or("null"),
       }),
     ),
   start: api
@@ -73,7 +74,7 @@ export const quizzesProcedures = {
         "Start an attempt, or carry on the one already started. Needs the access code when the quiz has one",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(z.object({ assignmentId: id, accessCode: z.string().max(50).optional() }))
+    .input(type({ assignmentId: id, "accessCode?": "string <= 50 | undefined" }))
     .output(OpenQuizAttempt),
   submit: api
     .route({
@@ -84,13 +85,15 @@ export const quizzesProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      z.object({
+      type({
         assignmentId: id,
-        answers: z.array(QuizAnswer).max(100),
+        answers: QuizAnswer.array().atMostLength(100),
         /** Entries the `log` call has not stored yet; one already stored is kept once. */
-        log: z.array(QuizLogEvent).max(QUIZ_LOG_LIMIT).default([]),
+        log: QuizLogEvent.array()
+          .atMostLength(QUIZ_LOG_LIMIT)
+          .default(() => []),
         /** Entries the page left out of `log` (see `capLog`). */
-        logDropped: z.number().int().min(0).default(0),
+        logDropped: type("number.integer >= 0").default(0),
       }),
     )
     .output(QuizAttempt),
@@ -103,12 +106,12 @@ export const quizzesProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      z.object({
+      type({
         assignmentId: id,
-        events: z.array(QuizLogEvent).min(1).max(QUIZ_LOG_LIMIT),
+        events: QuizLogEvent.array().atLeastLength(1).atMostLength(QUIZ_LOG_LIMIT),
       }),
     )
-    .output(z.object({ ok: z.boolean() })),
+    .output(type({ ok: "boolean" })),
   mark: api
     .route({
       method: "POST",
@@ -118,25 +121,23 @@ export const quizzesProcedures = {
     })
     .errors({ FORBIDDEN: apiErrors.FORBIDDEN, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      z.object({
+      type({
         assignmentId: id,
         studentId: PersonId,
         /** The attempt's place in the student's list, from 0. */
-        attempt: z.number().int().min(0).max(9),
+        attempt: "0 <= number.integer <= 9",
         /** By question ID (the attempt's `questionIds`), so an edited quiz can't shift them. */
-        points: z
-          .array(
-            z.object({
-              questionId: z.string().min(1).max(64),
-              points: z.number().min(0).max(1000),
-            }),
-          )
-          .min(1)
-          .max(100),
+        points: type({
+          questionId: "1 <= string <= 64",
+          points: "0 <= number <= 1000",
+        })
+          .array()
+          .atLeastLength(1)
+          .atMostLength(100),
       }),
     )
     /** `result` is the student's result with it; null when marking left it alone (a typed score, excused, part of the points in a closed quarter). */
-    .output(QuizAttempt.extend({ result: Result.nullable() })),
+    .output(QuizAttempt.merge({ result: Result.or("null") })),
   stats: api
     .route({
       method: "GET",
@@ -145,6 +146,6 @@ export const quizzesProcedures = {
         "Per question, how many students got it right and the wrong answer given most, from each student's latest attempt. For the class's staff",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ assignmentId: id }))
+    .input(type({ assignmentId: id }))
     .output(QuizStats),
 };

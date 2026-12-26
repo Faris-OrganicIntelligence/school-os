@@ -1,55 +1,55 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
 import { api } from "../procedure.ts";
 import { Id, IsoDateTime, SchoolScoped } from "../record.ts";
 import { PersonId } from "../schemas.ts";
 import { AlertTo } from "./announcements.ts";
 
-export const AlertTemplate = z.enum([
+export const ALERT_TEMPLATES = [
   "closure",
   "lockdown",
   "weather",
   "earlyDismissal",
   "allClear",
   "custom",
-]);
+] as const;
+export const AlertTemplate = type.enumerated(...ALERT_TEMPLATES);
 
 /** An emergency text to every family, and what happened to it (#23). */
-export const Alert = SchoolScoped.extend({
+export const Alert = SchoolScoped.merge({
   senderId: PersonId,
   template: AlertTemplate,
-  message: z.string(),
+  message: "string",
   sentAt: IsoDateTime,
   /** A test goes only to the sender's own phone. */
-  test: z.boolean(),
-  segments: z.number().int(),
-  report: z.object({
-    sent: z.number().int(),
-    delivered: z.number().int(),
-    failed: z.number().int(),
-    optedOut: z.number().int(),
-    noMobile: z.number().int(),
+  test: "boolean",
+  segments: "number.integer",
+  report: {
+    sent: "number.integer",
+    delivered: "number.integer",
+    failed: "number.integer",
+    optedOut: "number.integer",
+    noMobile: "number.integer",
     /** Who the notice in the app is for (issue 734). Unset on a test and on older alerts. */
-    inApp: AlertTo.optional(),
+    "inApp?": AlertTo.or("undefined"),
     /** The notice couldn't be posted, so nobody sees the alert in the app. */
-    noticeFailed: z.literal(true).optional(),
+    "noticeFailed?": "true | undefined",
     /** Only on the answer to `send`: this record couldn't be saved, so the answer is its only copy. */
-    recordFailed: z.literal(true).optional(),
+    "recordFailed?": "true | undefined",
     /** Families none of whose phones got the text, so the office can call them. */
-    notReached: z.array(
-      z.object({
-        familyId: Id,
-        name: z.string(),
-        reason: z.enum(["failed", "optedOut", "noMobile"]),
-      }),
-    ),
-  }),
+    notReached: type({
+      familyId: Id,
+      name: "string",
+      reason: "'failed' | 'optedOut' | 'noMobile'",
+    }).array(),
+  },
 });
 
 /** The announcement an alert puts in the app. */
 export const alertNoticeId = (alertId: string) => `announcement-${alertId}`;
 
-export type AlertTemplate = z.infer<typeof AlertTemplate>;
-export type Alert = z.infer<typeof Alert>;
+export type AlertTemplate = typeof AlertTemplate.infer;
+export type Alert = typeof Alert.infer;
 
 /** Emergency texts to every family (#23). Principal only. */
 export const alertsProcedures = {
@@ -61,13 +61,13 @@ export const alertsProcedures = {
     })
     .errors({ FORBIDDEN: {} })
     .output(
-      z.object({
-        families: z.number().int(),
-        phones: z.number().int(),
-        noMobile: z.number().int(),
-        optedOut: z.number().int(),
+      type({
+        families: "number.integer",
+        phones: "number.integer",
+        noMobile: "number.integer",
+        optedOut: "number.integer",
         /** Whether staff would see it in the app: the school's setting (issue 734). */
-        staff: z.boolean(),
+        staff: "boolean",
       }),
     ),
   send: api
@@ -78,10 +78,10 @@ export const alertsProcedures = {
     })
     .errors({ FORBIDDEN: {} })
     .input(
-      z.object({
+      type({
         template: AlertTemplate,
-        message: z.string().trim().min(1).max(1000),
-        test: z.boolean(),
+        message: type("string.trim").to("1 <= string <= 1000"),
+        test: "boolean",
       }),
     )
     .output(Alert),
@@ -92,5 +92,5 @@ export const alertsProcedures = {
       summary: "The most recent real alert, so the principal is reminded to send All clear",
     })
     .errors({ FORBIDDEN: {} })
-    .output(Alert.nullable()),
+    .output(Alert.or("null")),
 };

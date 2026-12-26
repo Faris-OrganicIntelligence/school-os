@@ -185,7 +185,7 @@ What doesn't work there: file uploads (refused with a message), opening attached
 
 ## How a screen gets its data
 
-1. The **contract** (`packages/contract`) defines every request and response with Zod and oRPC. The real server (`apps/server`) answers the same contract.
+1. The **contract** (`packages/contract`) defines every request and response with ArkType and oRPC. The real server (`apps/server`) answers the same contract.
 2. The **server** (`apps/server`) answers it from PostgreSQL and enforces who may see what in `apps/server/src/access.ts` ([ADR 0007](adr/0007-privacy-defaults.md)). View as signs in as the chosen person, so every call after that answers as them.
 3. Screens call their module's **data hooks** (`modules/<id>/src/hooks.ts`), never the client. The shell's own hooks are in `apps/web/src/core/hooks.ts`. `pnpm check` fails if a screen imports the client.
 

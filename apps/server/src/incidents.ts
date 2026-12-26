@@ -1,11 +1,12 @@
 // Unexpected errors, kept for 90 days without anything about a person (issue 375, docs/privacy.md).
 // The server's come from server-errors.ts, a crashed screen's from `incidents.reportClient`; the host
 // reads them with `school-os incidents`.
+import "@school-os/contract/arktype.config";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { ORPCError } from "@orpc/server";
 import { desc, eq, lt, sql } from "drizzle-orm";
-import * as z from "zod";
+import { type } from "arktype";
 import { authed } from "./access.ts";
 import { schoolSchema as t, type SchoolDb } from "./db/index.ts";
 import { rateLimit } from "./request-guards.ts";
@@ -14,9 +15,9 @@ import { plainWord } from "./server-errors.ts";
 /** How long an incident is kept (docs/privacy.md, Retention). */
 export const INCIDENTS_KEPT_FOR = "90 days";
 
-const { version } = z
-  .object({ version: z.string() })
-  .parse(JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")));
+const { version } = type({ version: "string" }).assert(
+  JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")),
+);
 
 /**
  * The pathname, with every part that isn't a plain word masked: an ID in a path can be a person's,

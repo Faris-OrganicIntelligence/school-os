@@ -3,7 +3,7 @@ import { Project, type ProjectStage } from "@school-os/contract";
 import { dropPlace, listOrder, moveOver, needsDetail, toLanes } from "./board.ts";
 
 const project = (id: string, stage: ProjectStage, position: number, over = {}) =>
-  Project.parse({
+  Project.assert({
     id,
     schoolId: "school-1",
     visibility: "staff",

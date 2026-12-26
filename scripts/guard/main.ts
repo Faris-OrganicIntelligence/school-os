@@ -1,13 +1,14 @@
 // Claude Code PreToolUse hook for shell commands (.claude/settings.json). Blocks `git commit` without `-s`
 // (DCO) and warns about schema or route changes that lack their companion change. Silent for anything else.
+import "../../packages/contract/src/arktype.config.ts";
 import { readFileSync } from "node:fs";
-import * as z from "zod";
+import { type } from "arktype";
 import { changedFiles } from "../changed-files.ts";
 import { driftWarnings, gitCommits, signsOff } from "./commit-guard.ts";
 
-const HookInput = z.object({ tool_input: z.object({ command: z.string() }) });
-const input = HookInput.safeParse(JSON.parse(readFileSync(0, "utf8")));
-const commits = input.success ? gitCommits(input.data.tool_input.command) : [];
+const HookInput = type({ tool_input: { command: "string" } });
+const input = HookInput(JSON.parse(readFileSync(0, "utf8")));
+const commits = input instanceof type.errors ? [] : gitCommits(input.tool_input.command);
 
 if (commits.length) {
   if (!commits.every(signsOff)) {

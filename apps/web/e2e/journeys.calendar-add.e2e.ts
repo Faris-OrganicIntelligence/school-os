@@ -1,5 +1,6 @@
+import "@school-os/contract/arktype.config";
 import { expect, type Page } from "@playwright/test";
-import * as z from "zod";
+import { type } from "arktype";
 import { open, test } from "./people.ts";
 
 // Adding an event (issue 820): one button, for every role. Each test uses its own March 2027 day, so
@@ -19,7 +20,7 @@ async function call(page: Page, path: string, input: object = {}): Promise<unkno
     data: { json: input },
   });
   expect(response.status(), await response.text()).toBe(200);
-  return z.object({ json: z.unknown() }).parse(await response.json()).json;
+  return type({ "json?": "unknown" }).assert(await response.json()).json;
 }
 
 test("the office picks who an event is for, sees who that reaches, and adds it", async ({ as }) => {

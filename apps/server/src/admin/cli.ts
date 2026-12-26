@@ -1,11 +1,12 @@
 // The command table, help text, argument parsing, idempotency keys and exit codes of `school-os`.
 // Every command returns one result object; `--json` prints it, failures print {reason, message, next}.
+import "@school-os/contract/arktype.config";
 import { createHmac } from "node:crypto";
 import { parseArgs } from "node:util";
 import { eq, lt, sql } from "drizzle-orm";
 import { config } from "../config.ts";
 import { controlDb, controlSchema } from "../db/index.ts";
-import * as z from "zod";
+import { type } from "arktype";
 import { backup, restore } from "./backup.ts";
 import { backupRun, backupStatus, restoreOffsite } from "./backup-routine.ts";
 import { AdminError, defaultDatabaseUrl, errorText } from "./context.ts";
@@ -240,8 +241,8 @@ Every command finishes before it returns, so --wait is accepted and changes noth
 --idempotency-key: a retry with the same key prints the first run's result and runs nothing.
 Exit codes: 0 done, 1 failed (see reason), 2 bad usage.`;
 
-const StoredResult = z.looseObject({ message: z.string() });
-type Result = z.infer<typeof StoredResult>;
+const StoredResult = type({ "+": "ignore", message: "string" });
+type Result = typeof StoredResult.infer;
 
 /** Runs `run` once per key: a retry returns the stored result (ADR 0008). */
 const OUTPUT_FLAGS = new Set(["json", "wait", "help", "idempotency-key"]);
@@ -289,15 +290,15 @@ async function once(key: string | undefined, command: string, run: () => Promise
         "Use a new --idempotency-key for a different command.",
       );
     }
-    const stored = StoredResult.safeParse(done?.result);
-    if (!stored.success) {
+    const stored = StoredResult(done?.result);
+    if (stored instanceof type.errors) {
       throw new AdminError(
         "idempotency_key_in_progress",
         `A run with key ${key} has not finished yet.`,
         "Wait for it, then retry with the same key. If that run crashed, use a new key.",
       );
     }
-    return stored.data;
+    return stored;
   }
   let result: Result;
   try {

@@ -1,3 +1,5 @@
+import "./arktype.config.ts";
+import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 
 import { schoolLanguage } from "./languages.ts";
@@ -41,12 +43,14 @@ describe("School", () => {
       gradingPeriods: [],
       staffAlerts: true,
     };
-    expect(School.safeParse({ ...base, languages: ["en"], defaultLanguage: "ar" }).success).toBe(
-      false,
-    );
-    expect(School.safeParse({ ...base, languages: [], defaultLanguage: "en" }).success).toBe(false);
-    expect(School.safeParse({ ...base, languages: ["en"], defaultLanguage: "en" }).success).toBe(
-      true,
-    );
+    expect(
+      !(School({ ...base, languages: ["en"], defaultLanguage: "ar" }) instanceof type.errors),
+    ).toBe(false);
+    expect(
+      !(School({ ...base, languages: [], defaultLanguage: "en" }) instanceof type.errors),
+    ).toBe(false);
+    expect(
+      !(School({ ...base, languages: ["en"], defaultLanguage: "en" }) instanceof type.errors),
+    ).toBe(true);
   });
 });

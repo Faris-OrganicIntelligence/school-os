@@ -1,7 +1,13 @@
 // Needs PostgreSQL: set CONTROL_DATABASE_URL (CI does). Issue 820: one Add event pop-up. Who an
 // event reaches, its place and note, a save sent again, and what No school asks of attendance.
 import { ORPCError } from "@orpc/client";
-import { ErrorData, PersonId, type SchoolEventInput, type SectionId } from "@school-os/contract";
+import {
+  valid,
+  ErrorData,
+  PersonId,
+  type SchoolEventInput,
+  type SectionId,
+} from "@school-os/contract";
 import { DEMO } from "@school-os/fake-data";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -135,7 +141,7 @@ describePostgres("adding a calendar event on PostgreSQL", () => {
 
   it("gives no count to a role that manages the calendar without seeing class lists", async () => {
     const principal = as(DEMO.principal);
-    const billing = PersonId.parse(DEMO.billing);
+    const billing = PersonId.assert(DEMO.billing);
     const role = await principal.core.saveRole({
       name: "Calendar only",
       abilities: ["manageCalendar"],
@@ -186,7 +192,7 @@ describePostgres("adding a calendar event on PostgreSQL", () => {
       () => undefined,
       (e: unknown) => e,
     );
-    return error instanceof ORPCError ? ErrorData.safeParse(error.data).data?.reason : "ok";
+    return error instanceof ORPCError ? valid(ErrorData, error.data)?.reason : "ok";
   };
 
   it("makes one shared event from the same save, and never writes over one", async () => {

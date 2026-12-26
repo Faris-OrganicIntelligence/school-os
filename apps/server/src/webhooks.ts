@@ -272,7 +272,7 @@ export const webhooks = {
     can.manageWebhooks(context.viewer);
     const [old] = await db.select().from(d).where(eq(d.id, input.deliveryId));
     if (!old) throw new ORPCError("NOT_FOUND");
-    const { data } = WebhookEvent.parse(JSON.parse(old.body));
+    const { data } = WebhookEvent.assert(JSON.parse(old.body));
     return deliver(db, await endpointOf(db, old.endpointId), old.event, data, old.test);
   }),
 };

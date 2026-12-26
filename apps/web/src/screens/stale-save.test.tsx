@@ -28,7 +28,7 @@ import { saveDraft } from "@school-os/ui/lib/drafts";
 import { saveProblem as arSaveProblem } from "../locales/ar/saveProblem.ts";
 
 // The quiz, rubric, lunch week and group editors, opened before someone else's change (issue 983).
-const sectionId = SectionId.parse("section-49");
+const sectionId = SectionId.assert("section-49");
 const quizId = `${sectionId}-quiz-1`;
 const CHANGED = "This changed after you opened it";
 const MINE = "Save mine in place of the other version";

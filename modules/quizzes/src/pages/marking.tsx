@@ -166,7 +166,7 @@ function AttemptEssays({
   const save = () => {
     if (parsed.length === 0) return;
     mark.mutate(
-      { assignmentId, studentId: PersonId.parse(studentId), attempt: n, points: parsed },
+      { assignmentId, studentId: PersonId.assert(studentId), attempt: n, points: parsed },
       { onSuccess: onMarked },
     );
   };

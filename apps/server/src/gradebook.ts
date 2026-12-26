@@ -85,7 +85,7 @@ export const toLineItem = ({
   ...li
 }: Omit<LineItemRow, "attachments" | "submission" | "posted"> &
   Partial<Pick<LineItemRow, "attachments" | "submission" | "posted">>): LineItem =>
-  LineItemSchema.parse(present(li));
+  LineItemSchema.assert(present(li));
 
 export const toResult = ({
   comment,
@@ -1647,7 +1647,7 @@ export const gradebook = {
       can.changeSchoolSettings((await viewingNow(tx, context)).viewer);
       const [row] = await tx.select().from(t.school).for("no key update");
       const before = mustExist(row).closedGrades;
-      const after = ClosedGrades.parse({ ...before, ...input });
+      const after = ClosedGrades.assert({ ...before, ...input });
       if (before.rules === after.rules && before.scores === after.scores)
         return { result: after, audit: null };
       await tx.update(t.school).set({ closedGrades: after });
