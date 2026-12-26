@@ -602,8 +602,9 @@ describePostgres("projects, alerts and webhooks on PostgreSQL", () => {
     // Two people save different settings from the same old page: both changes stay.
     await principal.core.setPrintSettings({ paperSize: "a4" });
     await principal.core.setPrintSettings({ confidentialLine: false });
-    // A list isn't settings: saved, it would keep the whole school from opening.
-    expect(await code(principal.core.setPrintSettings(Object([])))).toBe("BAD_REQUEST");
+    // A list or a date isn't settings: saved, it would keep the whole school from opening.
+    for (const input of [[], new Date(0), new URL("https://example.com")])
+      expect(await code(principal.core.setPrintSettings(Object(input)))).toBe("BAD_REQUEST");
     expect((await principal.core.me()).school.print).toEqual({
       paperSize: "a4",
       confidentialLine: false,
