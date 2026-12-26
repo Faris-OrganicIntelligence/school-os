@@ -286,13 +286,13 @@ function WeekEditor({
             <>
               <ClosingKind
                 value={typeof deadline === "string" ? "week" : "day"}
-                onChange={(kind) =>
+                onChange={(next) =>
                   setPicked(
                     // Back to the week's own closing, when that is of this kind.
-                    !isNew && (typeof week.deadline === "string") === (kind === "week")
+                    !isNew && (typeof week.deadline === "string") === (next === "week")
                       ? week.deadline
                       : startsOn
-                        ? lunchDeadline(USUAL_LUNCH_CLOSING[kind], startsOn)
+                        ? lunchDeadline(USUAL_LUNCH_CLOSING[next], startsOn)
                         : undefined,
                   )
                 }
