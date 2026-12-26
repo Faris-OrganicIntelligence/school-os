@@ -105,6 +105,18 @@ test("the office closes ordering day by day for new weeks, then for one week, an
   await newWeek.getByRole("radio", { name: "Once for the whole week" }).check();
   await newWeek.getByRole("radio", { name: "Each day" }).check();
   await expect(newWeek.getByLabel("Time")).toHaveValue("09:15");
+  // What the office picks for this week stays when its first day moves; a rule's date moves with it.
+  await newWeek.getByRole("radio", { name: "Once for the whole week" }).check();
+  await expect(newWeek.getByLabel("Order deadline")).toHaveValue("2026-12-18T12:00");
+  await newWeek.getByLabel("First day").fill("2027-01-04");
+  await expect(newWeek.getByLabel("Order deadline")).toHaveValue("2027-01-01T12:00");
+  await newWeek.getByLabel("Order deadline").fill("2026-12-30T10:00");
+  await newWeek.getByLabel("First day").fill("2027-01-05");
+  await expect(newWeek.getByLabel("Order deadline")).toHaveValue("2026-12-30T10:00");
+  await newWeek.getByRole("radio", { name: "Each day" }).check();
+  await newWeek.getByLabel("Time").fill("15:00");
+  await newWeek.getByLabel("First day").fill("2026-12-21");
+  await expect(newWeek.getByLabel("Time")).toHaveValue("15:00");
   // A week already there keeps its closing until the office changes that week.
   await expect(week.getByLabel("Order deadline")).toHaveValue("2026-12-11T12:00");
 
@@ -140,10 +152,19 @@ test("the office closes ordering day by day for new weeks, then for one week, an
   ).toBeVisible();
   await expect(parent.getByRole("main").getByRole("radio").first()).toBeDisabled();
 
+  // Late orders open the week again until their own time.
+  await week.getByLabel("Late orders until").fill("2026-12-10T09:00");
+  await saveWeek();
+  await open(parent, "/lunch");
+  await expect(parent.getByText(/^Reopened for late orders until Thursday/)).toBeVisible();
+  await expect(parent.getByRole("main").getByRole("radio").first()).toBeEnabled();
+
+  await week.getByLabel("Late orders until").fill("");
   await week.getByLabel("Order deadline").fill("2026-12-11T12:00");
   await saveWeek();
   await radio(office, "Once for the whole week").check();
   await save.click();
+  await newWeek.getByRole("radio", { name: "Once for the whole week" }).check();
   await expect(newWeek.getByLabel("Order deadline")).toHaveValue("2026-12-18T12:00");
   await open(parent, "/lunch");
   await expect(parent.getByRole("main").getByRole("radio").first()).toBeEnabled();

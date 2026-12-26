@@ -212,11 +212,16 @@ function WeekEditor({
   // A week not there yet has none.
   const readFor = read.startsOn === startsOn ? read.version : "";
   const [added, setAdded] = useState(0);
-  // A new week follows the school's rule, also after its first day moves, until one is picked here.
-  const [picked, setPicked] = useState(
+  // A time typed here, or a rule that follows the first day. A new week starts from the school's rule.
+  const [picked, setPicked] = useState<string | LunchClosing | undefined>(
     isNew && week.version === undefined ? undefined : week.deadline,
   );
-  const deadline = picked ?? (rule && startsOn ? lunchDeadline(rule, startsOn) : "");
+  const closing = picked ?? rule ?? "";
+  const deadline =
+    typeof closing === "string" || closing.kind === "day"
+      ? closing
+      : startsOn && lunchDeadline(closing, startsOn);
+  const [reopenUntil, setReopenUntil] = useState(week.reopenUntil ?? "");
   const lastDay = startsOn && addDays(startsOn, 6);
   const caterers = [...new Set(rows.map((r) => r.caterer).filter(Boolean))];
   const change = (key: string, patch: Partial<Row>) =>
@@ -232,18 +237,12 @@ function WeekEditor({
     send: (version) => {
       // "Save mine" gets here without the form's own check.
       if (!element.current?.reportValidity()) return;
-      const form = new FormData(element.current);
-      const get = (key: string) => {
-        const v = form.get(key);
-        return typeof v === "string" ? v : "";
-      };
-      const reopenUntil = menuOnly ? week.reopenUntil : get("reopenUntil");
       save.mutate(
         {
           startsOn,
           version,
           deadline,
-          ...(reopenUntil && { reopenUntil: reopenUntil.slice(0, 16) }),
+          ...(reopenUntil && { reopenUntil }),
           options: rows.map((r) => ({
             ...(r.id && { id: r.id }),
             date: r.date,
@@ -282,7 +281,6 @@ function WeekEditor({
                 value={startsOn}
                 onChange={(e) => {
                   setStartsOn(e.target.value);
-                  setPicked(undefined);
                   // A refusal was about the other date.
                   save.reset();
                 }}
@@ -299,8 +297,7 @@ function WeekEditor({
                   if (!isNew && (typeof week.deadline === "string") === (next === "week"))
                     setPicked(week.deadline);
                   // A new week back on the school's kind follows its rule again.
-                  else if (!startsOn || (isNew && usual === rule)) setPicked(undefined);
-                  else setPicked(lunchDeadline(usual, startsOn));
+                  else setPicked(isNew && usual === rule ? undefined : usual);
                 }}
               />
               {typeof deadline === "string" ? (
@@ -327,7 +324,8 @@ function WeekEditor({
                 id={`${ids}-reopen`}
                 name="reopenUntil"
                 type="datetime-local"
-                defaultValue={week.reopenUntil ?? ""}
+                value={reopenUntil}
+                onChange={(e) => setReopenUntil(e.target.value.slice(0, 16))}
                 aria-describedby={`${ids}-reopen-help`}
               />
               <p id={`${ids}-reopen-help`} className="text-sm text-muted-foreground">
