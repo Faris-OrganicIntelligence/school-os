@@ -42,7 +42,9 @@ test("the office switches lunch to a menu only, and a parent and a student read 
   await expect(office.getByLabel("Order deadline")).toHaveCount(0);
 
   await open(parent, "/lunch");
-  await expect(parent.getByRole("heading", { name: "Monday, December 14" })).toBeVisible();
+  await expect(
+    parent.getByRole("heading", { name: "Monday, December 14", exact: true }),
+  ).toBeVisible();
   await expect(parent.getByText("Chicken wrap").first()).toBeVisible();
   await expect(meals).toHaveCount(0);
   await expect(total).toHaveCount(0);
@@ -68,6 +70,13 @@ test("the office closes ordering day by day for new weeks, then for one week, an
   const save = office.getByRole("button", { name: "Save lunch settings" });
   const newWeek = region(office, "Add a week");
   const week = region(office, "Week of Monday, December 14");
+  /** Waits for this save's own answer: "Menu saved." may still show from the one before. */
+  const saveWeek = async () => {
+    const answer = office.waitForResponse("**/rpc/lunch/saveWeek");
+    await week.getByRole("button", { name: "Save menu" }).click();
+    expect((await answer).ok()).toBe(true);
+    await expect(week.getByText("Menu saved.")).toBeVisible();
+  };
 
   await open(office, "/lunch/manage");
   // A new week starts from the school's rule: Friday at noon.
@@ -85,8 +94,7 @@ test("the office closes ordering day by day for new weeks, then for one week, an
   await week.getByRole("combobox", { name: "Day", exact: true }).click();
   await office.getByRole("option", { name: "The day before" }).click();
   await week.getByLabel("Time").fill("15:00");
-  await week.getByRole("button", { name: "Save menu" }).click();
-  await expect(week.getByText("Menu saved.")).toBeVisible();
+  await saveWeek();
 
   await open(parent, "/lunch");
   await expect(parent.getByText("Ordering closes separately for each day.")).toBeVisible();
@@ -97,8 +105,7 @@ test("the office closes ordering day by day for new weeks, then for one week, an
   // Closed since yesterday: the choices lock, and the page says when and who to ask.
   await week.getByRole("radio", { name: "Once for the whole week" }).check();
   await week.getByLabel("Order deadline").fill("2026-12-08T12:00");
-  await week.getByRole("button", { name: "Save menu" }).click();
-  await expect(week.getByText("Menu saved.")).toBeVisible();
+  await saveWeek();
   await open(parent, "/lunch");
   await expect(
     parent.getByText(/^Ordering closed Tuesday, December 8.*ask the school office\.$/),
@@ -106,7 +113,7 @@ test("the office closes ordering day by day for new weeks, then for one week, an
   await expect(parent.getByRole("main").getByRole("radio").first()).toBeDisabled();
 
   await week.getByLabel("Order deadline").fill("2026-12-11T12:00");
-  await week.getByRole("button", { name: "Save menu" }).click();
+  await saveWeek();
   await radio(office, "Once for the whole week").check();
   await save.click();
   await expect(newWeek.getByLabel("Order deadline")).toHaveValue("2026-12-18T12:00");
