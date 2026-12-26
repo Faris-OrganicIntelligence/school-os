@@ -293,19 +293,15 @@ function WeekEditor({
             <>
               <ClosingKind
                 value={typeof deadline === "string" ? "week" : "day"}
-                onChange={(next) =>
-                  setPicked(
-                    // Back to the week's own closing, when that is of this kind.
-                    !isNew && (typeof week.deadline === "string") === (next === "week")
-                      ? week.deadline
-                      : startsOn
-                        ? lunchDeadline(
-                            rule?.kind === next ? rule : USUAL_LUNCH_CLOSING[next],
-                            startsOn,
-                          )
-                        : undefined,
-                  )
-                }
+                onChange={(next) => {
+                  const usual = rule?.kind === next ? rule : USUAL_LUNCH_CLOSING[next];
+                  // Back to the week's own closing, when that is of this kind.
+                  if (!isNew && (typeof week.deadline === "string") === (next === "week"))
+                    setPicked(week.deadline);
+                  // A new week back on the school's kind follows its rule again.
+                  else if (!startsOn || (isNew && usual === rule)) setPicked(undefined);
+                  else setPicked(lunchDeadline(usual, startsOn));
+                }}
               />
               {typeof deadline === "string" ? (
                 <Field className="sm:max-w-xs">
