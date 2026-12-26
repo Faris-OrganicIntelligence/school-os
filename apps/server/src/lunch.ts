@@ -45,7 +45,7 @@ const stored = (wallTime: string) => `${wallTime}:00`;
 const shown = (wallTime: string) => wallTime.slice(0, 16);
 
 /** How the school does lunch. */
-export async function lunchSettingsOf(db: Pick<SchoolDb, "select">): Promise<LunchSettings> {
+async function lunchSettingsOf(db: Pick<SchoolDb, "select">): Promise<LunchSettings> {
   const [row] = await db.select().from(t.lunchSettings);
   return row ? LunchSettings.parse(row) : DEFAULTS;
 }
