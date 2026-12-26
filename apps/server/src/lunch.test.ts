@@ -214,7 +214,12 @@ describePostgres("lunch orders on PostgreSQL", () => {
     const openDays = async () => (await parent.lunch.menus()).weeks[0]?.openDays;
     const close = async (day: "same" | "before", reopenUntil?: string) => {
       const deadline = { kind: "day", day, time: "08:30" } as const;
-      const saved = await office.lunch.saveWeek({ ...before!, deadline, reopenUntil });
+      const saved = await office.lunch.saveWeek({
+        ...before!,
+        version: undefined,
+        deadline,
+        reopenUntil,
+      });
       expect(saved.deadline).toEqual(deadline);
       // The same closing saved again is no newer version (stored JSON reorders its keys).
       expect(await office.lunch.saveWeek(saved)).toEqual(saved);

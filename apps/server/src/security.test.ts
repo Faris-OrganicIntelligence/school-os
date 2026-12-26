@@ -3672,6 +3672,12 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     const ownChild = (await fresh(DEMO.teacherParent).core.me()).students[0]!.id;
     const leaver = taught.studentIds.at(-1)!;
     const writers: Record<string, Writer> = {
+      "lunch.saveSettings": {
+        actor: DEMO.office,
+        call: (c) =>
+          c.lunch.saveSettings({ closing: { kind: "day", day: "before", time: "15:00" } }),
+        subject: schoolA,
+      },
       "memo.edit": {
         actor: DEMO.principal,
         call: (c) =>

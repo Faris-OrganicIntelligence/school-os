@@ -106,7 +106,12 @@ export function LunchManagePage() {
             >
               <Reopenable current={week}>
                 {(opened, reopen) => (
-                  <WeekEditor week={opened} reopen={reopen} menuOnly={menuOnly} />
+                  <WeekEditor
+                    week={opened}
+                    reopen={reopen}
+                    menuOnly={menuOnly}
+                    rule={settings.data?.closing}
+                  />
                 )}
               </Reopenable>
               {showOrders && <WeekOrders week={week} />}
@@ -124,6 +129,7 @@ export function LunchManagePage() {
                     reopen={reopen}
                     menuOnly={menuOnly}
                     rule={settings.data.closing}
+                    isNew
                   />
                 )}
               </Reopenable>
@@ -184,15 +190,16 @@ function WeekEditor({
   reopen,
   menuOnly,
   rule,
+  isNew = false,
 }: {
   week: LunchWeek;
   reopen: (theirs: LunchWeek) => void;
   /** Nobody orders, so the week keeps its closing without showing it. */
   menuOnly: boolean;
-  /** For a new week: when ordering closes until the office picks another time. */
-  rule?: LunchClosing;
+  /** The school's rule: a new week's closing, and what the other kind starts from in any week. */
+  rule: LunchClosing | undefined;
+  isNew?: boolean;
 }) {
-  const isNew = rule !== undefined;
   const { t } = useTranslation();
   const save = useSaveLunchWeek();
   const loadWeek = useLoadLunchWeek();
@@ -292,7 +299,10 @@ function WeekEditor({
                     !isNew && (typeof week.deadline === "string") === (next === "week")
                       ? week.deadline
                       : startsOn
-                        ? lunchDeadline(USUAL_LUNCH_CLOSING[next], startsOn)
+                        ? lunchDeadline(
+                            rule?.kind === next ? rule : USUAL_LUNCH_CLOSING[next],
+                            startsOn,
+                          )
                         : undefined,
                   )
                 }

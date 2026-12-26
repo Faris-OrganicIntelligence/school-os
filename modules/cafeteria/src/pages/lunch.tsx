@@ -30,7 +30,7 @@ export function LunchPage() {
   const lunch = useLunch();
   const manages = holds(me.person, "manageLunch");
   const menuOnly = lunch.data?.way === "menuOnly";
-  const weeks = (lunch.data?.weeks ?? []).filter((w) =>
+  const weeks = lunch.data?.weeks.filter((w) =>
     w.options.some((o) => !menuOnly || o.date >= me.today),
   );
 
@@ -53,7 +53,7 @@ export function LunchPage() {
         <QueryError kind={errorKind(lunch.error)} onRetry={lunch.refetch} />
       ) : !menuOnly && !lunch.data.orderFor.length ? (
         <p className="text-muted-foreground">{t("lunch.notForYou")}</p>
-      ) : !weeks.length ? (
+      ) : !weeks?.length ? (
         <Empty>
           <EmptyHeader>
             <EmptyTitle>{t("lunch.noMenu")}</EmptyTitle>

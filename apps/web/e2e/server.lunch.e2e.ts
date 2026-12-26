@@ -12,6 +12,11 @@ const radio = (page: Page, name: string) =>
 const lunchEntry = (page: Page) =>
   page.locator('[data-slot="sidebar"]').getByRole("link", { name: "Lunch", exact: true });
 
+const fits = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    .toBe(true);
+
 test("the office switches lunch to a menu only, and a parent and a student read it, then takes orders again", async ({
   as,
 }) => {
@@ -49,6 +54,15 @@ test("the office switches lunch to a menu only, and a parent and a student read 
   await expect(meals).toHaveCount(0);
   await expect(total).toHaveCount(0);
   await expect(parent.getByText(/Order or change|Ordering closed/)).toHaveCount(0);
+  const arabicPhone = { phone: true, language: "ar" } as const;
+  const home = await as("guardian-demo-1", arabicPhone);
+  await open(home, "/lunch");
+  await expect(home.getByText("ما يُقدَّم من طعام كل يوم.")).toBeVisible();
+  await fits(home);
+  const desk = await as("staff-office", arabicPhone);
+  await open(desk, "/lunch/manage");
+  await expect(desk.getByRole("radio", { name: "القائمة فقط" })).toBeChecked();
+  await fits(desk);
   await open(student, "/");
   await lunchEntry(student).click();
   await expect(student.getByText("Chicken wrap").first()).toBeVisible();
@@ -87,10 +101,15 @@ test("the office closes ordering day by day for new weeks, then for one week, an
   await expect(toast(office, "Lunch settings saved.")).toBeVisible();
   await expect(newWeek.getByRole("radio", { name: "Each day" })).toBeChecked();
   await expect(newWeek.getByLabel("Time")).toHaveValue("09:15");
+  // Trying the other kind and coming back lands on the school's rule again.
+  await newWeek.getByRole("radio", { name: "Once for the whole week" }).check();
+  await newWeek.getByRole("radio", { name: "Each day" }).check();
+  await expect(newWeek.getByLabel("Time")).toHaveValue("09:15");
   // A week already there keeps its closing until the office changes that week.
   await expect(week.getByLabel("Order deadline")).toHaveValue("2026-12-11T12:00");
 
   await week.getByRole("radio", { name: "Each day" }).check();
+  await expect(week.getByLabel("Time")).toHaveValue("09:15");
   await week.getByRole("combobox", { name: "Day", exact: true }).click();
   await office.getByRole("option", { name: "The day before" }).click();
   await week.getByLabel("Time").fill("15:00");
@@ -101,6 +120,15 @@ test("the office closes ordering day by day for new weeks, then for one week, an
   await expect(
     parent.getByText("Order or change by Monday, December 14 at 3:00 PM.").first(),
   ).toBeVisible();
+
+  const arabicPhone = { phone: true, language: "ar" } as const;
+  const home = await as("guardian-demo-1", arabicPhone);
+  await open(home, "/lunch");
+  await expect(home.getByText("يُغلق الطلب لكل يوم على حدة.")).toBeVisible();
+  await fits(home);
+  const desk = await as("staff-office", arabicPhone);
+  await open(desk, "/lunch/manage");
+  await fits(desk);
 
   // Closed since yesterday: the choices lock, and the page says when and who to ask.
   await week.getByRole("radio", { name: "Once for the whole week" }).check();
@@ -119,4 +147,29 @@ test("the office closes ordering day by day for new weeks, then for one week, an
   await expect(newWeek.getByLabel("Order deadline")).toHaveValue("2026-12-18T12:00");
   await open(parent, "/lunch");
   await expect(parent.getByRole("main").getByRole("radio").first()).toBeEnabled();
+});
+
+test("when lunch settings or menus don't load, the page says so and offers to try again", async ({
+  as,
+}) => {
+  const office = await as("staff-office", { refused: 500 });
+  await office.route("**/rpc/lunch/settings", (route) => route.fulfill({ status: 500 }));
+  await office.goto("/lunch/manage");
+  const retry = office.getByRole("main").getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible({ timeout: 30_000 });
+  // The weeks already there still open; a new one waits for the school's rule.
+  await expect(region(office, "Week of Monday, December 14")).toBeVisible();
+  await expect(region(office, "Add a week")).toHaveCount(0);
+  await office.unroute("**/rpc/lunch/settings");
+  await retry.click();
+  await expect(radio(office, "Order ahead")).toBeChecked();
+  await expect(region(office, "Add a week")).toBeVisible();
+
+  const parent = await as("guardian-demo-1", { refused: 500 });
+  await parent.route("**/rpc/lunch/menus", (route) => route.fulfill({ status: 500 }));
+  await parent.goto("/lunch");
+  await expect(parent.getByRole("main").getByRole("button", { name: "Try again" })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(parent.getByText("No lunch menu yet")).toHaveCount(0);
 });
