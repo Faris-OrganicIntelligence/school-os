@@ -1,5 +1,3 @@
-import "@school-os/contract/arktype.config";
-import { type } from "arktype";
 import { blankParts, QuizAnswer, type QuizQuestionForStudent } from "@school-os/contract";
 
 /** A question's answer before the student touches it. */
@@ -42,8 +40,8 @@ export function restoreAnswers(questions: QuizQuestionForStudent[], saved: strin
   const list = Array.isArray(raw) ? raw : [];
   return questions.map((q, i) => {
     const empty = emptyAnswer(q);
-    const a = QuizAnswer(list[i]);
-    return !(a instanceof type.errors) && a.kind === empty.kind ? a : empty;
+    const a = QuizAnswer.safeParse(list[i]);
+    return a.success && a.data.kind === empty.kind ? a.data : empty;
   });
 }
 

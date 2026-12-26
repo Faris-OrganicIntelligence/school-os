@@ -1,37 +1,39 @@
 // Rubrics (issue 195): criteria with point levels on an assignment. While grading, a teacher picks
 // one level per criterion; the picked points fill the score, which the teacher can still change.
-import "./arktype.config.ts";
-import { type } from "arktype";
+import * as z from "zod";
 
-const title = type("string.trim").to("1 <= string <= 200");
+const title = z.string().trim().min(1).max(200);
 
-export const RubricCriterion = type({
+export const RubricCriterion = z.object({
   title,
   /** Best first, as teachers usually write them. */
-  levels: type({ title, points: "0 <= number <= 1000" }).array().atLeastLength(1).atMostLength(6),
+  levels: z
+    .array(z.object({ title, points: z.number().min(0).max(1000) }))
+    .min(1)
+    .max(6),
 });
-export type RubricCriterion = typeof RubricCriterion.infer;
+export type RubricCriterion = z.infer<typeof RubricCriterion>;
 
-export const Rubric = type({
-  assignmentId: "string",
-  criteria: RubricCriterion.array().atLeastLength(1).atMostLength(20),
+export const Rubric = z.object({
+  assignmentId: z.string(),
+  criteria: z.array(RubricCriterion).min(1).max(20),
   /** Only for those who may save over it. */
-  "version?": "string | undefined",
+  version: z.string().optional(),
 });
-export type Rubric = typeof Rubric.infer;
+export type Rubric = z.infer<typeof Rubric>;
 
 /** No criteria removes the rubric. */
-export const RubricDraft = type({
-  assignmentId: "string",
-  criteria: RubricCriterion.array().atMostLength(20),
+export const RubricDraft = z.object({
+  assignmentId: z.string(),
+  criteria: z.array(RubricCriterion).max(20),
   /** The version the builder opened with; `""` when there was no rubric yet. */
-  "version?": "string | undefined",
+  version: z.string().optional(),
 });
-export type RubricDraft = typeof RubricDraft.infer;
+export type RubricDraft = z.infer<typeof RubricDraft>;
 
 /** The picked level of each criterion, in order; null where none is picked yet. */
-export const RubricPicks = type("(number.integer >= 0 | null)[] <= 20");
-export type RubricPicks = typeof RubricPicks.infer;
+export const RubricPicks = z.array(z.number().int().min(0).nullable()).max(20);
+export type RubricPicks = z.infer<typeof RubricPicks>;
 
 /** The most a rubric gives: the best level of each criterion. */
 export const rubricPoints = (criteria: readonly RubricCriterion[]) =>

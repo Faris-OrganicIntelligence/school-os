@@ -1,4 +1,3 @@
-import "@school-os/contract/arktype.config";
 import {
   type AnnouncementAudience,
   type AnnouncementCard,
@@ -12,7 +11,7 @@ import {
 import { PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type } from "arktype";
+import * as z from "zod";
 import { Button } from "@school-os/ui/components/button";
 import { Checkbox } from "@school-os/ui/components/checkbox";
 import {
@@ -51,11 +50,11 @@ import {
 import { chosenGroup, useGroupChoices } from "./group-choices.ts";
 
 /** An edit on the device: what the form holds, and the version it was typed over. */
-const EditDraft = type({
-  title: "string",
-  body: "string",
-  urgent: "boolean",
-  version: "string",
+const EditDraft = z.object({
+  title: z.string(),
+  body: z.string(),
+  urgent: z.boolean(),
+  version: z.string(),
 });
 type Text = { title: string; body: string; urgent: boolean };
 /** Whether the draft says what `saved` does, as the server trims it. */
@@ -191,7 +190,7 @@ export function AnnouncementDialog({
     form.set("body", "");
   });
   /** The whole draft at once: a version never stands beside text it wasn't read with. */
-  const keepEdit = (patch: Partial<typeof EditDraft.infer>) => {
+  const keepEdit = (patch: Partial<z.infer<typeof EditDraft>>) => {
     const { picked: _, ...typed } = form.values;
     keep({ ...typed, version: version ?? "", ...patch });
     dropOld();

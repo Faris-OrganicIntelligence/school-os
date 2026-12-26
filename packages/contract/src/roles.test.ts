@@ -5,7 +5,7 @@ import { postedAs } from "./announcements.ts";
 import { type AdminPermission, PersonId, type Role } from "./schemas.ts";
 
 const person = (roles: Role[], permissions: AdminPermission[]) => ({
-  id: PersonId.assert("p"),
+  id: PersonId.parse("p"),
   roles,
   access: permissions.map(starterAccess),
 });

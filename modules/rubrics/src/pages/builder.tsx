@@ -1,5 +1,3 @@
-import "@school-os/contract/arktype.config";
-import { type } from "arktype";
 import { Link } from "@tanstack/react-router";
 import {
   errorKind,
@@ -43,14 +41,14 @@ const fromCriterion = (c: RubricCriterion): Draft => ({
   levels: c.levels.map((l) => ({ ...level(String(l.points)), title: l.title })),
 });
 const toCriterion = (d: Draft) => {
-  const parsed = RubricCriterion({
+  const parsed = RubricCriterion.safeParse({
     title: d.title,
     levels: d.levels.map((l) => ({
       title: l.title,
       points: l.points.trim() === "" ? Number.NaN : Number(l.points),
     })),
   });
-  return parsed instanceof type.errors ? null : parsed;
+  return parsed.success ? parsed.data : null;
 };
 
 export function RubricBuilderPage({

@@ -450,7 +450,7 @@ export const assignments = {
     );
     const left = new Set(gone.map((p) => p.id));
     const entries = [...here, ...gone]
-      .map((s) => Person.assert(present(s)))
+      .map((s) => Person.parse(present(s)))
       .sort((a, b) => a.familyName.localeCompare(b.familyName))
       .map((student) => {
         const r = results.find((x) => x.studentId === student.id);

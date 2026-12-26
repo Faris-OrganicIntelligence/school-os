@@ -3,7 +3,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { buildChecks } from "./build-checks.ts";
 import { buildRecap } from "./recap.ts";
 
 // The app calls the server's paths on its own origin, and the dev server passes them on to the
@@ -44,7 +43,7 @@ export default defineConfig({
     "import.meta.env.VITE_APP_VERSION": JSON.stringify(version),
     "import.meta.env.VITE_RECAP": JSON.stringify(buildRecap()),
   },
-  plugins: [buildChecks, react(), tailwindcss(), appShellWorker],
+  plugins: [react(), tailwindcss(), appShellWorker],
   server: {
     host: true,
     proxy: {

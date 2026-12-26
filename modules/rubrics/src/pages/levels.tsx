@@ -62,7 +62,7 @@ function Pickers({
     const next = picks.map((p, i) => (i === criterion ? level : p));
     setPicks(next);
     onScore(pickedPoints(rubric.criteria, next));
-    assess.mutate({ assignmentId, studentId: PersonId.assert(studentId), picks: next });
+    assess.mutate({ assignmentId, studentId: PersonId.parse(studentId), picks: next });
   };
 
   return (

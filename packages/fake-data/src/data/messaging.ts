@@ -145,12 +145,12 @@ export function buildThreads(sections: Section[], families: Family[]): Thread[] 
     thread(
       "thread-teacher-1",
       "Algebra II test retake",
-      [DEMO.teacher, PersonId.assert("guardian-7")],
+      [DEMO.teacher, PersonId.parse("guardian-7")],
       undefined,
       course("Algebra II").id,
       [
         [
-          PersonId.assert("guardian-7"),
+          PersonId.parse("guardian-7"),
           "Can my son retake the unit test? He was sick that week.",
           "2026-12-09T07:20:00",
         ],
@@ -160,11 +160,11 @@ export function buildThreads(sections: Section[], families: Family[]): Thread[] 
     thread(
       "thread-teacher-2",
       `${geometry.courseName}: calculator`,
-      [DEMO.teacher, PersonId.assert("guardian-12")],
+      [DEMO.teacher, PersonId.parse("guardian-12")],
       undefined,
       geometry.id,
       [
-        [PersonId.assert("guardian-12"), "Which calculator should we buy?", "2026-12-01T18:00:00"],
+        [PersonId.parse("guardian-12"), "Which calculator should we buy?", "2026-12-01T18:00:00"],
         [
           DEMO.teacher,
           "Any scientific calculator works. No graphing calculator needed this year.",
@@ -181,12 +181,12 @@ export function buildThreads(sections: Section[], families: Family[]): Thread[] 
     thread(
       "thread-principal-arabic",
       "موعد اجتماع أولياء الأمور",
-      [DEMO.principal, PersonId.assert("guardian-3")],
+      [DEMO.principal, PersonId.parse("guardian-3")],
       undefined,
       undefined,
       [
         [
-          PersonId.assert("guardian-3"),
+          PersonId.parse("guardian-3"),
           "السلام عليكم، هل يمكن تغيير موعد اجتماع أولياء الأمور إلى يوم الخميس؟",
           "2026-12-08T18:30:00",
         ],

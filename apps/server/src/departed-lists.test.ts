@@ -194,7 +194,7 @@ describePostgres("class lists and a student who left (issue 947)", () => {
     await leave(TODAY);
     const t = index.schoolSchema;
     const groupDay = () =>
-      as(PersonId.assert(group.ownerId)).attendance.groupToday({
+      as(PersonId.parse(group.ownerId)).attendance.groupToday({
         groupId: group.id,
       });
     expect((await groupDay()).entries.some((e) => e.student.id === student)).toBe(false);

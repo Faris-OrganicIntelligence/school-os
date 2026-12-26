@@ -2,71 +2,67 @@
 // here; lint bans `process.env` elsewhere. An unset NODE_ENV means production: the development
 // conveniences (dev sign-in, the people picker, sign-in links in the terminal) need
 // NODE_ENV=development or test, so a forgotten variable fails closed.
-import "@school-os/contract/arktype.config";
-import { type } from "arktype";
-import { OffsetDateTime } from "@school-os/contract";
+import * as z from "zod";
 
 // Compose and .env files often leave a variable empty; empty means unset.
-const text = type("string | undefined").pipe((v) => v || undefined);
+const text = z
+  .string()
+  .optional()
+  .transform((v) => v || undefined);
 
-const Env = type({
-  "NODE_ENV?": text,
-  PORT: type("string").pipe(Number).to("number.integer > 0").default("3000"),
-  "CONTROL_DATABASE_URL?": text,
-  "BETTER_AUTH_SECRET?": text.to(
-    type("string")
-      .atLeastLength(32, "BETTER_AUTH_SECRET must be at least 32 characters.")
-      .or("undefined"),
+const Env = z.object({
+  NODE_ENV: text,
+  PORT: z.coerce.number().int().positive().default(3000),
+  CONTROL_DATABASE_URL: text,
+  BETTER_AUTH_SECRET: text.pipe(
+    z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters.").optional(),
   ),
-  "TRUSTED_ORIGINS?": text,
+  TRUSTED_ORIGINS: text,
   // The proxies (CIDR, comma-separated) whose X-Forwarded-For is believed; default: Docker's ranges.
-  "TRUSTED_PROXIES?": text,
-  "GOOGLE_CLIENT_ID?": text,
-  "GOOGLE_CLIENT_SECRET?": text,
+  TRUSTED_PROXIES: text,
+  GOOGLE_CLIENT_ID: text,
+  GOOGLE_CLIENT_SECRET: text,
   // "on" lets teachers import their own Google Classroom class (#22), through Google sign-in's client.
-  "GOOGLE_CLASSROOM_IMPORT?": text.to("'on' | 'off' | undefined"),
+  GOOGLE_CLASSROOM_IMPORT: text.pipe(z.enum(["on", "off"]).optional()),
   // "on" lets a principal point a webhook at the host's own network (issue 527); link-local stays refused.
-  "WEBHOOKS_ALLOW_PRIVATE?": text.to("'on' | 'off' | undefined"),
-  "SMTP_URL?": text,
-  "MAIL_FROM?": text,
-  "HOST_EMAIL?": text,
-  "VAPID_PUBLIC_KEY?": text,
-  "VAPID_PRIVATE_KEY?": text,
-  "VAPID_SUBJECT?": text,
-  "TWILIO_ACCOUNT_SID?": text,
-  "TWILIO_AUTH_TOKEN?": text,
-  "TWILIO_FROM?": text,
-  "S3_BUCKET?": text,
-  "S3_REGION?": text,
-  "S3_ENDPOINT?": text,
+  WEBHOOKS_ALLOW_PRIVATE: text.pipe(z.enum(["on", "off"]).optional()),
+  SMTP_URL: text,
+  MAIL_FROM: text,
+  HOST_EMAIL: text,
+  VAPID_PUBLIC_KEY: text,
+  VAPID_PRIVATE_KEY: text,
+  VAPID_SUBJECT: text,
+  TWILIO_ACCOUNT_SID: text,
+  TWILIO_AUTH_TOKEN: text,
+  TWILIO_FROM: text,
+  S3_BUCKET: text,
+  S3_REGION: text,
+  S3_ENDPOINT: text,
   // Read by the S3 client itself; here only so a half-set pair is caught at startup.
-  "AWS_ACCESS_KEY_ID?": text,
-  "AWS_SECRET_ACCESS_KEY?": text,
-  "FILE_STORAGE_DIR?": text,
-  BACKUP_KEEP_DAYS: type("string")
-    .pipe((v) => Number(v || 14))
-    .to("number.integer > 0")
-    .default(""),
+  AWS_ACCESS_KEY_ID: text,
+  AWS_SECRET_ACCESS_KEY: text,
+  FILE_STORAGE_DIR: text,
+  BACKUP_KEEP_DAYS: text.pipe(z.coerce.number<string | undefined>().int().positive().default(14)),
   // The encrypted off-server copy (#879): restic's own names for the place and the password.
-  "RESTIC_REPOSITORY?": text,
-  "RESTIC_PASSWORD?": text,
-  "BACKUP_ACCESS_KEY_ID?": text,
-  "BACKUP_SECRET_ACCESS_KEY?": text,
+  RESTIC_REPOSITORY: text,
+  RESTIC_PASSWORD: text,
+  BACKUP_ACCESS_KEY_ID: text,
+  BACKUP_SECRET_ACCESS_KEY: text,
   // An outside monitor that raises the alarm when this address stops being called.
-  "BACKUP_PING_URL?": text,
+  BACKUP_PING_URL: text,
   // The built web app to serve (the Docker image sets it); unset in development, where Vite serves it.
-  "WEB_ROOT?": text,
-  "SEED_HOSTNAME?": text,
-  "SEED_DATABASE_URL?": text,
+  WEB_ROOT: text,
+  SEED_HOSTNAME: text,
+  SEED_DATABASE_URL: text,
   // Development only: start the clock at this instant and let it run, such as the fake school's
   // 2026-12-09T15:00:00Z, so its seeded records are as fresh as on the day they describe.
-  "CLOCK_START?": text.to(OffsetDateTime.or("undefined")),
+  CLOCK_START: text.pipe(z.iso.datetime({ offset: true }).optional()),
 });
 
-export type Config = typeof Env.infer & { dev: boolean };
+export type Config = z.infer<typeof Env> & { dev: boolean };
 
 export function parseConfig(env: Record<string, string | undefined>): Config {
-  const parsed = Env.assert(env);
+  const parsed = Env.parse(env);
   return { ...parsed, dev: parsed.NODE_ENV === "development" || parsed.NODE_ENV === "test" };
 }
 

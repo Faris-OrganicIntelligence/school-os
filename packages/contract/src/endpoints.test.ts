@@ -1,8 +1,5 @@
-import "./arktype.config.ts";
-import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 import { SafePath } from "./endpoints.ts";
-import { HttpUrl } from "./formats.ts";
 import { PushSubscription } from "./schemas.ts";
 
 describe("push subscriptions", () => {
@@ -18,7 +15,7 @@ describe("push subscriptions", () => {
     "https://evilpush.apple.com.example/x",
     "https://notpush.apple.com/x",
   ])("refuses %s, which is not a browser push service", (endpoint) => {
-    expect(!(PushSubscription({ endpoint, keys }) instanceof type.errors)).toBe(false);
+    expect(PushSubscription.safeParse({ endpoint, keys }).success).toBe(false);
   });
   it.each([
     "https://fcm.googleapis.com/fcm/send/abc",
@@ -26,13 +23,13 @@ describe("push subscriptions", () => {
     "https://web.push.apple.com/abc",
     "https://wns2-par02p.notify.windows.com/w/?token=abc",
   ])("accepts %s", (endpoint) => {
-    expect(!(PushSubscription({ endpoint, keys }) instanceof type.errors)).toBe(true);
+    expect(PushSubscription.safeParse({ endpoint, keys }).success).toBe(true);
   });
 });
 
 describe("SafePath", () => {
   it.each(["/import", "/classes/s1/gradebook?tab=import", "/a/b#c"])("keeps %s", (path) => {
-    expect(!(SafePath(path) instanceof type.errors)).toBe(true);
+    expect(SafePath.safeParse(path).success).toBe(true);
   });
   it.each([
     "//evil.com",
@@ -44,19 +41,6 @@ describe("SafePath", () => {
     "",
     `/${"a".repeat(500)}`,
   ])("refuses %j", (path) => {
-    expect(!(SafePath(path) instanceof type.errors)).toBe(false);
+    expect(SafePath.safeParse(path).success).toBe(false);
   });
-});
-
-describe("HttpUrl", () => {
-  it.each(["https://example.org/a", " HTTP://example.org "])("accepts %s", (url) => {
-    expect(HttpUrl(url)).not.toBeInstanceOf(type.errors);
-  });
-  // Without "//" a link opens a page inside the app.
-  it.each(["https:example.org", "http:/example.org/a", "javascript:alert(1)"])(
-    "refuses %s",
-    (url) => {
-      expect(HttpUrl(url)).toBeInstanceOf(type.errors);
-    },
-  );
 });

@@ -1,6 +1,5 @@
-import "@school-os/contract/arktype.config";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { type } from "arktype";
+import * as z from "zod";
 import { signIn } from "./sign-in.ts";
 
 // The weekly memo (issues 481 and 856) across the roles that write, review and read it.
@@ -239,9 +238,9 @@ test("weekly memo: a school limits adding to the people it chose @staffing", asy
       data: { json },
     });
     expect(response.status(), await response.text()).toBe(200);
-    return type({ "json?": "unknown" }).assert(await response.json()).json;
+    return z.object({ json: z.unknown() }).parse(await response.json()).json;
   };
-  const role = type({ id: "string" }).assert(
+  const role = z.object({ id: z.string() }).parse(
     await call("core/saveRole", {
       name: "Journey chosen writer",
       abilities: ["contributeToMemo"],
@@ -308,7 +307,7 @@ test("weekly memo: a contributor adds parts, the principal sends one back, appro
       data: { json },
     });
     expect(response.status(), await response.text()).toBe(200);
-    return type({ json: { id: "string" } }).assert(await response.json()).json.id;
+    return z.object({ json: z.object({ id: z.string() }) }).parse(await response.json()).json.id;
   };
   const eventId = await post("calendar/saveSchoolEvent", {
     title: "Journey: grade 7 museum trip",
@@ -573,9 +572,9 @@ test("weekly memo: the office sets the time, previews it as a parent, sends it n
       data: { json },
     });
     expect(response.status(), await response.text()).toBe(200);
-    return type({ "json?": "unknown" }).assert(await response.json()).json;
+    return z.object({ json: z.unknown() }).parse(await response.json()).json;
   };
-  const role = type({ id: "string" }).assert(
+  const role = z.object({ id: z.string() }).parse(
     await call("core/saveRole", {
       name: "Journey memo office",
       abilities: ["contributeToMemo", "reviewMemo", "changeSchoolSettings"],
@@ -711,9 +710,9 @@ test("weekly memo: an item that needs a change tops this week's page for its wri
       data: { json },
     });
     expect(response.status(), await response.text()).toBe(200);
-    return type({ "json?": "unknown" }).assert(await response.json()).json;
+    return z.object({ json: z.unknown() }).parse(await response.json()).json;
   };
-  const role = type({ id: "string" }).assert(
+  const role = z.object({ id: z.string() }).parse(
     await call("core/saveRole", {
       name: "Journey needs-change writer",
       abilities: ["contributeToMemo"],

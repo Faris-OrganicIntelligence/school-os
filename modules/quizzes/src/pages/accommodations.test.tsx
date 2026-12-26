@@ -23,9 +23,9 @@ it("names a student who left and still has an accommodation", async () => {
     root.render(
       <I18nextProvider i18n={i18n}>
         <ReadOnlyAccommodations
-          sectionId={SectionId.assert("sec")}
+          sectionId={SectionId.parse("sec")}
           accommodations={[
-            { studentId: PersonId.assert("p-1"), extraMinutes: 5, extraAttempts: 0, dueAt: null },
+            { studentId: PersonId.parse("p-1"), extraMinutes: 5, extraAttempts: 0, dueAt: null },
           ]}
         />
       </I18nextProvider>,

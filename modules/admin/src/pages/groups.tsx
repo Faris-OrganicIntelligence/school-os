@@ -45,8 +45,6 @@ import {
 } from "./scope-picker.tsx";
 import type { School } from "./staff-access.tsx";
 
-const GroupFields = StaffGroup.partial("id");
-
 /** Staff who get the same roles together (issue 382). */
 export function GroupsSection({ school, people }: { school: School; people: Person[] }) {
   const { t } = useTranslation();
@@ -187,7 +185,7 @@ function GroupDialog({
     school.roles.filter((r) => mayManageRole(me.person, r) && groupMayHave({ kind }, r));
   const form = useSchoolForm({
     values: valuesOf(opened),
-    schema: GroupFields,
+    schema: StaffGroup.partial({ id: true }),
     toInput: ({ name, kind, personIds, gradeLevels, scopes }) => ({
       ...(group && { id: group.id }),
       name,

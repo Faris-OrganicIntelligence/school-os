@@ -1,5 +1,4 @@
-import "../arktype.config.ts";
-import { type } from "arktype";
+import * as z from "zod";
 import { postRead } from "../procedure.ts";
 
 export const exportsProcedures = {
@@ -11,8 +10,8 @@ export const exportsProcedures = {
         "A bulk OneRoster 1.2 CSV export (file name to contents). Principal only; it sends data outside the school",
     })
     .errors({ FORBIDDEN: {} })
-    .input(type({ email: "boolean", parents: "boolean" }))
-    .output(type("Record<string, string>")),
+    .input(z.object({ email: z.boolean(), parents: z.boolean() }))
+    .output(z.record(z.string(), z.string())),
   full: postRead
     .route({
       method: "POST",
@@ -22,10 +21,12 @@ export const exportsProcedures = {
     })
     .errors({ FORBIDDEN: {} })
     .input(
-      type({
-        /** Include private message threads; the reason goes in the audit log (docs/privacy.md, Messages). */
-        "messagesReason?": type("string.trim").to("3 <= string <= 500").or("undefined"),
-      }).or("undefined"),
+      z
+        .object({
+          /** Include private message threads; the reason goes in the audit log (docs/privacy.md, Messages). */
+          messagesReason: z.string().trim().min(3).max(500).optional(),
+        })
+        .optional(),
     )
-    .output(type("Record<string, string>")),
+    .output(z.record(z.string(), z.string())),
 };

@@ -1,7 +1,6 @@
-import "@school-os/contract/arktype.config";
 import { Feedback } from "@school-os/contract";
 import { expect, test, type Page, type Request } from "@playwright/test";
-import { type } from "arktype";
+import * as z from "zod";
 import { signIn } from "./sign-in.ts";
 
 const PARENT = "guardian-demo-1";
@@ -83,9 +82,9 @@ test("a parent can retry feedback after a failed send without losing their note"
   const successfulRequest = calls.at(1);
   if (!successfulRequest) throw new Error("The successful feedback retry was not captured.");
   const rawBody: unknown = JSON.parse(successfulRequest.postData() ?? "null");
-  const payload = type({ json: { "[string]": "unknown", page: "string", note: "string" } }).assert(
-    rawBody,
-  );
+  const payload = z
+    .object({ json: z.object({ page: z.string(), note: z.string() }).passthrough() })
+    .parse(rawBody);
   expect(payload.json.page).toBe("/inbox");
   expect(payload.json.page).not.toContain(query);
   expect(payload.json.note).toBe(noteText.trim());
@@ -98,7 +97,7 @@ test("a parent can retry feedback after a failed send without losing their note"
   });
   expect(listResponse.status(), await listResponse.text()).toBe(200);
   const feedbackList: unknown = await listResponse.json();
-  const listed = type({ json: Feedback.array() }).assert(feedbackList).json;
+  const listed = z.object({ json: z.array(Feedback) }).parse(feedbackList).json;
   const saved = listed.filter((entry) => entry.note === noteText.trim());
   expect(saved).toHaveLength(1);
   expect(saved[0]?.page).toBe("/inbox");

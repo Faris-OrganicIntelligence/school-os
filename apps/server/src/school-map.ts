@@ -1,69 +1,83 @@
 import { readFileSync } from "node:fs";
-import type { Ability } from "@school-os/contract";
+import {
+  Ability,
+  Person,
+  Section,
+  StudentGroup,
+  StaffRole,
+  StaffGroup,
+  hubChannel,
+  hubTopic,
+  hubMessage,
+  hubResolution,
+} from "@school-os/contract";
 import { getTableColumns } from "drizzle-orm";
 import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import * as db from "./db/school-schema.ts";
-import { schoolMapFields, type SchoolMapSchemas } from "./school-map-fields.ts";
 
 // Only schema metadata is read here. These labels explain the owning procedure's
 // checks to a caller. They never authorise a read.
 const hubGuard = "Staff Hub access, conversation membership and visible history";
-const [viewStudents, managePeople, manageRoles, manageGroups] = [
-  "viewStudents",
-  "managePeople",
-  "manageRoles",
-  "manageGroups",
-] as const satisfies Ability[];
+const { viewStudents, managePeople, manageRoles, manageGroups } = Ability.enum;
 const records = {
   person: {
+    schema: Person,
     table: db.person,
     term: "Person",
     guard: `Own or permitted family and roster records, scoped ${viewStudents} or ${managePeople}`,
     words: "people teacher teachers student students parent معلم معلمة طالب طلاب مدرس",
   },
   section: {
+    schema: Section,
     table: db.section,
     term: "Section",
     guard: `Own classes or scoped ${viewStudents}`,
     words: "classes sections teaches teach room grade صف فصل شعبة يدرس قاعة",
   },
   studentGroup: {
+    schema: StudentGroup,
     table: db.studentGroup,
     term: "Student group",
     guard: `${manageGroups} or group visibility with private membership filtered`,
     words: "group groups club circle hifdh مجموعة حلقة نادي",
   },
   staffGroup: {
+    schema: StaffGroup,
     table: db.staffGroup,
     term: "Staff group",
     guard: `${manageRoles} for the permissions directory`,
     words: "groups الموظفين",
   },
   staffRole: {
+    schema: StaffRole,
     table: db.staffRole,
     term: "Staff role",
     guard: `${manageRoles} for the permissions directory`,
     words: "role roles permissions abilities صلاحيات دور",
   },
   channel: {
+    schema: hubChannel,
     table: db.hubChannel,
     term: "Staff Hub channel",
     guard: "Staff Hub access and membership, or limited open listing",
     words: "channel channels قناة قنوات",
   },
   topic: {
+    schema: hubTopic,
     table: db.hubTopic,
     term: "Staff Hub topic",
     guard: hubGuard,
     words: "topic topics conversation موضوع نقاش",
   },
   resolution: {
+    schema: hubResolution,
     table: db.hubResolution,
     term: "Resolution",
     guard: hubGuard,
     words: "decided resolved reopened decisions resolutions قرار قرر حسم",
   },
   message: {
+    schema: hubMessage,
     table: db.hubMessage,
     term: "Staff Hub message",
     guard: hubGuard,
@@ -74,7 +88,9 @@ const records = {
 export type SchoolMapKind = keyof typeof records;
 type Link = { via: string; to: SchoolMapKind };
 type Fields = {
-  [K in SchoolMapKind]?: Partial<Record<keyof SchoolMapSchemas[K]["infer"], SchoolMapKind>>;
+  [K in SchoolMapKind]?: Partial<
+    Record<keyof (typeof records)[K]["schema"]["shape"], SchoolMapKind>
+  >;
 };
 
 // Relationships without a direct foreign key (arrays, JSON, computed
@@ -90,19 +106,18 @@ const projected: Fields = {
   message: { mentions: "person", quote: "message", originalId: "message", forwardedBy: "person" },
 };
 
-const fieldsOf = (kind: SchoolMapKind) => schoolMapFields[kind] ?? [];
 const kinds = Object.keys(records).filter((k): k is SchoolMapKind => Object.hasOwn(records, k));
 const tables = new Map<PgTable, SchoolMapKind>(kinds.map((k) => [records[k].table, k]));
 function linksFor(kind: SchoolMapKind) {
   const table = records[kind].table;
   const links: Link[] = [];
-  const fields = new Set(fieldsOf(kind).map(([name]) => name));
   for (const fk of getTableConfig(table).foreignKeys) {
     const { columns, foreignTable } = fk.reference();
     const to = tables.get(foreignTable);
     if (!to) continue;
     for (const [via, column] of Object.entries(getTableColumns(table))) {
-      if (columns.includes(column) && fields.has(via)) links.push({ via, to });
+      if (columns.includes(column) && Object.hasOwn(records[kind].schema.shape, via))
+        links.push({ via, to });
     }
   }
   for (const [via, to] of Object.entries(projected[kind] ?? {})) links.push({ via, to });
@@ -114,13 +129,14 @@ const glossary = readFileSync(new URL("../../../GLOSSARY.md", import.meta.url), 
   .map((row) => row.split("|").map((cell) => cell.trim()));
 
 export const schoolMap = kinds.map((kind) => {
-  const { term, guard } = records[kind];
+  const { schema, term, guard } = records[kind];
   const [, label, meaning] = glossary.find(([, name]) => name?.split(" / ").includes(term)) ?? [];
   if (!label || !meaning) throw new Error("Missing glossary entry for " + term);
   const fields = Object.fromEntries(
-    fieldsOf(kind).map(([name, description]) => {
-      if (!description?.trim()) throw new Error("Missing description for " + kind + "." + name);
-      return [name, description] as const;
+    Object.entries(schema.shape).map(([name, field]) => {
+      if (!field.description?.trim())
+        throw new Error("Missing description for " + kind + "." + name);
+      return [name, field.description] as const;
     }),
   );
   return { kind, terms: label.split(" / "), meaning, fields, links: linksFor(kind), guard };

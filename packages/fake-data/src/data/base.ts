@@ -7,21 +7,21 @@ export const TODAY = "2026-12-09";
 
 /** Fixed IDs the "view as" switch and the tests rely on. */
 export const DEMO = {
-  parent: PersonId.assert("guardian-demo-1"),
-  studentK5: PersonId.assert("student-demo-k5"),
-  student612: PersonId.assert("student-demo-7"),
-  studentHigh: PersonId.assert("student-demo-10"),
-  teacher: PersonId.assert("staff-math"),
-  homeroomTeacher: PersonId.assert("staff-homeroom-2"),
+  parent: PersonId.parse("guardian-demo-1"),
+  studentK5: PersonId.parse("student-demo-k5"),
+  student612: PersonId.parse("student-demo-7"),
+  studentHigh: PersonId.parse("student-demo-10"),
+  teacher: PersonId.parse("staff-math"),
+  homeroomTeacher: PersonId.parse("staff-homeroom-2"),
   // Teaches 4th grade and has a child in it (issue 119).
-  teacherParent: PersonId.assert("staff-homeroom-4"),
-  principal: PersonId.assert("staff-principal"),
-  office: PersonId.assert("staff-office"),
-  billing: PersonId.assert("staff-billing"),
+  teacherParent: PersonId.parse("staff-homeroom-4"),
+  principal: PersonId.parse("staff-principal"),
+  office: PersonId.parse("staff-office"),
+  billing: PersonId.parse("staff-billing"),
   // Added by a staff import; the principal hasn't given them a role yet (issue 284).
-  newStaff: PersonId.assert("staff-new"),
+  newStaff: PersonId.parse("staff-new"),
   // A teaching assistant in one class, Math 7 (issue 383).
-  assistant: PersonId.assert("staff-assistant"),
+  assistant: PersonId.parse("staff-assistant"),
 };
 
 export const Q2 = {

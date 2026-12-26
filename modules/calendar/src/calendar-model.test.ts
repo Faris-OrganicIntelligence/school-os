@@ -10,7 +10,7 @@ import {
 } from "./calendar-model.ts";
 
 const event = (over: Record<string, unknown>) =>
-  CalendarEvent.assert({
+  CalendarEvent.parse({
     id: "e-1",
     schoolId: "school-1",
     title: "Test",
@@ -83,9 +83,9 @@ describe("calendar keys", () => {
     });
     const scope: CalendarScope = {
       byChild: false,
-      sections: [{ id: SectionId.assert("s-own"), studentIds: [] }],
+      sections: [{ id: SectionId.parse("s-own"), studentIds: [] }],
       students: [],
-      otherSectionIds: [SectionId.assert("s-selected")],
+      otherSectionIds: [SectionId.parse("s-selected")],
     };
     expect(calendarKeys(selected, scope)).toEqual([OTHER_TEACHERS_CAL_KEY]);
     expect(calendarKeys(unselected, scope)).toEqual(["school"]);

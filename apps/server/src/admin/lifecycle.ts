@@ -1,6 +1,5 @@
 // The life of a school on this host: install, add, set up, migrate and upgrade it, check its health,
 // end every session, prune unlinked files and read its feedback notes.
-import "@school-os/contract/arktype.config";
 import { readFile } from "node:fs/promises";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { addStarterRoles } from "../staff-roles.ts";
@@ -28,7 +27,7 @@ import { incidentList } from "../incidents.ts";
 import { jobCounts } from "../jobs.ts";
 import { setupSchool, SetupProblems } from "../setup.ts";
 import { createStorage } from "../storage.ts";
-import { type } from "arktype";
+import * as z from "zod";
 import { backup, restoreLocked } from "./backup.ts";
 import {
   AdminError,
@@ -392,7 +391,7 @@ export async function doctor() {
     const { rows } = await controlDb.execute(
       sql`select to_regclass('pgboss.queue') is not null as installed`,
     );
-    if (!type({ installed: "boolean" }).array().assert(rows)[0]?.installed)
+    if (!z.array(z.object({ installed: z.boolean() })).parse(rows)[0]?.installed)
       return "no job queue yet";
     const counts = await jobCounts(CONTROL_DATABASE_URL);
     if (counts.length === 0) return "no queues yet";

@@ -29,7 +29,7 @@ async function geometry(viewer = DEMO.teacher) {
   const school = fakeSchool(viewer);
   const sections = await school.client.core.sections({});
   const { id } = sections.find((s) => s.courseName === "Geometry")!;
-  return { school, sectionId: SectionId.assert(id) };
+  return { school, sectionId: SectionId.parse(id) };
 }
 
 describeServer("a closed quarter on the screens", () => {
@@ -90,7 +90,7 @@ describeServer("a closed quarter on the screens", () => {
   it("says when a quiz was taken by its attempts, not by the score", async () => {
     const { school, sectionId } = await geometry();
     const [category] = (await school.client.assignments.list({ sectionId })).categories;
-    const studentId = PersonId.assert(DEMO.studentHigh);
+    const studentId = PersonId.parse(DEMO.studentHigh);
     const principal = fakeSchool(DEMO.principal);
     const student = fakeSchool(DEMO.studentHigh).client.quizzes;
     const quiz = async (essay = false) => {

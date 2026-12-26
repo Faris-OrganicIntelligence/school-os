@@ -68,7 +68,7 @@ const g = t.studentGroup;
 
 // present drops nulls, and a group with no schedule keeps its null.
 export const toGroup = (row: typeof g.$inferSelect) =>
-  StudentGroup.assert({ ...present(row), schedule: row.schedule });
+  StudentGroup.parse({ ...present(row), schedule: row.schedule });
 export const refuse = (reason: ErrorData["reason"], message: string) =>
   new ORPCError("BAD_REQUEST", { message, data: { reason } satisfies ErrorData });
 
@@ -373,7 +373,7 @@ async function listed(context: SignedIn, where?: SQL) {
     attendance,
     runnersChange,
     officeMarks: [...left].flatMap(([id, students]) => (students.length > 0 ? [id] : [])),
-    people: people.filter((p) => !away.has(p.id)).map((p) => GroupPerson.assert(present(p))),
+    people: people.filter((p) => !away.has(p.id)).map((p) => GroupPerson.parse(present(p))),
   };
 }
 
@@ -772,7 +772,7 @@ export const groups = {
           .where(inArray(t.person.id, [...allowed]))
       : [];
     return {
-      students: students.map((p) => GroupPerson.assert(present(p))),
+      students: students.map((p) => GroupPerson.parse(present(p))),
       inGroup: group.studentIds.filter((id) => allowed.has(id)),
     };
   }),

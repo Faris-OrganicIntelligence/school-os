@@ -226,7 +226,7 @@ async function runOps(
 
   const people = [
     ...of("createStaff").map((o) => {
-      const id = PersonId.assert(`p-${randomUUID()}`);
+      const id = PersonId.parse(`p-${randomUUID()}`);
       const { phone, title, ...person } = o.person;
       ref("person", o.sourceId, id);
       // No role until the principal gives one on the Permissions page (issue 284).
@@ -250,7 +250,7 @@ async function runOps(
     if (o.link) ref("person", o.link.sourceId, o.id);
   }
   const sections = of("createSection").map((o) => {
-    const id = SectionId.assert(`section-${randomUUID()}`);
+    const id = SectionId.parse(`section-${randomUUID()}`);
     ref("section", o.sourceId, id);
     return { o, id };
   });
@@ -482,7 +482,7 @@ export const imports = {
         throw new ORPCError("BAD_REQUEST", {
           message: `${plan.undecided} families still need a decision.`,
         });
-      const newId = () => PersonId.assert(`p-${randomUUID()}`);
+      const newId = () => PersonId.parse(`p-${randomUUID()}`);
       // Every family's rows go in together, a few statements per table however long the file (issue 529).
       // A new child with two homes is in two of them, as one person.
       const newStudents = new Map<string, PersonId>();

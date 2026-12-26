@@ -1,27 +1,29 @@
-import "@school-os/contract/arktype.config";
 import { or, inArray, type Column, sql, type SQL, type SQLWrapper } from "drizzle-orm";
-import { type } from "arktype";
+import { z } from "zod";
 import {
   searchTokens,
-  RECENT_KINDS,
+  recentRecord,
   searchKey,
   type SchoolHit,
   type RecentRecord,
   type PersonId,
 } from "@school-os/contract";
 
-const filters = type({
-  "+": "reject",
-  "type?": type
-    .enumerated(...RECENT_KINDS.filter((kind) => kind !== "staffGroup" && kind !== "thread"))
-    .or("undefined"),
-  "grade?": type(/^\d{1,2}$/)
-    .pipe(Number)
-    .or("undefined"),
-  "before?": "string.date.iso.date | undefined",
-  "from?": "2 <= string <= 80 | undefined",
+const filters = z.strictObject({
+  type: z
+    .enum(
+      recentRecord.shape.kind.options.filter((kind) => kind !== "staffGroup" && kind !== "thread"),
+    )
+    .optional(),
+  grade: z
+    .string()
+    .regex(/^\d{1,2}$/)
+    .transform(Number)
+    .optional(),
+  before: z.iso.date().optional(),
+  from: z.string().min(2).max(80).optional(),
 });
-export type SearchTerms = typeof filters.infer & {
+export type SearchTerms = z.infer<typeof filters> & {
   text: string;
   /** Present only when reopening the palette on a list of opaque record references. */
   only?: RecentRecord[];
@@ -61,8 +63,9 @@ export function parseSearch(query: string, question: boolean): SearchTerms | und
       entries.push([key, key === "grade" || key === "before" ? searchKey(value) : value]);
     } else words.push(token);
   }
-  const f = filters(Object.fromEntries(entries));
-  if (f instanceof type.errors) return undefined;
+  const parsed = filters.safeParse(Object.fromEntries(entries));
+  if (!parsed.success) return undefined;
+  const f = parsed.data;
   if (f.from && searchKey(f.from).length < 2) return undefined;
   if (f.before && f.before < "1000-01-01") return undefined;
   const phrase = words.join(" ");
@@ -109,7 +112,7 @@ export function parseSearch(query: string, question: boolean): SearchTerms | und
     }
   }
   const terms = { ...f, text, intent };
-  return RECENT_KINDS.some((kind) => accepts(terms, kind)) ? terms : undefined;
+  return recentRecord.shape.kind.options.some((kind) => accepts(terms, kind)) ? terms : undefined;
 }
 
 export type Ranked = {

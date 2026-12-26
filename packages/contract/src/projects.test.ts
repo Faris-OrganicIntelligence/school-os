@@ -4,8 +4,8 @@ import { applyMove, isStale, weeklySummary } from "./projects.ts";
 import { PersonId, type ProjectStage } from "./schemas.ts";
 import type { Project } from "./modules/projects.ts";
 
-const me = PersonId.assert("me");
-const other = PersonId.assert("other");
+const me = PersonId.parse("me");
+const other = PersonId.parse("other");
 
 const project = (over: Partial<Project>): Project => ({
   id: "p",

@@ -13,7 +13,6 @@
     "@school-os/module-attendance": "workspace:*",
     "@school-os/module-gradebook": "workspace:*",
     "@school-os/ui": "workspace:*",
-    "arktype": "^3.0.11",
     "lucide-react": "^1.89.0"
   },
   "devDependencies": {

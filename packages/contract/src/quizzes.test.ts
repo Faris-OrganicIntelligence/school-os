@@ -1,5 +1,3 @@
-import "./arktype.config.ts";
-import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 import {
   QuizDraft,
@@ -67,9 +65,9 @@ describe("markQuiz", () => {
 
   it("refuses two questions with one ID (issue 307)", () => {
     const twice = [questions[0], questions[0]];
-    expect(
-      !(QuizDraft({ assignmentId: "a", questions: twice, attempts: 1 }) instanceof type.errors),
-    ).toBe(false);
+    expect(QuizDraft.safeParse({ assignmentId: "a", questions: twice, attempts: 1 }).success).toBe(
+      false,
+    );
   });
 
   it("refuses a right answer that isn't one of the options", () => {
@@ -81,9 +79,9 @@ describe("markQuiz", () => {
       options: ["a", "b"],
       correct: [2],
     };
-    expect(
-      !(QuizDraft({ assignmentId: "a", questions: [bad], attempts: 1 }) instanceof type.errors),
-    ).toBe(false);
+    expect(QuizDraft.safeParse({ assignmentId: "a", questions: [bad], attempts: 1 }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -212,9 +210,9 @@ describe("matching, fill in the blank and essay", () => {
       points: 1,
       blanks: [["a"], ["b"]],
     };
-    expect(
-      !(QuizDraft({ assignmentId: "a", questions: [bad], attempts: 1 }) instanceof type.errors),
-    ).toBe(false);
+    expect(QuizDraft.safeParse({ assignmentId: "a", questions: [bad], attempts: 1 }).success).toBe(
+      false,
+    );
   });
 });
 

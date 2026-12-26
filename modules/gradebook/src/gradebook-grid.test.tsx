@@ -25,8 +25,8 @@ vi.mock("@tanstack/react-router", () => ({
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
 const student = (id: string) =>
-  Person.assert({ id, schoolId: "s", givenName: id, familyName: "X", roles: ["student"] });
-const item = LineItem.assert({
+  Person.parse({ id, schoolId: "s", givenName: id, familyName: "X", roles: ["student"] });
+const item = LineItem.parse({
   id: "li-1",
   schoolId: "s",
   sectionId: "sec",
@@ -44,7 +44,7 @@ const book = (score: number | null, submittedAt: string | null = null) => ({
   held: [] as string[],
   students: [student("a"), student("b")],
   results: [
-    Result.assert({
+    Result.parse({
       id: "r-a",
       schoolId: "s",
       lineItemId: item.id,
@@ -57,7 +57,7 @@ const book = (score: number | null, submittedAt: string | null = null) => ({
   ],
   averages: { a: 80 },
   overrides: { b: 70 },
-  section: { id: SectionId.assert("sec") },
+  section: { id: SectionId.parse("sec") },
   categories: [],
   rules: { latePercentPerDay: 10, missingPercent: 0 },
   dueDates: [],

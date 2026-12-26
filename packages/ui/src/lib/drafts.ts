@@ -164,11 +164,11 @@ export function useDraft(key: string, initial = "") {
  * A form's draft as one value, so its parts are written and dropped together. `keep` also takes a
  * function of what is stored now, for an answer that arrives after the form has closed.
  */
-export function useKept<T extends object>(key: string, schema: { assert: (stored: unknown) => T }) {
+export function useKept<T extends object>(key: string, schema: { parse: (stored: unknown) => T }) {
   const [text, setText] = useDraft(key);
   const read = (json: string) => {
     try {
-      return schema.assert(JSON.parse(json));
+      return schema.parse(JSON.parse(json));
     } catch {
       return undefined;
     }

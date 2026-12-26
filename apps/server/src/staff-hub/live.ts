@@ -1,12 +1,11 @@
 // Live updates. Database versions survive restarts and other workers: a disconnected browser simply
 // asks from its last version again. Open tabs on this worker are told in memory once a change commits,
 // and tabs on other workers through LISTEN/NOTIFY. No chat content in any signal, event or notification.
-import "@school-os/contract/arktype.config";
 import { randomUUID } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import { PersonId, usesStaffHub } from "@school-os/contract";
 import { sql } from "drizzle-orm";
-import { type } from "arktype";
+import * as z from "zod";
 import type { SignedIn, StaffChange } from "../access.ts";
 import { todayIn } from "../clock.ts";
 import { listen, schoolSchema as t } from "../db/index.ts";
@@ -55,35 +54,35 @@ onTypingChange((schoolId, topicId) =>
 // ---- Other workers: one LISTEN connection per school with open tabs (db/index.ts: listen).
 const CHANNEL = "hub_live";
 const WORKER = randomUUID();
-const change = type({
-  scope: "'topic' | 'directory' | 'personal' | 'policy' | 'report'",
-  "topicId?": "string | null | undefined",
-  "channelId?": "string | null | undefined",
-  "structural?": "boolean | undefined",
-  "actorId?": PersonId.or("null").or("undefined"),
-  "versionHint?": "number | null | undefined",
+const change = z.object({
+  scope: z.enum(["topic", "directory", "personal", "policy", "report"]),
+  topicId: z.string().nullish(),
+  channelId: z.string().nullish(),
+  structural: z.boolean().optional(),
+  actorId: PersonId.nullish(),
+  versionHint: z.number().nullish(),
 });
-const wire = type.or(
-  {
-    w: "string",
-    k: "'c'",
-    "p?": PersonId.array().or("undefined"),
-    "ch?": "string | undefined",
+const wire = z.discriminatedUnion("k", [
+  z.object({
+    w: z.string(),
+    k: z.literal("c"),
+    p: z.array(PersonId).optional(),
+    ch: z.string().optional(),
     c: change,
     // A sender's typing hint ends with their message.
-    "x?": type(["string", PersonId]).or("undefined"),
-  },
-  {
-    w: "string",
-    k: "'t'",
-    t: "string",
+    x: z.tuple([z.string(), PersonId]).optional(),
+  }),
+  z.object({
+    w: z.string(),
+    k: z.literal("t"),
+    t: z.string(),
     p: PersonId,
-    a: "boolean",
-    "to?": PersonId.array().or("undefined"),
-  },
-  { w: "string", k: "'e'", p: PersonId },
-);
-type Wire = typeof wire.inferIn;
+    a: z.boolean(),
+    to: z.array(PersonId).optional(),
+  }),
+  z.object({ w: z.string(), k: z.literal("e"), p: PersonId }),
+]);
+type Wire = z.input<typeof wire>;
 // NOTIFY payloads stop at 8000 bytes. A longer list of people becomes "everyone, no details".
 const payload = (full: Wire, fallback: Wire) => {
   const text = JSON.stringify(full);
@@ -103,9 +102,9 @@ function received(schoolId: string, text: string | null) {
   } catch {
     return;
   }
-  const message = wire(parsed);
-  if (message instanceof type.errors || message.w === WORKER) return;
-  const m = message;
+  const message = wire.safeParse(parsed);
+  if (!message.success || message.data.w === WORKER) return;
+  const m = message.data;
   if (m.k === "e") {
     deliver(schoolId, [m.p], { kind: "end" });
     return;

@@ -22,9 +22,9 @@ describePostgres("why a child is away, from a parent (issue 769)", () => {
   const dbs = suiteDatabases("absencereasons");
   const child = DEMO.studentK5;
   const mother = DEMO.parent;
-  const father = PersonId.assert("guardian-1");
+  const father = PersonId.parse("guardian-1");
   /** Also the child's guardian, and works in the school's office. */
-  const officeParent = PersonId.assert("staff-769");
+  const officeParent = PersonId.parse("staff-769");
   const date = "2026-12-09";
   let classes: SectionId[];
 

@@ -1,9 +1,8 @@
-import "@school-os/contract/arktype.config";
 import { Link } from "@tanstack/react-router";
-import { valid, AttendanceStatus, errorKind, type Person } from "@school-os/contract";
+import { AttendanceStatus, errorKind, type Person } from "@school-os/contract";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type } from "arktype";
+import { z } from "zod";
 import { Button } from "@school-os/ui/components/button";
 import { ListSkeleton } from "@school-os/ui/components/list-skeleton";
 import { PageSection } from "@school-os/ui/components/page";
@@ -292,7 +291,7 @@ function Register({ of }: { of: RegisterOf }) {
                       value={unchecked(id) ? [] : [statusOf(id)]}
                       onValueChange={(v) => {
                         // Pressing the chosen mark again gives none: the student is present.
-                        const next = valid(AttendanceStatus, v[0]) ?? "present";
+                        const next = AttendanceStatus.catch("present").parse(v[0]);
                         setMarks({ ...marks, [id]: next });
                         setOver({ ...over, [id]: savedOf(id) });
                         setSaid(markFor(next, student));
@@ -351,15 +350,15 @@ function Register({ of }: { of: RegisterOf }) {
 }
 
 /** Unsaved marks and the day they were made for, as kept on the device. */
-const MarksDraft = type({ date: "string", marks: { "[string]": AttendanceStatus } });
-type MarksDraft = typeof MarksDraft.infer;
+const MarksDraft = z.object({ date: z.string(), marks: z.record(z.string(), AttendanceStatus) });
+type MarksDraft = z.infer<typeof MarksDraft>;
 
 /** The draft's marks, if they were made on the day the register is for. */
 function readMarks(draft: string, date: string | undefined): MarksDraft["marks"] {
   if (!draft || !date) return {};
   try {
-    const parsed = MarksDraft(JSON.parse(draft));
-    return !(parsed instanceof type.errors) && parsed.date === date ? parsed.marks : {};
+    const parsed = MarksDraft.safeParse(JSON.parse(draft));
+    return parsed.success && parsed.data.date === date ? parsed.data.marks : {};
   } catch {
     return {};
   }

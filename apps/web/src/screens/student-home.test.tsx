@@ -20,8 +20,8 @@ describeServer("student Home", () => {
     const { id } = await client.groups.save({
       name: "Archery",
       kindId: "activity",
-      ownerId: PersonId.assert(DEMO.teacher),
-      studentIds: [PersonId.assert(DEMO.studentHigh)],
+      ownerId: PersonId.parse(DEMO.teacher),
+      studentIds: [PersonId.parse(DEMO.studentHigh)],
       staffIds: [],
       schedule: { days: [3], startsAt: 930, endsAt: 990 },
     });

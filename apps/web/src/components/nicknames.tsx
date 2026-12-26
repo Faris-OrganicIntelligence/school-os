@@ -1,5 +1,3 @@
-import "@school-os/contract/arktype.config";
-import { type } from "arktype";
 import { useState } from "react";
 import { CheckIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -79,11 +77,11 @@ export function Nicknames({ record, onClose }: { record: Naming; onClose: () => 
               className="flex items-end gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                const parsed = nickname(value);
-                setInvalid(parsed instanceof type.errors);
-                if (!(parsed instanceof type.errors) && !blocked)
+                const parsed = nickname.safeParse(value);
+                setInvalid(!parsed.success);
+                if (parsed.success && !blocked)
                   change.mutate(
-                    { kind: "add", target, name: parsed },
+                    { kind: "add", target, name: parsed.data },
                     { onSuccess: () => setValue("") },
                   );
               }}

@@ -2,8 +2,7 @@
 // system: each server reads Classroom through a `ClassroomSource` (Google's API, or generated data in
 // development and tests) and plans the run here, so both servers import the same way. A run only
 // writes `RecordOp`s, the same ones the CSV grades import uses.
-import "./arktype.config.ts";
-import { type } from "arktype";
+import * as z from "zod";
 import { periodClosed } from "./grading.ts";
 import { type ImportProblem, normalizeEmail } from "./import.ts";
 import {
@@ -78,22 +77,22 @@ export type ClassroomSource = {
  * The teacher's answers about what school-os doesn't know: add or leave out a Classroom student, and
  * file a Classroom category (`categoryId` "none" for work without one) under a class category or leave its work out.
  */
-export const ClassroomDecision = type.or(
-  {
-    kind: "'student'",
-    userId: "string <= 300",
-    choice: "'create' | 'skip'",
-  },
-  { kind: "'skipCategory'", categoryId: "string <= 300" },
-  {
-    kind: "'mapCategory'",
-    categoryId: "string <= 300",
-    to: "string <= 300",
-  },
-);
-export type ClassroomDecision = typeof ClassroomDecision.infer;
-export const ClassroomDecisions = ClassroomDecision.array().atMostLength(2000);
-export type ClassroomDecisions = typeof ClassroomDecisions.infer;
+export const ClassroomDecision = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("student"),
+    userId: z.string().max(300),
+    choice: z.enum(["create", "skip"]),
+  }),
+  z.object({ kind: z.literal("skipCategory"), categoryId: z.string().max(300) }),
+  z.object({
+    kind: z.literal("mapCategory"),
+    categoryId: z.string().max(300),
+    to: z.string().max(300),
+  }),
+]);
+export type ClassroomDecision = z.infer<typeof ClassroomDecision>;
+export const ClassroomDecisions = z.array(ClassroomDecision).max(2000);
+export type ClassroomDecisions = z.infer<typeof ClassroomDecisions>;
 
 export type ClassroomPlan = RecordsPlan & {
   /** Only the office or a principal creates people; a teacher's run lists unmatched students for the office (issue 284). */
@@ -179,7 +178,7 @@ export function planClassroom(
         else plan.undecided++;
         continue;
       }
-      id = PersonId.assert(`p-gc-${s.userId}`);
+      id = PersonId.parse(`p-gc-${s.userId}`);
       plan.ops.push({
         op: "createStudent",
         id,

@@ -1,9 +1,8 @@
 // Needs PostgreSQL: set CONTROL_DATABASE_URL (CI does). Issue 963: who may change a group's students,
 // what they can find out while doing it, Undo, and the one message a new member's family gets.
-import "@school-os/contract/arktype.config";
 import { ORPCError } from "@orpc/server";
-import { type } from "arktype";
-import { valid, PersonId } from "@school-os/contract";
+import { z } from "zod";
+import { PersonId } from "@school-os/contract";
 import { and, eq, inArray } from "drizzle-orm";
 import { DEMO, generateDataset } from "@school-os/fake-data";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
@@ -58,15 +57,15 @@ describePostgres("changing a group's students on PostgreSQL", () => {
     await dbs.drop();
   }, 60_000);
 
-  const Refusal = type({ reason: "string" });
+  const Refusal = z.object({ reason: z.string() });
   const as = serverAs(() => app);
   const code = (p: Promise<unknown>) =>
     p.then(
       () => "ok",
       (e: unknown) =>
-        e instanceof ORPCError ? (valid(Refusal, e.data)?.reason ?? e.code) : String(e),
+        e instanceof ORPCError ? (Refusal.safeParse(e.data).data?.reason ?? e.code) : String(e),
     );
-  const ids = (list: string[]) => list.map((id) => PersonId.assert(id));
+  const ids = (list: string[]) => list.map((id) => PersonId.parse(id));
   let changes = 0;
   const change = (who: string, id: string, add: string[] = [], remove: string[] = []) => {
     const changeId = `change-${++changes}-xxxx`;
@@ -350,7 +349,7 @@ describePostgres("changing a group's students on PostgreSQL", () => {
       newId: "kind-gone-xxxx",
       name: "Gone kind",
       kindId: kind.id,
-      ownerId: PersonId.assert(coach),
+      ownerId: PersonId.parse(coach),
       staffIds: [],
       schedule: null,
     });
@@ -384,7 +383,7 @@ describePostgres("changing a group's students on PostgreSQL", () => {
       .map((s) => String(s.id))
       .filter((id) => !reading.studentIds.some((x) => x === id) && parentsOf(id).length > 0);
     const parent = parentsOf(a!)[0]!;
-    await notifications.savePushSubscription(school, PersonId.assert(parent), {
+    await notifications.savePushSubscription(school, PersonId.parse(parent), {
       endpoint: "https://push.example/one",
       keys: { p256dh: "p", auth: "a" },
     });
@@ -402,8 +401,8 @@ describePostgres("changing a group's students on PostgreSQL", () => {
     const [parent] = parentsOf(a!);
     // Stopping messages closes conversations only; school notices still go (docs/privacy.md).
     await school.db.insert(t().noSchoolContact).values({
-      guardianId: PersonId.assert(parent!),
-      studentId: PersonId.assert(a!),
+      guardianId: PersonId.parse(parent!),
+      studentId: PersonId.parse(a!),
       schoolId: data.school.id,
       reason: "test",
     });
@@ -430,7 +429,7 @@ describePostgres("changing a group's students on PostgreSQL", () => {
       newId: "abcdefabcdef123456",
       name: "Science club",
       kindId: "activity",
-      ownerId: PersonId.assert(coach),
+      ownerId: PersonId.parse(coach),
       staffIds: [],
       schedule: { days: [3], startsAt: 930, endsAt: 990, room: "Lab" },
     };
@@ -454,7 +453,7 @@ describePostgres("changing a group's students on PostgreSQL", () => {
         name: "The scientists",
         script: "Latin",
         studentGroupId: made.id,
-        addedBy: PersonId.assert(DEMO.principal),
+        addedBy: PersonId.parse(DEMO.principal),
         addedAt: "2026-12-09T15:00:00.000Z",
       })
       .returning();

@@ -1,6 +1,6 @@
 # TypeScript backend: Hono, oRPC, Drizzle, pg-boss and Better Auth
 
-The server is TypeScript on Node.js: Hono for HTTP, oRPC procedures with ArkType validation, Drizzle for the PostgreSQL schema and queries, pg-boss for background jobs, and Better Auth for sign-in. The same oRPC contract that the screens use (ADR 0002) is served by the real server, and it also publishes OpenAPI.
+The server is TypeScript on Node.js: Hono for HTTP, oRPC procedures with Zod validation, Drizzle for the PostgreSQL schema and queries, pg-boss for background jobs, and Better Auth for sign-in. The same oRPC contract that the screens use (ADR 0002) is served by the real server, and it also publishes OpenAPI.
 
 We built the same slice (sign-in, roster, saving a grade, one background job) in this stack, Effect 4, Laravel Go and Laravel Rust ([comparison](../research/2026-12-09-backend-slice-comparison.md)). All four worked. TypeScript keeps types from the database to the screen: a renamed column broke the route at compile time, and a renamed contract field broke the client. It was also the quickest for an agent to build and the cheapest on disk, and school-os stays one language.
 
@@ -9,5 +9,3 @@ Two follow-up tests changed the reasons, not the choice. A Laravel Go server kep
 Every procedure therefore has a contract test that parses its full response, because the oRPC client does not check responses. That test is also what lets a server in another language replace this one later.
 
 We accept higher memory per server and no single-binary build. Effect 4 is not used because its HTTP API and SQL modules are still marked unstable. Laravel Rust is the compiled option to revisit on 2027-06-01, or sooner if it reaches 1.0, generates OpenAPI or TypeScript types, supports many schools per server, or builds with much less than 3.7 GB of output. Laravel Go is the fallback compiled option on the same terms.
-
-ArkType replaced Zod on 2026-12-26, the owner's choice for new and existing TypeScript projects. The gain here is modest: it checks 1,000 person records about 1.5 times faster (0.37 ms against 0.56 ms), checking was only 1 to 8% of the server's CPU time in our load tests ([report](../research/2026-12-22-rust-hot-paths.md)), and the contract takes about 0.2 s longer to load when the server starts. The web build turns the few checks the browser uses into plain code and leaves the rest out (`apps/web/build-checks.ts`). We accept a small library with fewer users. oRPC takes any Standard Schema library, so going back means rewriting the schemas, not the server.

@@ -1110,7 +1110,7 @@ describePostgres("import on PostgreSQL", () => {
     expect(kept).toMatchObject({ score: 7 });
     const draft = {
       id: item!.id,
-      sectionId: SectionId.assert(item!.sectionId),
+      sectionId: SectionId.parse(item!.sectionId),
       categoryId: item!.categoryId,
       title: item!.title,
       kind: item!.kind,
@@ -1337,7 +1337,7 @@ describePostgres("import on PostgreSQL", () => {
       .select({ id: t.sectionMember.sectionId })
       .from(t.sectionMember)
       .where(and(ne(t.sectionMember.personId, DEMO.teacher), eq(t.sectionMember.kind, "teacher")));
-    const sectionId = SectionId.assert(mine!.id);
+    const sectionId = SectionId.parse(mine!.id);
     const input = { courseId: `gc-${sectionId}`, sectionId };
     const teacher = await as(DEMO.teacher);
 
@@ -1351,7 +1351,7 @@ describePostgres("import on PostgreSQL", () => {
 
     // Office never imports grades; a teacher only into their own section; the principal anywhere.
     expect(await code((await as(DEMO.office)).imports.previewClassroom(input))).toBe("FORBIDDEN");
-    const other = SectionId.assert(theirs!.id);
+    const other = SectionId.parse(theirs!.id);
     expect(
       await code(teacher.imports.previewClassroom({ courseId: `gc-${other}`, sectionId: other })),
     ).toBe("FORBIDDEN");
@@ -1410,7 +1410,7 @@ describePostgres("import on PostgreSQL", () => {
       .select({ id: t.sectionMember.sectionId })
       .from(t.sectionMember)
       .where(and(eq(t.sectionMember.personId, DEMO.teacher), eq(t.sectionMember.kind, "teacher")));
-    const sectionId = SectionId.assert(mine!.id);
+    const sectionId = SectionId.parse(mine!.id);
     const before = await schoolDb.select().from(t.lineItem);
     const teacher = await as(DEMO.teacher);
     try {

@@ -49,13 +49,13 @@ describePostgres("audit log on PostgreSQL", () => {
     role: Person["roles"][number],
     permissions: AdminPermission[] = [],
   ): Pick<Person, "id" | "roles" | "access"> => ({
-    id: PersonId.assert(id),
+    id: PersonId.parse(id),
     roles: [role],
     access: permissions.map(starterAccess),
   });
 
   it("records entries that permitted roles can read back, newest first", async () => {
-    const actor = PersonId.assert(`teacher-${crypto.randomUUID()}`);
+    const actor = PersonId.parse(`teacher-${crypto.randomUUID()}`);
     await audit.record(db, {
       schoolId,
       actorId: actor,
@@ -76,7 +76,7 @@ describePostgres("audit log on PostgreSQL", () => {
     });
     await audit.record(db, {
       schoolId,
-      actorId: PersonId.assert("host-1"),
+      actorId: PersonId.parse("host-1"),
       subjectId: schoolId,
       action: "host.accessed",
       reason: "support ticket",

@@ -42,14 +42,14 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "arktype": "^3.0.11",
     "happy-dom": "^21.0.4",
     "knip": "^6.56.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.98.0",
     "tsrs": "7.1.0",
     "typescript": "~7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=24"

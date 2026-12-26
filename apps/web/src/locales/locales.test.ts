@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ERROR_KINDS, smsSegments } from "@school-os/contract";
+import { ErrorKind, smsSegments } from "@school-os/contract";
 
 import { ar } from "./ar.ts";
 import { en } from "./en.ts";
@@ -20,7 +20,7 @@ describe("translations", () => {
   });
 
   it("has a message for every API error kind, and no other", () => {
-    const kinds = [...ERROR_KINDS].sort();
+    const kinds = [...ErrorKind.options].sort();
     expect(Object.keys(en.errors).sort()).toEqual(kinds);
     expect(Object.keys(ar.errors).sort()).toEqual(kinds);
   });

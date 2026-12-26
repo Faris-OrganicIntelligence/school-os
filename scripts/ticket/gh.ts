@@ -1,33 +1,31 @@
 // The GitHub adapter for `pnpm ticket`: every call goes through the gh CLI, and its JSON is parsed here.
-import "../../packages/contract/src/arktype.config.ts";
 import { execFileSync } from "node:child_process";
-import { type } from "arktype";
+import * as z from "zod";
 import { CLAIMED_LABEL, type GitHub } from "./ticket.ts";
-
-type Schema<T> = { assert: (data: unknown) => T };
 
 // execFileSync passes arguments without a shell, so bodies need no quoting on Windows.
 const gh = (...args: string[]) =>
   execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-const json = <T>(schema: Schema<T>, ...args: string[]): T => schema.assert(JSON.parse(gh(...args)));
+const json = <T>(schema: z.ZodType<T>, ...args: string[]): T =>
+  schema.parse(JSON.parse(gh(...args)));
 // `--paginate --jq '.[]'` prints one JSON value per line across all pages.
-const lines = <T>(schema: Schema<T>, path: string): T[] =>
+const lines = <T>(schema: z.ZodType<T>, path: string): T[] =>
   gh("api", "--paginate", path, "--jq", ".[] | tojson")
     .split("\n")
     .filter((line) => line.trim() !== "")
-    .map((line) => schema.assert(JSON.parse(line)));
+    .map((line) => schema.parse(JSON.parse(line)));
 
-const RestComment = type({ id: "number", body: "string | null", created_at: "string" }).pipe(
-  (c) => ({ id: c.id, body: c.body ?? "", createdAt: c.created_at }),
-);
-const RestIssue = type({
-  number: "number",
-  title: "string",
-  state: "string",
-  assignees: "unknown[]",
-  labels: type({ name: "string" }).array(),
-  "pull_request?": "unknown",
-  "issue_dependencies_summary?": type({ blocked_by: "number" }).or("undefined"),
+const RestComment = z
+  .object({ id: z.number(), body: z.string().nullable(), created_at: z.string() })
+  .transform((c) => ({ id: c.id, body: c.body ?? "", createdAt: c.created_at }));
+const RestIssue = z.object({
+  number: z.number(),
+  title: z.string(),
+  state: z.string(),
+  assignees: z.array(z.unknown()),
+  labels: z.array(z.object({ name: z.string() })),
+  pull_request: z.unknown().optional(),
+  issue_dependencies_summary: z.object({ blocked_by: z.number() }).optional(),
 });
 
 export const github: GitHub = {
@@ -84,13 +82,15 @@ export const github: GitHub = {
       })),
   openPullRequests: () =>
     json(
-      type({
-        number: "number",
-        url: "string",
-        title: "string",
-        body: "string",
-        files: type({ path: "string" }).array(),
-      }).array(),
+      z.array(
+        z.object({
+          number: z.number(),
+          url: z.string(),
+          title: z.string(),
+          body: z.string(),
+          files: z.array(z.object({ path: z.string() })),
+        }),
+      ),
       "pr",
       "list",
       "--state",

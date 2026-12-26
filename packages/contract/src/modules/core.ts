@@ -1,7 +1,6 @@
-import "../arktype.config.ts";
-import { type } from "arktype";
+import * as z from "zod";
 import { apiErrors } from "../errors.ts";
-import { BySection, api, postRead } from "../procedure.ts";
+import { BySection, ByStudent, api, postRead } from "../procedure.ts";
 import { AuditEntry } from "../audit-entry.ts";
 import { RoleGrant, RoleScope, StaffGroup, StaffRole } from "../staff-roles.ts";
 import { Ability } from "../abilities.ts";
@@ -20,150 +19,160 @@ import {
 } from "../schemas.ts";
 
 // A small fixed palette, so every tint has a token that passes contrast in both themes (ADR 0006).
-export const ClassColor = type("'blue' | 'teal' | 'green' | 'amber' | 'rose' | 'violet'");
+export const ClassColor = z.enum(["blue", "teal", "green", "amber", "rose", "violet"]);
 
 /**
  * A student on a class roster. `custody` tells staff to ask the office before releasing the child
  * or sharing details; the custody notes themselves stay with the office (docs/privacy.md).
  */
-export const RosterEntry = Person.merge({
-  "custody?": "'askOffice' | undefined",
-  "leaves?": type("string")
-    .or("undefined")
-    .describe("Last day, for a student whose leaving date is ahead.", "self"),
+export const RosterEntry = Person.extend({
+  custody: z.literal("askOffice").optional(),
+  leaves: z.string().optional().describe("Last day, for a student whose leaving date is ahead."),
 });
 
 /** A palette search result and where it opens (issue 476). Names only: nothing else about a person. */
-const SearchResult = type.or(
-  Person.pick("id", "givenName", "familyName", "arabicName", "gradeLevel").merge({
-    kind: "'student'",
-    href: "string",
+const SearchResult = z.discriminatedUnion("kind", [
+  Person.pick({
+    id: true,
+    givenName: true,
+    familyName: true,
+    arabicName: true,
+    gradeLevel: true,
+  }).extend({
+    kind: z.literal("student"),
+    href: z.string(),
   }),
-  { kind: "'class'", id: SectionId, name: "string", href: "string" },
-);
+  z.object({ kind: z.literal("class"), id: SectionId, name: z.string(), href: z.string() }),
+]);
 
 /** Cover running today or still to come (issue 732). Names only: nothing else about either person. */
-const CoverEntry = type({
+const CoverEntry = z.object({
   id: Id,
   sectionId: SectionId,
-  courseName: "string",
-  room: "string",
-  teacher: Person.pick("id", "givenName", "familyName", "arabicName"),
+  courseName: z.string(),
+  room: z.string(),
+  teacher: Person.pick({ id: true, givenName: true, familyName: true, arabicName: true }),
   startsOn: IsoDate,
   endsOn: IsoDate,
-  grantedBy: Person.pick("givenName", "familyName", "arabicName"),
+  grantedBy: Person.pick({ givenName: true, familyName: true, arabicName: true }),
 });
 
-export type CoverEntry = typeof CoverEntry.infer;
-export type ClassColor = typeof ClassColor.infer;
-export type RosterEntry = typeof RosterEntry.infer;
+export type CoverEntry = z.infer<typeof CoverEntry>;
+export type ClassColor = z.infer<typeof ClassColor>;
+export type RosterEntry = z.infer<typeof RosterEntry>;
 
-export const nameTarget = type.or(
-  { kind: "'person'", id: PersonId },
-  { kind: "'section'", id: SectionId },
-  { kind: "'studentGroup'", id: Id },
-  { kind: "'staffGroup'", id: Id },
-);
-export type NameTarget = typeof nameTarget.infer;
-export const nickname = type("string.trim")
-  .to(type("2 <= string <= 80").matching(/^[\p{Script=Arabic}\p{Script=Latin}\p{M}0-9 .'’-]+$/u))
-  .narrow(
-    (text, ctx) =>
-      (text.match(/\p{L}/gu)?.length ?? 0) >= 2 || ctx.reject({ message: "Invalid input" }),
-  );
-const nameChange = type.or(
-  { kind: "'add'", target: nameTarget, name: nickname },
-  { kind: "'suggest'", target: nameTarget, name: nickname },
-  { kind: "'approve'", id: Id },
-  { kind: "'revoke'", id: Id },
-);
+export const nameTarget = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("person"), id: PersonId }),
+  z.object({ kind: z.literal("section"), id: SectionId }),
+  z.object({ kind: z.literal("studentGroup"), id: Id }),
+  z.object({ kind: z.literal("staffGroup"), id: Id }),
+]);
+export type NameTarget = z.infer<typeof nameTarget>;
+export const nickname = z
+  .string()
+  .trim()
+  .min(2)
+  .max(80)
+  .regex(/^[\p{Script=Arabic}\p{Script=Latin}\p{M}0-9 .'’-]+$/u)
+  .refine((text) => (text.match(/\p{L}/gu)?.length ?? 0) >= 2);
+const nameChange = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("add"), target: nameTarget, name: nickname }),
+  z.object({ kind: z.literal("suggest"), target: nameTarget, name: nickname }),
+  z.object({ kind: z.literal("approve"), id: Id }),
+  z.object({ kind: z.literal("revoke"), id: Id }),
+]);
 
 // Remember identifiers only. A new search always decides whether the viewer may see a name.
-export const RECENT_KINDS = [
-  "student",
-  "staff",
-  "class",
-  "group",
-  "staffGroup",
-  "message",
-  "thread",
-  "document",
-  "note",
-  "announcement",
-  "channel",
-  "event",
-  "project",
-  "survey",
-  "discussion",
-  "meal",
-  "decision",
-] as const;
-export const recentRecord = type({
-  kind: type.enumerated(...RECENT_KINDS),
-  id: Id.atMostLength(160),
+export const recentRecord = z.object({
+  kind: z.enum([
+    "student",
+    "staff",
+    "class",
+    "group",
+    "staffGroup",
+    "message",
+    "thread",
+    "document",
+    "note",
+    "announcement",
+    "channel",
+    "event",
+    "project",
+    "survey",
+    "discussion",
+    "meal",
+    "decision",
+  ]),
+  id: Id.max(160),
 });
-export type RecentRecord = typeof recentRecord.infer;
+export type RecentRecord = z.infer<typeof recentRecord>;
 
-const searchQuery = type({
-  query: type("string.trim").to(type("string <= 160").matching(/^[^\p{Cc}]*$/u)),
-  "sectionId?": SectionId.or("undefined"),
-  "recent?": recentRecord.array().atMostLength(10).or("undefined"),
-  "includeMap?": type("boolean")
-    .or("undefined")
-    .describe("Return a small School map for the records in this answer.", "self"),
+const searchQuery = z.object({
+  query: z
+    .string()
+    .trim()
+    .max(160)
+    .regex(/^[^\p{Cc}]*$/u),
+  sectionId: SectionId.optional(),
+  recent: z.array(recentRecord).max(10).optional(),
+  includeMap: z
+    .boolean()
+    .optional()
+    .describe("Return a small School map for the records in this answer."),
 });
-const source = type({ title: "string", href: "string" });
-const meeting = type({
-  days: "number.integer[]",
-  startsAt: "number.integer",
-  endsAt: "number.integer",
-  "room?": "string | undefined",
+const source = z.object({ title: z.string(), href: z.string() });
+const meeting = z.object({
+  days: z.array(z.int()),
+  startsAt: z.int(),
+  endsAt: z.int(),
+  room: z.string().optional(),
 });
-const decision = type({
-  summary: "string | null",
-  resolver: "string | null",
-  at: "string",
-  reopenedAt: "string | null",
-  sources: source.array(),
+const decision = z.object({
+  summary: z.string().nullable(),
+  resolver: z.string().nullable(),
+  at: z.string(),
+  reopenedAt: z.string().nullable(),
+  sources: z.array(source),
 });
-const hit = source.merge({
+const hit = source.extend({
   id: Id,
-  kind: recentRecord.get("kind"),
-  "detail?": "string | undefined",
-  "nameTarget?": nameTarget
-
-    .or("undefined")
-    .describe("Present only if the caller may review nicknames for this result.", "self"),
-  "arabicName?": "string | undefined",
-  "gradeLevel?": "number.integer | undefined",
-  "answer?": type
-    .or(
-      { kind: "'teachers'", names: "string[]" },
-      { kind: "'meeting'", meeting },
-      { kind: "'decision'", decisions: decision.array() },
-    )
-    .or("undefined"),
+  kind: recentRecord.shape.kind,
+  detail: z.string().optional(),
+  nameTarget: nameTarget
+    .optional()
+    .describe("Present only if the caller may review nicknames for this result."),
+  arabicName: z.string().optional(),
+  gradeLevel: z.int().optional(),
+  answer: z
+    .discriminatedUnion("kind", [
+      z.object({ kind: z.literal("teachers"), names: z.array(z.string()) }),
+      z.object({ kind: z.literal("meeting"), meeting }),
+      z.object({ kind: z.literal("decision"), decisions: z.array(decision) }),
+    ])
+    .optional(),
 });
-export type SchoolHit = typeof hit.infer;
-const map = type({
-  kind: "string",
-  terms: "string[]",
-  meaning: "string",
-  fields: "Record<string, string>",
-  links: type({ via: "string", to: "string" }).array(),
-  guard: "string",
-  names: "string[]",
-})
-  .array()
-  .atMostLength(3)
-  .or("undefined");
-const schoolResults = type.or(
-  { kind: "'FOUND'", "map?": map, items: hit.array() },
-  { kind: "'AMBIGUOUS'", "map?": map, items: hit.array(), next: "'choose'" },
-  { kind: "'NOT_FOUND'", items: [], next: "'refine'" },
-  { kind: "'INVALID_FILTER'", items: [], next: "'edit'" },
-);
-export type SchoolResults = typeof schoolResults.infer;
+export type SchoolHit = z.infer<typeof hit>;
+const map = z
+  .array(
+    z.object({
+      kind: z.string(),
+      terms: z.array(z.string()),
+      meaning: z.string(),
+      fields: z.record(z.string(), z.string()),
+      links: z.array(z.object({ via: z.string(), to: z.string() })),
+      guard: z.string(),
+      names: z.array(z.string()),
+    }),
+  )
+  .max(3)
+  .optional();
+const schoolResults = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("FOUND"), map, items: z.array(hit) }),
+  z.object({ kind: z.literal("AMBIGUOUS"), map, items: z.array(hit), next: z.literal("choose") }),
+  z.object({ kind: z.literal("NOT_FOUND"), items: z.tuple([]), next: z.literal("refine") }),
+  z.object({ kind: z.literal("INVALID_FILTER"), items: z.tuple([]), next: z.literal("edit") }),
+]);
+export type SchoolResults = z.infer<typeof schoolResults>;
 
 export const coreProcedures = {
   // POST keeps names and search terms out of URLs and access logs.
@@ -182,7 +191,7 @@ export const coreProcedures = {
   names: postRead
     .route({ method: "POST", path: "/me/names", summary: "Review nicknames for a record" })
     .input(nameTarget)
-    .output(type({ id: Id, name: "string", approved: "boolean" }).array()),
+    .output(z.array(z.object({ id: Id, name: z.string(), approved: z.boolean() }))),
   changeName: api
     .route({
       method: "POST",
@@ -190,7 +199,7 @@ export const coreProcedures = {
       summary: "Add, approve or withdraw a nickname",
     })
     .input(nameChange)
-    .output(type({ id: Id })),
+    .output(z.object({ id: Id })),
   me: api
     .route({
       method: "GET",
@@ -198,22 +207,21 @@ export const coreProcedures = {
       summary: "Who is signed in, their school, and the students they can see",
     })
     .output(
-      type({
+      z.object({
         /** `runsGroup`: they run a group and their roles alone don't show Groups, for the menu. */
-        person: Person.merge({ "runsGroup?": "true | undefined" }),
+        person: Person.extend({ runsGroup: z.literal(true).optional() }),
         school: School,
         /** A parent's children, or the student themself. Empty for staff. */
         /** `left`: the student no longer attends; past records stay, class pages are closed. */
-        students: Person.merge({
-          "left?": "true | undefined",
-          "lastDay?": "string | undefined",
-        }).array(),
+        students: z.array(
+          Person.extend({ left: z.literal(true).optional(), lastDay: z.string().optional() }),
+        ),
         /** The day the school is on, YYYY-MM-DD. Screens treat it as today. */
-        today: "string",
+        today: z.string(),
         /** Whether `?` and the `g` sequences work for this person (WCAG 2.1.4, issue 475). */
-        singleKeyShortcuts: "boolean",
+        singleKeyShortcuts: z.boolean(),
         /** Whether Enter alone sends in Messages and Staff Hub, on a physical keyboard (issue 747). */
-        enterToSend: "boolean",
+        enterToSend: z.boolean(),
       }),
     ),
   viewers: api
@@ -222,7 +230,7 @@ export const coreProcedures = {
       path: "/dev/viewers",
       summary: "Development only: the people the View as switch offers",
     })
-    .output(Person.array()),
+    .output(z.array(Person)),
   setLanguage: api
     .route({
       method: "PUT",
@@ -230,9 +238,9 @@ export const coreProcedures = {
       summary:
         "Save the signed-in person's language on their account (#25). Only a language the school offers",
     })
-    .input(type({ language: Language }))
+    .input(z.object({ language: Language }))
     .errors({ BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .output(type({ ok: "boolean" })),
+    .output(z.object({ ok: z.boolean() })),
   setSingleKeyShortcuts: api
     .route({
       method: "PUT",
@@ -240,16 +248,16 @@ export const coreProcedures = {
       summary:
         "Turn the signed-in person's single-key shortcuts (`?` and the `g` sequences) on or off (issue 475)",
     })
-    .input(type({ on: "boolean" }))
-    .output(type({ ok: "boolean" })),
+    .input(z.object({ on: z.boolean() }))
+    .output(z.object({ ok: z.boolean() })),
   setEnterToSend: api
     .route({
       method: "PUT",
       path: "/me/enter-to-send",
       summary: "Choose whether Enter alone sends the signed-in person's messages (issue 747)",
     })
-    .input(type({ on: "boolean" }))
-    .output(type({ ok: "boolean" })),
+    .input(z.object({ on: z.boolean() }))
+    .output(z.object({ ok: z.boolean() })),
   setPrintSettings: api
     .route({
       method: "PUT",
@@ -260,7 +268,7 @@ export const coreProcedures = {
     .errors({ FORBIDDEN: {} })
     // Only the settings that changed, so two people saving at once don't undo each other.
     .input(PrintSettings.partial())
-    .output(type("undefined")),
+    .output(z.void()),
   setStaffAlerts: api
     .route({
       method: "PUT",
@@ -269,8 +277,8 @@ export const coreProcedures = {
         "Whether staff see emergency alerts in the app, from the next alert on (issue 734). Needs changeSchoolSettings",
     })
     .errors({ FORBIDDEN: {} })
-    .input(type({ on: "boolean" }))
-    .output(type("undefined")),
+    .input(z.object({ on: z.boolean() }))
+    .output(z.void()),
   permissions: api
     .route({
       method: "GET",
@@ -280,22 +288,23 @@ export const coreProcedures = {
     })
     .errors({ FORBIDDEN: {} })
     .output(
-      type({
-        roles: StaffRole.array(),
-        grants: RoleGrant.array(),
+      z.object({
+        roles: z.array(StaffRole),
+        grants: z.array(RoleGrant),
         /** Staff groups, with who is in each today. */
         /** `version` only on the groups the viewer may change: send it with a save. */
-        groups: StaffGroup.merge({
-          memberIds: PersonId.array(),
-          "version?": "string | undefined",
-        }).array(),
+        groups: z.array(
+          StaffGroup.extend({ memberIds: z.array(PersonId), version: z.string().optional() }),
+        ),
         /** Every class, to limit a role to some of them. */
-        sections: Section.pick("id", "courseName", "gradeLevel", "room").array(),
+        sections: z.array(
+          Section.pick({ id: true, courseName: true, gradeLevel: true, room: true }),
+        ),
         /** Everyone with the admin role: the people who hold staff roles. */
-        admins: Person.array(),
+        admins: z.array(Person),
         /** Teachers, and staff an import added with no role yet: who can be given or lose the teacher role (issue 284). */
-        staff: Person.array(),
-        log: AuditEntry.array(),
+        staff: z.array(Person),
+        log: z.array(AuditEntry),
       }),
     ),
   setTeacher: api
@@ -306,7 +315,7 @@ export const coreProcedures = {
         "Give or take the teacher role from a teacher or staff with no role yet. Principal only; logged (issue 284)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(type({ personId: PersonId, teacher: "boolean" }))
+    .input(z.object({ personId: PersonId, teacher: z.boolean() }))
     .output(Person),
   saveRole: api
     .route({
@@ -317,11 +326,11 @@ export const coreProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      type({
-        "id?": "string | undefined",
-        name: StaffRole.get("name"),
-        abilities: Ability.array(),
-        confirmed: type("boolean").default(false),
+      z.object({
+        id: z.string().optional(),
+        name: StaffRole.shape.name,
+        abilities: z.array(Ability),
+        confirmed: z.boolean().default(false),
       }),
     )
     .output(StaffRole),
@@ -332,8 +341,8 @@ export const coreProcedures = {
       summary: "Delete a staff role nobody holds. Needs manageRoles; logged (issue 380)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(type({ roleId: "string" }))
-    .output(type({ ok: "boolean" })),
+    .input(z.object({ roleId: z.string() }))
+    .output(z.object({ ok: z.boolean() })),
   saveGroup: api
     .route({
       method: "POST",
@@ -342,7 +351,7 @@ export const coreProcedures = {
         "Make a staff group, or change one by its id: who is in it and the roles they get. Needs manageRoles; logged (issue 382)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(StaffGroup.partial("id").merge({ "version?": "string | undefined" }))
+    .input(StaffGroup.partial({ id: true }).extend({ version: z.string().optional() }))
     .output(StaffGroup),
   deleteGroup: api
     .route({
@@ -352,8 +361,8 @@ export const coreProcedures = {
         "Delete a staff group; its people lose the roles they had through it. Needs manageRoles; logged (issue 382)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(type({ groupId: "string" }))
-    .output(type({ ok: "boolean" })),
+    .input(z.object({ groupId: z.string() }))
+    .output(z.object({ ok: z.boolean() })),
   giveRole: api
     .route({
       method: "PUT",
@@ -362,7 +371,7 @@ export const coreProcedures = {
         "Give someone a staff role for the school, some grades or some classes, or change those limits. Needs manageRoles; logged (issue 380)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(type({ roleId: "string", personId: PersonId, scope: RoleScope }))
+    .input(z.object({ roleId: z.string(), personId: PersonId, scope: RoleScope }))
     .output(RoleGrant),
   takeRole: api
     .route({
@@ -372,8 +381,8 @@ export const coreProcedures = {
         "Take a staff role from someone. The last person with full access keeps it. Needs manageRoles; logged (issue 380)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(type({ roleId: "string", personId: PersonId }))
-    .output(type({ ok: "boolean" })),
+    .input(z.object({ roleId: z.string(), personId: PersonId }))
+    .output(z.object({ ok: z.boolean() })),
   sections: api
     .route({
       method: "GET",
@@ -381,8 +390,8 @@ export const coreProcedures = {
       summary: "Classes the signed-in person may see: their own, or one child's",
     })
     .errors({ FORBIDDEN: {} })
-    .input(type({ "studentId?": PersonId.or("undefined") }))
-    .output(Section.array()),
+    .input(ByStudent.partial())
+    .output(z.array(Section)),
   roster: api
     .route({
       method: "GET",
@@ -391,7 +400,7 @@ export const coreProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
     .input(BySection)
-    .output(RosterEntry.array()),
+    .output(z.array(RosterEntry)),
   departed: api
     .route({
       method: "GET",
@@ -401,7 +410,7 @@ export const coreProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
     .input(BySection)
-    .output(Person.merge({ "lastDay?": "string | undefined" }).array()),
+    .output(z.array(Person.extend({ lastDay: z.string().optional() }))),
   grantCover: api
     .route({
       method: "POST",
@@ -411,15 +420,14 @@ export const coreProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      type({
-        sectionId: SectionId,
-        teacherId: PersonId,
-        startsOn: "string.date.iso.date",
-        endsOn: "string.date.iso.date",
-      }).narrow(
-        (r, ctx) =>
-          r.startsOn <= r.endsOn || ctx.reject({ message: "startsOn must not be after endsOn" }),
-      ),
+      z
+        .object({
+          sectionId: SectionId,
+          teacherId: PersonId,
+          startsOn: z.iso.date(),
+          endsOn: z.iso.date(),
+        })
+        .refine((r) => r.startsOn <= r.endsOn, "startsOn must not be after endsOn"),
     )
     .output(CoverGrant),
   covers: api
@@ -429,7 +437,7 @@ export const coreProcedures = {
       summary: "Cover running today or still to come, soonest first. Principal and office",
     })
     .errors({ FORBIDDEN: {} })
-    .output(CoverEntry.array()),
+    .output(z.array(CoverEntry)),
   takeCoverBack: api
     .route({
       method: "DELETE",
@@ -438,12 +446,12 @@ export const coreProcedures = {
         "Take cover back: the substitute loses the class from the next request. Principal and office; logged (issue 732)",
     })
     .errors({ FORBIDDEN: {} })
-    .input(type({ id: Id }))
+    .input(z.object({ id: Id }))
     .output(
-      type({
-        takenBack: type("boolean").describe(
-          "False when it had already ended or been taken back: nothing changed.",
-        ),
+      z.object({
+        takenBack: z
+          .boolean()
+          .describe("False when it had already ended or been taken back: nothing changed."),
       }),
     ),
   teachers: api
@@ -453,14 +461,14 @@ export const coreProcedures = {
       summary: "Every teacher, to choose a substitute for cover. Principal and office",
     })
     .errors({ FORBIDDEN: {} })
-    .output(Person.array()),
+    .output(z.array(Person)),
   inbox: api
     .route({
       method: "GET",
       path: "/me/inbox",
       summary: "The signed-in person's notices, newest first (issue 124)",
     })
-    .output(Notice.array()),
+    .output(z.array(Notice)),
   savePushSubscription: api
     .route({
       method: "PUT",
@@ -468,7 +476,7 @@ export const coreProcedures = {
       summary: "Save this device's Web Push subscription for the signed-in person (issue 124)",
     })
     .input(PushSubscription)
-    .output(type({ ok: "boolean" })),
+    .output(z.object({ ok: z.boolean() })),
   search: postRead
     .route({
       // POST, so the search text stays out of URLs and the logs that keep them (docs/privacy.md).
@@ -477,6 +485,6 @@ export const coreProcedures = {
       summary:
         "Students and classes the signed-in person may already open, whose name matches, at most 10 (issue 476)",
     })
-    .input(type({ query: type("string.trim").to("2 <= string <= 100") }))
-    .output(SearchResult.array()),
+    .input(z.object({ query: z.string().trim().min(2).max(100) }))
+    .output(z.array(SearchResult)),
 };

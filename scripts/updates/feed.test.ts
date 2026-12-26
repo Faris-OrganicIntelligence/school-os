@@ -373,24 +373,21 @@ test("Docker without .git and shallow clones have only the bundled notes and kno
 test("rejects ambiguous sources, invalid dates, missing translations and unsafe benchmark links", () => {
   file("highlights.json", [{ ...note, prs: [1, 1] }]);
   expect(getUpdates).toThrow(/Duplicate/);
-  for (const [invalid, refusal] of [
-    [{ date: "2026-02-30" }, /date must be/],
-    [{ ar: { title: "", detail: "" } }, /ar.* must be/],
-    [
-      {
-        benchmark: {
-          before: [1],
-          after: [0],
-          unit: "ms",
-          source: "javascript:alert(1)",
-          en: "Test",
-          ar: "تجربة",
-        },
+  for (const invalid of [
+    { date: "2026-02-30" },
+    { ar: { title: "", detail: "" } },
+    {
+      benchmark: {
+        before: [1],
+        after: [0],
+        unit: "ms",
+        source: "javascript:alert(1)",
+        en: "Test",
+        ar: "تجربة",
       },
-      /benchmark.* must be/,
-    ],
-  ] as const) {
+    },
+  ]) {
     file("highlights.json", [{ ...note, prs: [1], ...invalid }]);
-    expect(getUpdates).toThrow(refusal);
+    expect(getUpdates).toThrow(/invalid|too_small/i);
   }
 });

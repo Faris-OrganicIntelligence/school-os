@@ -34,7 +34,7 @@ export async function visibleLinks({ db, viewer, today }: Viewing) {
 }
 
 const toLink = (row: typeof l.$inferSelect, pinned: boolean) =>
-  StaffLink.assert(present({ ...row, pinned }));
+  StaffLink.parse(present({ ...row, pinned }));
 
 export const links = {
   list: os.links.list.handler(async ({ context }) => {

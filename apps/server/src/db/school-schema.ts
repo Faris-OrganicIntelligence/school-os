@@ -2,10 +2,6 @@
 // its school ID, so an export or audit never loses track of the school.
 // After an edit, run `pnpm --filter @school-os/server db:generate` to write the migration.
 import {
-  ATTENDANCE_STATUSES,
-  LANGUAGES,
-  ADMIN_PERMISSIONS,
-  ROLES,
   type Ability,
   type ClassRules,
   type HubChannelSettings,
@@ -14,10 +10,14 @@ import {
   type HubPoll,
   type HubPreferences,
   type HubSend,
+  AdminPermission,
   type GroupMembers,
   type RoleScope,
   type StaffGroup,
+  AttendanceStatus,
   type Attachment,
+  Language,
+  Role,
   type ImportRef,
   type LineItem,
   type LunchOrderer,
@@ -93,10 +93,10 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-export const role = pgEnum("role", ROLES);
-export const adminPermission = pgEnum("admin_permission", ADMIN_PERMISSIONS);
-export const language = pgEnum("language", LANGUAGES);
-export const attendanceStatus = pgEnum("attendance_status", ATTENDANCE_STATUSES);
+export const role = pgEnum("role", Role.enum);
+export const adminPermission = pgEnum("admin_permission", AdminPermission.enum);
+export const language = pgEnum("language", Language.enum);
+export const attendanceStatus = pgEnum("attendance_status", AttendanceStatus.enum);
 
 export const school = pgTable("school", {
   id: text().primaryKey(),

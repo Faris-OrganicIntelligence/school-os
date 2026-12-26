@@ -2,7 +2,6 @@
 // for parents without Google (issue 10), and in development a picker of the fake people, like View as.
 // Each school's accounts and sessions live in its own database (ADR 0004), so each school has its
 // own Better Auth instance. A sign-in account always maps to one existing person: nobody signs up.
-import "@school-os/contract/arktype.config";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -12,7 +11,7 @@ import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { CLASSROOM_SCOPES, PersonId } from "@school-os/contract";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { type } from "arktype";
+import * as z from "zod";
 import { config } from "./config.ts";
 import { devPrint, errorKind, log } from "./log.ts";
 import { configuredEmail } from "./notifications.ts";
@@ -70,7 +69,7 @@ const devSignIn = ({ db }: SchoolConnection) =>
     endpoints: {
       devSignIn: createAuthEndpoint(
         "/dev/sign-in",
-        { method: "POST", body: type({ personId: PersonId }) },
+        { method: "POST", body: z.object({ personId: PersonId }) },
         async (ctx) => {
           const { personId } = ctx.body;
           const [person] = await db.select().from(t.person).where(eq(t.person.id, personId));
@@ -291,7 +290,7 @@ async function viaBetterAuth(school: SchoolConnection, headers: Headers) {
   if (revokedAt && new Date(session.session.createdAt) <= revokedAt) return undefined;
   // A person disabled after signing in is out on their next request.
   if (await accountDisabled(school.db, session.user.id)) return undefined;
-  return { personId: PersonId.assert(session.user.personId), person: undefined };
+  return { personId: PersonId.parse(session.user.personId), person: undefined };
 }
 
 /** The sessions with these tokens, each with its person, for every request that arrives at once. */
@@ -340,7 +339,7 @@ export async function signedInViewer(school: SchoolConnection, headers: Headers)
   if (revokedAt && row.createdAt <= revokedAt) return undefined;
   // A person disabled after signing in is out on their next request.
   if (row.person.disabled) return undefined;
-  return { personId: PersonId.assert(row.person.id), person: row.person };
+  return { personId: PersonId.parse(row.person.id), person: row.person };
 }
 
 /** The person signed in on this request, or undefined. */

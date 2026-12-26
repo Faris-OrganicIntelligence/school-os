@@ -1,58 +1,59 @@
-import "../arktype.config.ts";
-import { type } from "arktype";
+import * as z from "zod";
 import { apiErrors } from "../errors.ts";
 import { api, id } from "../procedure.ts";
 import { Id, IsoDateTime, SchoolScoped } from "../record.ts";
 import { Person, PersonId, RichText, SectionId } from "../schemas.ts";
 
 /** A file added to a post. shortcut: name and size only, the bytes go nowhere until there is file storage. */
-export const Attachment = type({
-  name: "1 <= string <= 255",
-  size: "number.integer >= 0",
-  mimeType: "string <= 255",
+export const Attachment = z.object({
+  name: z.string().min(1).max(255),
+  size: z.number().int().nonnegative(),
+  mimeType: z.string().max(255),
 });
 
 /** A class discussion: the teacher's prompt, answered by the class (Canvas-style). */
-export const Discussion = SchoolScoped.merge({
+export const Discussion = SchoolScoped.extend({
   sectionId: SectionId,
   authorId: PersonId,
-  title: "string",
+  title: z.string(),
   prompt: RichText,
   /** Students' replies need at least this many words; 0 means no minimum. */
-  minWords: "number.integer >= 0",
+  minWords: z.number().int().min(0),
   /** Students see others' replies only after posting their own (issue 196). */
-  postFirst: "boolean",
+  postFirst: z.boolean(),
   /** A graded discussion's assignment, handed in as "discussion"; null when it isn't graded. */
-  assignmentId: Id.or("null"),
+  assignmentId: Id.nullable(),
   createdAt: IsoDateTime,
 });
 
-export const DiscussionReply = SchoolScoped.merge({
+export const DiscussionReply = SchoolScoped.extend({
   discussionId: Id,
   /** The reply this answers, one level deep as Canvas shows; null for a reply to the prompt. */
-  parentId: Id.or("null"),
+  parentId: Id.nullable(),
   authorId: PersonId,
   body: RichText,
-  attachments: Attachment.array(),
+  attachments: z.array(Attachment),
   createdAt: IsoDateTime,
 });
 
-export type Attachment = typeof Attachment.infer;
-export type Discussion = typeof Discussion.infer;
-export type DiscussionReply = typeof DiscussionReply.infer;
+export type Attachment = z.infer<typeof Attachment>;
+export type Discussion = z.infer<typeof Discussion>;
+export type DiscussionReply = z.infer<typeof DiscussionReply>;
 
 /** A new discussion as a teacher writes it. */
-export const DiscussionDraft = type({
+export const DiscussionDraft = z.object({
   sectionId: SectionId,
-  title: type("string.trim").to("1 <= string <= 200"),
+  title: z.string().trim().min(1).max(200),
   prompt: RichText,
-  minWords: "0 <= number.integer <= 5000",
-  postFirst: "boolean",
-  graded: type({
-    categoryId: id,
-    pointsPossible: "0 < number <= 10000",
-    dueAt: IsoDateTime,
-  }).or("null"),
+  minWords: z.number().int().min(0).max(5000),
+  postFirst: z.boolean(),
+  graded: z
+    .object({
+      categoryId: id,
+      pointsPossible: z.number().positive().max(10_000),
+      dueAt: IsoDateTime,
+    })
+    .nullable(),
 });
 
 export const discussionsProcedures = {
@@ -63,8 +64,8 @@ export const discussionsProcedures = {
       summary: "A class's discussions, newest first, with how many replies each has",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(type({ sectionId: SectionId }))
-    .output(Discussion.merge({ replyCount: "number.integer" }).array()),
+    .input(z.object({ sectionId: SectionId }))
+    .output(z.array(Discussion.extend({ replyCount: z.number().int() }))),
   get: api
     .route({
       method: "GET",
@@ -73,13 +74,21 @@ export const discussionsProcedures = {
         "One discussion, its replies oldest first, and the names of everyone in it. When a student must post first, others' replies are left out until they do",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(type({ id: "string" }))
+    .input(z.object({ id: z.string() }))
     .output(
-      type({
+      z.object({
         discussion: Discussion,
-        replies: DiscussionReply.array(),
-        mustPost: "boolean",
-        people: Person.pick("id", "givenName", "familyName", "arabicName", "roles").array(),
+        replies: z.array(DiscussionReply),
+        mustPost: z.boolean(),
+        people: z.array(
+          Person.pick({
+            id: true,
+            givenName: true,
+            familyName: true,
+            arabicName: true,
+            roles: true,
+          }),
+        ),
       }),
     ),
   create: api
@@ -101,11 +110,11 @@ export const discussionsProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      type({
-        id: "string",
-        "parentId?": "string | undefined",
+      z.object({
+        id: z.string(),
+        parentId: z.string().optional(),
         body: RichText,
-        attachments: Attachment.array().atMostLength(10),
+        attachments: z.array(Attachment).max(10),
       }),
     )
     .output(DiscussionReply),

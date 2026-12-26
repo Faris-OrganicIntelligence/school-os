@@ -393,7 +393,7 @@ describePostgres("attendance on PostgreSQL", () => {
     const save = async (status: AttendanceStatus, was: AttendanceStatus | null): Promise<unknown> =>
       office.attendance
         .correct({ studentId, date, sectionId: null, status, was, reason: "Check" })
-        .catch((e: unknown) => save(status, AttendanceStatus.assert(changedVersion(e))));
+        .catch((e: unknown) => save(status, AttendanceStatus.parse(changedVersion(e))));
     await Promise.all(statuses.map((status) => save(status, null)));
     const [principal] = await schoolDb
       .select()
@@ -581,7 +581,7 @@ describePostgres("attendance on PostgreSQL", () => {
     const section = sections.find(
       (s) =>
         s.days.includes(3) &&
-        s.teacherIds.includes(PersonId.assert(parent)) === teaches &&
+        s.teacherIds.includes(PersonId.parse(parent)) === teaches &&
         s.studentIds.length > 1 &&
         s.studentIds.some((id) => children.includes(id)),
     )!;
@@ -729,8 +729,8 @@ describePostgres("attendance on PostgreSQL", () => {
 
   // Issue 815: in a group only a student's own parent runs, the office marks that student.
   describe("a group only a student's own parent runs", () => {
-    const parent = PersonId.assert(DEMO.teacherParent);
-    const teacher = PersonId.assert(DEMO.teacher);
+    const parent = PersonId.parse(DEMO.teacherParent);
+    const teacher = PersonId.parse(DEMO.teacher);
     const principal = () => as(DEMO.principal);
     const office = () => as(DEMO.office);
     const other = DEMO.student612;
@@ -848,7 +848,7 @@ describePostgres("attendance on PostgreSQL", () => {
       expect(await take(DEMO.office, [child!])).toBe("ok");
       const log = (
         await audit.read(schoolDb, {
-          id: PersonId.assert(DEMO.principal),
+          id: PersonId.parse(DEMO.principal),
           roles: ["admin"],
           access: [starterAccess("principal")],
         })
@@ -946,10 +946,10 @@ describePostgres("attendance on PostgreSQL", () => {
         schoolDb
           .update(person)
           .set({ roles })
-          .where(eq(person.id, PersonId.assert("guardian-2")));
+          .where(eq(person.id, PersonId.parse("guardian-2")));
       await setRoles(["parent", "teacher"]);
       try {
-        await change({ staffIds: [PersonId.assert("guardian-2")] });
+        await change({ staffIds: [PersonId.parse("guardian-2")] });
         expect((await register(DEMO.office)).entries).toHaveLength(2);
         expect(await take("guardian-2", [kids[0]!])).toBe("FORBIDDEN");
       } finally {
@@ -992,7 +992,7 @@ describePostgres("attendance on PostgreSQL", () => {
     });
 
     it("lets any role that keeps the school's register mark, but not one kept to some grades", async () => {
-      const billing = PersonId.assert(DEMO.billing);
+      const billing = PersonId.parse(DEMO.billing);
       const role = await principal().core.saveRole({
         name: "Register only",
         abilities: ["keepRegister"],

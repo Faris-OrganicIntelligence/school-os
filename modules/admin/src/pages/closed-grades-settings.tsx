@@ -1,9 +1,4 @@
-import {
-  CLOSED_GRADE_SCORES,
-  CLOSED_GRADE_RULES,
-  ClosedGrades,
-  errorKind,
-} from "@school-os/contract";
+import { ClosedGrades, errorKind } from "@school-os/contract";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@school-os/ui/components/button";
@@ -14,6 +9,8 @@ import { PageSection } from "@school-os/ui/components/page";
 import { QueryError } from "@school-os/ui/components/query-error";
 import { toast } from "@school-os/ui/components/toast";
 import { useClosedGradesSetting, useSetClosedGrades } from "../hooks.ts";
+
+const { rules, scores } = ClosedGrades.shape;
 
 /** What may still change after a grading period closes (issue 893). */
 export function ClosedGradesSection() {
@@ -71,7 +68,7 @@ function ClosedGradesForm({ saved }: { saved: ClosedGrades }) {
       <Choice
         legend={t("schoolSettings.closed.rules")}
         value={next.rules}
-        options={CLOSED_GRADE_RULES.map((value) => ({
+        options={rules.options.map((value) => ({
           value,
           label: t(`schoolSettings.closed.rulesOption.${value}`),
           help: t(`schoolSettings.closed.rulesHelp.${value}`),
@@ -81,7 +78,7 @@ function ClosedGradesForm({ saved }: { saved: ClosedGrades }) {
       <Choice
         legend={t("schoolSettings.closed.scores")}
         value={next.scores}
-        options={CLOSED_GRADE_SCORES.map((value) => ({
+        options={scores.options.map((value) => ({
           value,
           label: t(`schoolSettings.closed.scoresOption.${value}`),
           help: t(`schoolSettings.closed.scoresHelp.${value}`),

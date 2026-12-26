@@ -64,7 +64,7 @@ const targets: Partial<Record<SchoolHit["kind"], NameTarget["kind"]>> = {
 export function withNameTarget(c: Viewing, hit: SchoolHit): SchoolHit {
   const kind = targets[hit.kind];
   if (!kind) return hit;
-  const target = nameTarget.assert({ kind, id: hit.id });
+  const target = nameTarget.parse({ kind, id: hit.id });
   return mayName(c, target) ? { ...hit, nameTarget: target } : hit;
 }
 

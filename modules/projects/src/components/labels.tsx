@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { PROJECT_LABELS, ProjectLabel, type Project } from "@school-os/contract";
+import { ProjectLabel, type Project } from "@school-os/contract";
 import { Checkbox } from "@school-os/ui/components/checkbox";
 
 export function LabelChips({ labels }: { labels: Project["labels"] }) {
@@ -28,7 +28,7 @@ export function LabelPicker({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1.5 text-sm font-medium">{t("projects.labels")}</legend>
-      {PROJECT_LABELS.map((key) => (
+      {ProjectLabel.options.map((key) => (
         <label key={key} className="flex items-center gap-2 text-sm">
           <Checkbox
             checked={value.includes(key)}

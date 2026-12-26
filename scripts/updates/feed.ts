@@ -1,34 +1,37 @@
-import "../../packages/contract/src/arktype.config.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { type } from "arktype";
+import { z } from "zod";
 import { changes, history } from "./history.ts";
 import { summarize } from "./summary.ts";
 
-const text = type("string.trim").to("string >= 1");
-const copy = type({ "+": "reject", title: text, detail: text });
-const samples = type("(number >= 0)[] >= 1");
-const note = type({
-  "+": "reject",
-  date: "string.date.iso.date",
-  kind: "'new' | 'improved' | 'faster' | 'fixed'",
+const text = z.string().trim().min(1);
+const copy = z.strictObject({ title: text, detail: text });
+const samples = z.array(z.number().nonnegative()).min(1);
+const note = z.strictObject({
+  date: z.iso.date(),
+  kind: z.enum(["new", "improved", "faster", "fixed"]),
   en: copy,
   ar: copy,
-  "benchmark?": type({
-    "+": "reject",
-    before: samples,
-    after: samples,
-    unit: "'ms'",
-    source: type.or(
-      "'/how-its-built/#performance'",
-      /^https:\/\/github\.com\/Today20092\/school-os\/blob\/(?:main|[a-f0-9]{40})\/docs\/(?:[\w-]+\/)*[\w.-]+\.md(?:#[\w-]+)?$/,
-    ),
-    en: text,
-    ar: text,
-  }),
+  benchmark: z
+    .strictObject({
+      before: samples,
+      after: samples,
+      unit: z.literal("ms"),
+      source: z.union([
+        z.literal("/how-its-built/#performance"),
+        z
+          .string()
+          .regex(
+            /^https:\/\/github\.com\/Today20092\/school-os\/blob\/(?:main|[a-f0-9]{40})\/docs\/(?:[\w-]+\/)*[\w.-]+\.md(?:#[\w-]+)?$/,
+          ),
+      ]),
+      en: text,
+      ar: text,
+    })
+    .exactOptional(),
 });
-const highlight = note.merge({ prs: "(number.integer > 0)[] >= 1" });
-export type Highlight = typeof highlight.infer;
+const highlight = note.extend({ prs: z.array(z.int().positive()).min(1) });
+export type Highlight = z.infer<typeof highlight>;
 
 // Astro and Vite can bundle this file into a temporary directory.
 function workspace() {
@@ -44,14 +47,17 @@ function catalog(root: string) {
   const dir = join(root, "scripts/updates");
   const file = join(dir, "highlights.json");
   const highlights = existsSync(file)
-    ? highlight.array().assert(JSON.parse(readFileSync(file, "utf8")))
+    ? highlight.array().parse(JSON.parse(readFileSync(file, "utf8")))
     : [];
   const notes = join(dir, "notes");
   if (existsSync(notes)) {
     for (const name of readdirSync(notes).sort()) {
       if (!name.endsWith(".json")) continue;
-      const pr = type("number.integer > 0").assert(Number(/^([1-9]\d*)\.json$/.exec(name)?.[1]));
-      const entry = note.assert(JSON.parse(readFileSync(join(notes, name), "utf8")));
+      const pr = z
+        .int()
+        .positive()
+        .parse(Number(/^([1-9]\d*)\.json$/.exec(name)?.[1]));
+      const entry = note.parse(JSON.parse(readFileSync(join(notes, name), "utf8")));
       highlights.push({ ...entry, prs: [pr] });
     }
   }

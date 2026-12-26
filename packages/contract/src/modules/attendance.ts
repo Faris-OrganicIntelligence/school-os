@@ -1,65 +1,58 @@
-import "../arktype.config.ts";
-import { type } from "arktype";
+import * as z from "zod";
 import { apiErrors } from "../errors.ts";
 import { BySection, ByStudent, api } from "../procedure.ts";
 import { IsoDate, IsoDateTime, SchoolScoped } from "../record.ts";
 import { Person, PersonId, SectionId } from "../schemas.ts";
 
-export const ATTENDANCE_STATUSES = ["present", "absent", "tardy", "excused"] as const;
-export const AttendanceStatus = type.enumerated(...ATTENDANCE_STATUSES);
+export const AttendanceStatus = z.enum(["present", "absent", "tardy", "excused"]);
 
-export type AttendanceStatus = typeof AttendanceStatus.infer;
+export type AttendanceStatus = z.infer<typeof AttendanceStatus>;
 
-export const AttendanceRecord = SchoolScoped.merge({
+export const AttendanceRecord = SchoolScoped.extend({
   studentId: PersonId,
   date: IsoDate,
   /** Null for the daily register the office keeps. */
-  sectionId: SectionId.or("null"),
+  sectionId: SectionId.nullable(),
   status: AttendanceStatus,
   /** The office's own reason, sent only to staff who keep the register. A family's is a GivenReason. */
-  "reason?": "string | undefined",
+  reason: z.string().optional(),
 });
-export type AttendanceRecord = typeof AttendanceRecord.infer;
+export type AttendanceRecord = z.infer<typeof AttendanceRecord>;
 
 /** What a guardian may write about one day's absence: a line, not a letter (issue 769). */
 export const ABSENCE_REASON_MAX = 200;
 /** The ready-made reasons a school starts with; an unchanged one shows in the reader's language. */
 export const DEFAULT_ABSENCE_REASONS = ["Sick", "Appointment", "Family travel"] as const;
 /** The school's ready-made reasons, in the order parents see them. None leaves only the box. */
-export const AbsenceReasonChoices = type("string.trim")
-  .to("1 <= string <= 40")
-  .array()
-  .atMostLength(8)
-  .narrow(
-    (all, ctx) =>
-      new Set(all.map((c) => c.toLowerCase())).size === all.length ||
-      ctx.reject({ message: "duplicate" }),
-  );
+export const AbsenceReasonChoices = z
+  .array(z.string().trim().min(1).max(40))
+  .max(8)
+  .refine((all) => new Set(all.map((c) => c.toLowerCase())).size === all.length, "duplicate");
 
 /** A reason one guardian gave the office for one day, in their words. */
-const GivenReason = type({
-  by: Person.pick("id", "givenName", "familyName", "arabicName"),
-  reason: "string",
+const GivenReason = z.object({
+  by: Person.pick({ id: true, givenName: true, familyName: true, arabicName: true }),
+  reason: z.string(),
   /** The school's wall-clock time they last changed it. */
   at: IsoDateTime,
 });
-export type GivenReason = typeof GivenReason.infer;
+export type GivenReason = z.infer<typeof GivenReason>;
 
 /** What a guardian sees about their child's absence today. */
-const MyAbsence = type({
+const MyAbsence = z.object({
   date: IsoDate,
   /** Null when there is nothing to explain: here, excused, or not marked. */
-  status: "'absent' | 'tardy' | null",
+  status: AttendanceStatus.extract(["absent", "tardy"]).nullable(),
   /** The school's ready-made reasons. */
-  choices: "string[]",
+  choices: z.array(z.string()),
   /** What this guardian gave. */
-  mine: "string | null",
+  mine: z.string().nullable(),
   /** What guardians in the same home gave. One who lives apart is never mentioned (docs/privacy.md). */
-  household: GivenReason.array(),
+  household: z.array(GivenReason),
   /** The office wrote down a reason itself, so nobody needs to be asked. */
-  officeKnows: "boolean",
+  officeKnows: z.boolean(),
 });
-export type MyAbsence = typeof MyAbsence.infer;
+export type MyAbsence = z.infer<typeof MyAbsence>;
 
 /**
  * How far back a teacher's register may land (today and this many days before): a change queued
@@ -70,45 +63,48 @@ export const TAKE_WINDOW_MESSAGE =
   "Attendance can be saved for today and the week before only. Ask the office.";
 
 /** A register as the screen shows it: one day's students and marks, for a class or a group. */
-const RegisterEntry = type({
-  student: Person,
-  status: AttendanceStatus.or("null"),
-  /** The viewer's own child, whom they may not mark (issue 119): someone else does. */
-  "ownChild?": "true | undefined",
-  /** The office set this mark for the whole day itself, so a class's mark doesn't change the day. */
-  "officeSet?": AttendanceStatus.or("undefined"),
-});
-const Register = type({
-  date: "string",
-  taken: "boolean",
+const Register = z.object({
+  date: z.string(),
+  taken: z.boolean(),
   /** A class's: today is a no-school day, so nobody is asked to take it. */
-  "noSchool?": "boolean | undefined",
+  noSchool: z.boolean().optional(),
   /** False on a no-school day with no register started: there is nothing to take. */
-  "meets?": "boolean | undefined",
+  meets: z.boolean().optional(),
   /** The marks this school uses, in the order to offer them. */
-  codes: AttendanceStatus.array().atLeastLength(1),
-  entries: RegisterEntry.array(),
+  codes: z.array(AttendanceStatus).min(1),
+  entries: z.array(
+    z.object({
+      student: Person,
+      status: AttendanceStatus.nullable(),
+      /** The viewer's own child, whom they may not mark (issue 119): someone else does. */
+      ownChild: z.literal(true).optional(),
+      /** The office set this mark for the whole day itself, so a class's mark doesn't change the day. */
+      officeSet: AttendanceStatus.optional(),
+    }),
+  ),
 });
-const Marks = type({
-  studentId: PersonId,
-  status: AttendanceStatus,
-  /**
-   * Nobody chose this mark: the screen's "present" for a student without one. Saved only if the
-   * student still has no mark in this register; without the flag a mark always replaces.
-   */
-  "byDefault?": "true | undefined",
-  /**
-   * Every mark for this student the person has seen on their screen: the one it showed, and any of
-   * their own still waiting there. The office's register sends it: any other mark is someone's newer
-   * one, so it stays and the answer's `changed` names the student (issue 1002). Without it a chosen
-   * mark always replaces, as a class's own does.
-   */
-  "seen?": AttendanceStatus.array().atMostLength(ATTENDANCE_STATUSES.length).or("undefined"),
-})
-  .array()
-  .atMostLength(200);
+const Marks = z
+  .array(
+    z.object({
+      studentId: PersonId,
+      status: AttendanceStatus,
+      /**
+       * Nobody chose this mark: the screen's "present" for a student without one. Saved only if the
+       * student still has no mark in this register; without the flag a mark always replaces.
+       */
+      byDefault: z.literal(true).optional(),
+      /**
+       * Every mark for this student the person has seen on their screen: the one it showed, and any of
+       * their own still waiting there. The office's register sends it: any other mark is someone's newer
+       * one, so it stays and the answer's `changed` names the student (issue 1002). Without it a chosen
+       * mark always replaces, as a class's own does.
+       */
+      seen: z.array(AttendanceStatus).max(AttendanceStatus.options.length).optional(),
+    }),
+  )
+  .max(200);
 /** `changed`: the students whose newer mark stayed (see `seen`), if any; every other mark is saved. */
-const Taken = type({ saved: "number.integer", "changed?": PersonId.array().or("undefined") });
+const Taken = z.object({ saved: z.number().int(), changed: z.array(PersonId).optional() });
 
 export const attendanceProcedures = {
   forStudent: api
@@ -120,16 +116,10 @@ export const attendanceProcedures = {
     .errors({ FORBIDDEN: {} })
     .input(ByStudent)
     .output(
-      type({
-        records: AttendanceRecord.array(),
+      z.object({
+        records: z.array(AttendanceRecord),
         /** Days this grading period by status. */
-        summary: {
-          "+": "reject",
-          present: "number.integer",
-          absent: "number.integer",
-          tardy: "number.integer",
-          excused: "number.integer",
-        },
+        summary: z.record(AttendanceStatus, z.number().int()),
       }),
     ),
   sectionToday: api
@@ -151,10 +141,10 @@ export const attendanceProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      BySection.merge({
+      BySection.extend({
         entries: Marks,
         /** The school day the screen showed (see TAKE_WINDOW_DAYS). */
-        date: "string.date.iso.date",
+        date: z.iso.date(),
       }),
     )
     .output(Taken),
@@ -166,16 +156,18 @@ export const attendanceProcedures = {
         "Today's register in a group that takes attendance (issue 511), for the staff who run it; the office gets only the students nobody who runs it may mark (issue 815)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(type({ groupId: "string" }))
+    .input(z.object({ groupId: z.string() }))
     .output(
-      Register.merge({
-        name: "string",
+      Register.extend({
+        name: z.string(),
         /** False when today isn't one of the group's meeting days; it can't be taken then. */
-        meets: "boolean",
-        entries: RegisterEntry.merge({
-          /** Everyone who runs the group is this student's parent, so the office marks them (issue 815). */
-          "officeMarks?": "true | undefined",
-        }).array(),
+        meets: z.boolean(),
+        entries: z.array(
+          Register.shape.entries.element.extend({
+            /** Everyone who runs the group is this student's parent, so the office marks them (issue 815). */
+            officeMarks: z.literal(true).optional(),
+          }),
+        ),
       }),
     ),
   takeGroup: api
@@ -187,7 +179,7 @@ export const attendanceProcedures = {
         "Like take: date is the day the screen showed, within TAKE_WINDOW_DAYS. Kept apart from the daily register, and no notice goes to families. The office may mark only the students groupToday gives it; those marks are audited.",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(type({ groupId: "string", entries: Marks, date: "string.date.iso.date" }))
+    .input(z.object({ groupId: z.string(), entries: Marks, date: z.iso.date() }))
     .output(Taken),
   absencesToday: api
     .route({
@@ -198,40 +190,40 @@ export const attendanceProcedures = {
     })
     .errors({ FORBIDDEN: {} })
     .output(
-      type({
-        absences: type({
-          record: AttendanceRecord,
-          student: Person,
-          guardians: Person.array(),
-          /** What guardians said, each in their own words, the latest first (issue 769). */
-          given: GivenReason.array(),
-        }).array(),
+      z.object({
+        absences: z.array(
+          z.object({
+            record: AttendanceRecord,
+            student: Person,
+            guardians: z.array(Person),
+            /** What guardians said, each in their own words, the latest first (issue 769). */
+            given: z.array(GivenReason),
+          }),
+        ),
         /** Reasons for the rest: students late today, or absent from one class only. */
-        alsoGiven: type({
-          record: AttendanceRecord,
-          student: Person,
-          given: GivenReason.array(),
-        }).array(),
+        alsoGiven: z.array(
+          z.object({ record: AttendanceRecord, student: Person, given: z.array(GivenReason) }),
+        ),
         /** Class registers expected today, and how many of them aren't in. None on a day off. */
-        registers: { expected: "number.integer", missing: "number.integer" },
+        registers: z.object({ expected: z.number().int(), missing: z.number().int() }),
         /**
          * Students with no mark in a class register that is otherwise in, because its teacher or
          * substitute is their parent (issue 804), or in a group that meets today, because everyone who
          * runs it is their parent (issue 815). The office marks them.
          */
-        needsMark: type
-          .or(
-            { kind: "'class'", student: Person, sectionId: SectionId },
-            {
-              kind: "'group'",
+        needsMark: z.array(
+          z.discriminatedUnion("kind", [
+            z.object({ kind: z.literal("class"), student: Person, sectionId: SectionId }),
+            z.object({
+              kind: z.literal("group"),
               student: Person,
-              groupId: "string",
-              name: "string",
-            },
-          )
-          .array(),
+              groupId: z.string(),
+              name: z.string(),
+            }),
+          ]),
+        ),
         /** Students marked absent or excused today, in any register, who aren't in `absences`. */
-        otherAway: "number.integer",
+        otherAway: z.number().int(),
       }),
     ),
   correct: api
@@ -244,15 +236,15 @@ export const attendanceProcedures = {
     })
     .errors({ FORBIDDEN: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      type({
-        studentId: PersonId.atLeastLength(1),
-        date: "string.date.iso.date",
+      z.object({
+        studentId: PersonId.min(1),
+        date: z.iso.date(),
         /** Null for the daily register. */
-        sectionId: SectionId.atLeastLength(1).or("null"),
-        "status?": AttendanceStatus.or("undefined"),
+        sectionId: SectionId.min(1).nullable(),
+        status: AttendanceStatus.optional(),
         /** The mark you read, null for none. If someone changed it since, the save is refused. */
-        "was?": AttendanceStatus.or("null").or("undefined"),
-        reason: type("string.trim").to("1 <= string <= 500"),
+        was: AttendanceStatus.nullable().optional(),
+        reason: z.string().trim().min(1).max(500),
       }),
     )
     .output(AttendanceRecord),
@@ -264,14 +256,16 @@ export const attendanceProcedures = {
       description: "At most 366 days, from on or before to.",
     })
     .errors({ FORBIDDEN: {}, BAD_REQUEST: {} })
-    .input(type({ from: "string.date.iso.date", to: "string.date.iso.date" }))
+    .input(z.object({ from: z.iso.date(), to: z.iso.date() }))
     .output(
-      type({
-        record: AttendanceRecord,
-        student: Person,
-        /** What guardians said that day, without who said it. */
-        familyReasons: "string[]",
-      }).array(),
+      z.array(
+        z.object({
+          record: AttendanceRecord,
+          student: Person,
+          /** What guardians said that day, without who said it. */
+          familyReasons: z.array(z.string()),
+        }),
+      ),
     ),
   myAbsence: api
     .route({
@@ -292,13 +286,13 @@ export const attendanceProcedures = {
     })
     .errors({ FORBIDDEN: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      ByStudent.merge({
-        date: "string.date.iso.date",
-        reason: type("string.trim").to(type("string >= 1").atMostLength(ABSENCE_REASON_MAX)),
+      ByStudent.extend({
+        date: z.iso.date(),
+        reason: z.string().trim().min(1).max(ABSENCE_REASON_MAX),
       }),
     )
     // Not the reason: answers are kept for a repeated request.
-    .output(type({ ok: "true" })),
+    .output(z.object({ ok: z.literal(true) })),
   reasonChoices: api
     .route({
       method: "GET",
@@ -314,6 +308,6 @@ export const attendanceProcedures = {
       summary: "Change the ready-made reasons; reasons already given keep their words",
     })
     .errors({ FORBIDDEN: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(type({ choices: AbsenceReasonChoices }))
+    .input(z.object({ choices: AbsenceReasonChoices }))
     .output(AbsenceReasonChoices),
 };

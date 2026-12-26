@@ -20,7 +20,7 @@ const i18n = createInstance();
 beforeAll(() => i18n.use(initReactI18next).init({ lng: "en", resources: {} }));
 
 const questions = [
-  QuizQuestionForStudent.assert({
+  QuizQuestionForStudent.parse({
     kind: "short",
     id: "q1",
     prompt: "Capital of Jordan?",

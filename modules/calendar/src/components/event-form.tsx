@@ -2,7 +2,6 @@ import type { FormEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  valid,
   type Audience,
   type CalendarEventDetail,
   errorKind,
@@ -221,7 +220,7 @@ function EventForm({
       who,
       grade: kept?.grade ?? (audience?.scope === "grade" ? String(audience.gradeLevel) : ""),
       sectionId: kept?.sectionId ?? (audience?.scope === "section" ? audience.sectionId : ""),
-      kind: valid(SchoolEventKind, kept?.kind ?? event?.kind) ?? "event",
+      kind: SchoolEventKind.catch("event").parse(kept?.kind ?? event?.kind),
       title: kept?.title ?? event?.title ?? "",
       startDate: day ? isoDate(day) : (kept?.startDate ?? first ?? isoDate(defaultDay)),
       multiDay: !moved && (kept?.multiDay ?? first !== last),
@@ -254,7 +253,7 @@ function EventForm({
       : form.who === "grade" && form.grade !== ""
         ? { scope: "grade", gradeLevel: Number(form.grade) }
         : form.who === "class" && form.sectionId !== ""
-          ? { scope: "section", sectionId: SectionId.assert(form.sectionId) }
+          ? { scope: "section", sectionId: SectionId.parse(form.sectionId) }
           : undefined;
   const times = () =>
     eventTimes({

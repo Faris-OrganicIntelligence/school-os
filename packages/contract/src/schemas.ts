@@ -1,128 +1,128 @@
-import "./arktype.config.ts";
-import { type } from "arktype";
-import { OffsetDateTime, HttpsUrl } from "./formats.ts";
+import * as z from "zod";
 import { Ability } from "./abilities.ts";
 import { Id, IsoDate, NoNul, SchoolScoped } from "./record.ts";
 import { isPushServiceEndpoint } from "./endpoints.ts";
 
 /** IDs that are easy to mix up are branded, so a section ID can't go where a person ID belongs. */
-export const PersonId = NoNul.brand("PersonId");
-export type PersonId = typeof PersonId.infer;
-export const SectionId = NoNul.brand("SectionId");
-export type SectionId = typeof SectionId.infer;
+export const PersonId = NoNul.brand<"PersonId">();
+export type PersonId = z.infer<typeof PersonId>;
+export const SectionId = NoNul.brand<"SectionId">();
+export type SectionId = z.infer<typeof SectionId>;
 
-export const LANGUAGES = ["en", "ar"] as const;
-export const Language = type.enumerated(...LANGUAGES);
-
-export const PAPER_SIZES = ["letter", "a4"] as const;
+export const Language = z.enum(["en", "ar"]);
 
 /** How the school's printouts look (issue 672). The school changes these on its School settings page. */
-export const PrintSettings = type({
-  paperSize: type.enumerated(...PAPER_SIZES),
+export const PrintSettings = z.object({
+  paperSize: z.enum(["letter", "a4"]),
   /** Printouts that show student or family details say so in their footer. */
-  confidentialLine: "boolean",
+  confidentialLine: z.boolean(),
 });
-export type PrintSettings = typeof PrintSettings.infer;
+export type PrintSettings = z.infer<typeof PrintSettings>;
 export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
   paperSize: "letter",
   confidentialLine: true,
 };
 
-export const School = type({
-  id: Id,
-  name: "string",
-  shortName: "string",
-  /** OKLCH hue (0–360) of the school's one accent colour (ADR 0006). */
-  accentHue: "0 <= number <= 360",
-  timeZone: "string",
-  /** The tool the school uses for tuition and payments until billing moves in (version 1.0). */
-  "billingTool?": type({ name: "string", url: "string.url" }).or("undefined"),
-  /** Letter grades, highest first: a percent at or above `min` gets `label`. */
-  scoreScale: type({ label: "string", min: "number" }).array(),
-  gradingPeriods: type({ id: Id, name: "string", startsOn: IsoDate, endsOn: IsoDate }).array(),
-  /** The interface languages this school offers. With one, the language switch is hidden. */
-  languages: Language.array().atLeastLength(1),
-  /** The language for people who haven't chosen one. Must be one of `languages`. */
-  defaultLanguage: Language,
-  print: PrintSettings.default(() => DEFAULT_PRINT_SETTINGS),
-  staffAlerts: "boolean",
-}).narrow(
-  (s, ctx) =>
-    s.languages.includes(s.defaultLanguage) ||
-    ctx.reject({
-      message: "defaultLanguage must be one of languages",
-      relativePath: ["defaultLanguage"],
-    }),
-);
+export const School = z
+  .object({
+    id: Id,
+    name: z.string(),
+    shortName: z.string(),
+    /** OKLCH hue (0–360) of the school's one accent colour (ADR 0006). */
+    accentHue: z.number().min(0).max(360),
+    timeZone: z.string(),
+    /** The tool the school uses for tuition and payments until billing moves in (version 1.0). */
+    billingTool: z.object({ name: z.string(), url: z.url() }).optional(),
+    /** Letter grades, highest first: a percent at or above `min` gets `label`. */
+    scoreScale: z.array(z.object({ label: z.string(), min: z.number() })),
+    gradingPeriods: z.array(
+      z.object({ id: Id, name: z.string(), startsOn: IsoDate, endsOn: IsoDate }),
+    ),
+    /** The interface languages this school offers. With one, the language switch is hidden. */
+    languages: z.array(Language).nonempty(),
+    /** The language for people who haven't chosen one. Must be one of `languages`. */
+    defaultLanguage: Language,
+    print: PrintSettings.default(DEFAULT_PRINT_SETTINGS),
+    staffAlerts: z.boolean(),
+  })
+  .refine((s) => s.languages.includes(s.defaultLanguage), {
+    message: "defaultLanguage must be one of languages",
+    path: ["defaultLanguage"],
+  });
 
-export const ROLES = ["parent", "student", "teacher", "admin"] as const;
-export const Role = type.enumerated(...ROLES);
+export const Role = z.enum(["parent", "student", "teacher", "admin"]);
 /** The admin permission sets of #26, now the roles a school starts with (STARTER_ROLES, issue 380). */
-export const ADMIN_PERMISSIONS = ["principal", "office", "billing"] as const;
-export const AdminPermission = type.enumerated(...ADMIN_PERMISSIONS);
+export const AdminPermission = z.enum(["principal", "office", "billing"]);
 
 /** One effective staff role (issue 380). */
-export const Access = type({
-  roleId: type("string").describe("Staff role identifier."),
-  roleName: type("string").describe("School name for this role."),
-  full: type("boolean").describe("Whether the role grants every ability."),
-  abilities: Ability.array().describe("Abilities granted in this scope.", "self"),
-  sectionIds: SectionId.array()
-    .or("null")
-    .describe("Covered classes, or null for the whole school.", "self"),
-  gradeLevels: type("number.integer[]").describe("Grades covered in full.", "self"),
+export const Access = z.object({
+  roleId: z.string().describe("Staff role identifier."),
+  roleName: z.string().describe("School name for this role."),
+  full: z.boolean().describe("Whether the role grants every ability."),
+  abilities: z.array(Ability).describe("Abilities granted in this scope."),
+  sectionIds: z
+    .array(SectionId)
+    .nullable()
+    .describe("Covered classes, or null for the whole school."),
+  gradeLevels: z.array(z.number().int()).describe("Grades covered in full."),
 });
 
-export const Person = SchoolScoped.merge({
-  id: PersonId.describe("Person identifier.", "self"),
-  givenName: type("string").describe("Given name on record."),
-  familyName: type("string").describe("Family name on record."),
-  "arabicName?": type("string | undefined").describe("Full name in Arabic."),
-  "arabicGivenName?": type("string | undefined").describe(
-    "Arabic given name, keeping compound names whole.",
-  ),
-  "email?": type("string | undefined").describe("Contact email when shared."),
-  "phone?": type("string | undefined").describe("Contact phone number when shared."),
-  roles: Role.array().describe("Roles on one account, empty until assigned.", "self"),
-  "gradeLevel?": type("0 <= number.integer <= 12")
-    .or("undefined")
-    .describe("Student grade, with zero for kindergarten.", "self"),
-  access: Access.array()
-    .describe("Effective staff roles when supplied. Empty grants nothing.", "self")
-    .default(() => []),
-  "title?": type("string | undefined").describe("Staff job title."),
-  "language?": Language.or("undefined").describe("Preferred interface language.", "self"),
+export const Person = SchoolScoped.extend({
+  id: PersonId.describe("Person identifier."),
+  givenName: z.string().describe("Given name on record."),
+  familyName: z.string().describe("Family name on record."),
+  arabicName: z.string().optional().describe("Full name in Arabic."),
+  arabicGivenName: z
+    .string()
+    .optional()
+    .describe("Arabic given name, keeping compound names whole."),
+  email: z.string().optional().describe("Contact email when shared."),
+  phone: z.string().optional().describe("Contact phone number when shared."),
+  roles: z.array(Role).describe("Roles on one account, empty until assigned."),
+  gradeLevel: z
+    .number()
+    .int()
+    .min(0)
+    .max(12)
+    .optional()
+    .describe("Student grade, with zero for kindergarten."),
+  access: z
+    .array(Access)
+    .default([])
+    .describe("Effective staff roles when supplied. Empty grants nothing."),
+  title: z.string().optional().describe("Staff job title."),
+  language: Language.optional().describe("Preferred interface language."),
 });
 
 /** Does this person hold this role? Someone can hold several (issue 119). */
 export const hasRole = (
-  person: { roles: readonly (typeof Role.infer)[] } | undefined,
-  role: typeof Role.infer,
+  person: { roles: readonly z.infer<typeof Role>[] } | undefined,
+  role: z.infer<typeof Role>,
 ) => person?.roles.includes(role) ?? false;
 
-export const Family = SchoolScoped.merge({
-  name: "string",
-  guardianIds: PersonId.array(),
-  studentIds: PersonId.array(),
+export const Family = SchoolScoped.extend({
+  name: z.string(),
+  guardianIds: z.array(PersonId),
+  studentIds: z.array(PersonId),
 });
 
 /**
  * One guardian's link to one student, with what they may do (docs/privacy.md). A child with two
  * homes has one family record per household and a guardianship per parent.
  */
-export const Guardianship = SchoolScoped.merge({
+export const Guardianship = SchoolScoped.extend({
   guardianId: PersonId,
   studentId: PersonId,
   /** May read the child's grades and work. */
-  seesGrades: "boolean",
+  seesGrades: z.boolean(),
   /** Gets school notices and alerts about the child. */
-  receivesNotices: "boolean",
+  receivesNotices: z.boolean(),
   /** May collect the child from school. */
-  canPickUp: "boolean",
+  canPickUp: z.boolean(),
   /** Lives apart from the child's other guardians: never shares their threads or contact details. */
-  separateHousehold: "boolean",
+  separateHousehold: z.boolean(),
   /** Office only: court orders and pickup limits. Never sent to teachers or other guardians. */
-  "custodyNote?": "string | undefined",
+  custodyNote: z.string().optional(),
 });
 
 /** Staff see only "ask the office" for a student with a custody note or a pickup limit (docs/privacy.md). */
@@ -130,68 +130,55 @@ export const limitsCustody = (g: { custodyNote?: string | null | undefined; canP
   Boolean(g.custodyNote) || !g.canPickUp;
 
 /** A section of a course: what people call "a class". */
-export const Section = SchoolScoped.merge({
-  id: SectionId.describe("Class identifier.", "self"),
-  courseName: type("string").describe("Class name."),
-  subject: type("string").describe("Class subject."),
-  gradeLevel: type("0 <= number.integer <= 12").describe(
-    "Class grade, with zero for kindergarten.",
-    "self",
-  ),
-  teacherIds: PersonId.array().describe("Assigned teachers.", "self"),
-  studentIds: PersonId.array().describe("Current and former students.", "self"),
-  room: type("string").describe("Classroom."),
-  startsAt: type("number.integer").describe(
-    "Start in minutes after midnight in school time.",
-    "self",
-  ),
-  endsAt: type("number.integer").describe("End in minutes after midnight in school time.", "self"),
-  days: type("(1 <= number.integer <= 7)[]").describe(
-    "Meeting days, Monday (1) to Sunday (7).",
-    "self",
-  ),
-  "covering?": type("true")
-    .or("undefined")
-    .describe("Viewer substitutes today (core.sections only).", "self"),
+export const Section = SchoolScoped.extend({
+  id: SectionId.describe("Class identifier."),
+  courseName: z.string().describe("Class name."),
+  subject: z.string().describe("Class subject."),
+  gradeLevel: z.number().int().min(0).max(12).describe("Class grade, with zero for kindergarten."),
+  teacherIds: z.array(PersonId).describe("Assigned teachers."),
+  studentIds: z.array(PersonId).describe("Current and former students."),
+  room: z.string().describe("Classroom."),
+  startsAt: z.number().int().describe("Start in minutes after midnight in school time."),
+  endsAt: z.number().int().describe("End in minutes after midnight in school time."),
+  days: z.array(z.number().int().min(1).max(7)).describe("Meeting days, Monday (1) to Sunday (7)."),
+  covering: z.literal(true).optional().describe("Viewer substitutes today (core.sections only)."),
 });
 
 /**
  * A student's place in a section, with dates. `Section.studentIds` keeps everyone ever enrolled, so
  * past results and attendance stay readable; the register lists only enrolments open on the day.
  */
-export const Enrolment = SchoolScoped.merge({
+export const Enrolment = SchoolScoped.extend({
   sectionId: SectionId,
   studentId: PersonId,
   startsOn: IsoDate,
   /** Last day in the class; null while still enrolled. */
-  endsOn: IsoDate.or("null"),
+  endsOn: IsoDate.nullable(),
 });
 
 /** One notice in a person's in-app inbox (issue 124). Email, push and SMS are copies of it. */
-export const Notice = type({
+export const Notice = z.object({
   id: Id,
-  title: "string",
-  body: "string",
-  emergency: "boolean",
-  createdAt: OffsetDateTime,
-  "readAt?": OffsetDateTime.or("undefined"),
+  title: z.string(),
+  body: z.string(),
+  emergency: z.boolean(),
+  createdAt: z.iso.datetime({ offset: true }),
+  readAt: z.iso.datetime({ offset: true }).optional(),
 });
-export type Notice = typeof Notice.infer;
+export type Notice = z.infer<typeof Notice>;
 
 /** A browser's Web Push subscription, as `PushManager.subscribe()` returns it (issue 124). */
-export const PushSubscription = type({
+export const PushSubscription = z.object({
   // The server POSTs here, so it must be a known browser push service, never an arbitrary host.
-  endpoint: HttpsUrl.narrow(
-    (value, ctx) =>
-      isPushServiceEndpoint(value) ||
-      ctx.reject({ message: "A push endpoint must be on a browser push service." }),
-  ),
-  keys: { p256dh: "string >= 1", auth: "string >= 1" },
+  endpoint: z
+    .url({ protocol: /^https$/ })
+    .refine(isPushServiceEndpoint, "A push endpoint must be on a browser push service."),
+  keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
 });
-export type PushSubscription = typeof PushSubscription.infer;
+export type PushSubscription = z.infer<typeof PushSubscription>;
 
 /** A substitute's temporary access to one section: the roster and the register, never the gradebook. */
-export const CoverGrant = SchoolScoped.merge({
+export const CoverGrant = SchoolScoped.extend({
   sectionId: SectionId,
   teacherId: PersonId,
   /** Both inclusive. */
@@ -205,36 +192,39 @@ export const CoverGrant = SchoolScoped.merge({
 // carries the audit log, so the log can't import it from there without the two importing each other.
 
 /** What kind of work a line item is, so screens can mark tests apart from homework. */
-export const WorkKind = type("'test' | 'quiz' | 'homework' | 'classwork'");
+export const WorkKind = z.enum(["test", "quiz", "homework", "classwork"]);
 
 /** Who a notice or an event is for: announcements and the calendar share it. */
-export const Audience = type.or(
-  { scope: "'school'" },
-  { scope: "'grade'", gradeLevel: "number.integer" },
-  { scope: "'section'", sectionId: SectionId },
-);
+export const Audience = z.discriminatedUnion("scope", [
+  z.object({ scope: z.literal("school") }),
+  z.object({ scope: z.literal("grade"), gradeLevel: z.number().int() }),
+  z.object({ scope: z.literal("section"), sectionId: SectionId }),
+]);
 
-export const ProjectStage = type("'idea' | 'doing' | 'waiting' | 'done'");
+export const ProjectStage = z.enum(["idea", "doing", "waiting", "done"]);
 
 /**
  * Formatted text from the editor: a Tiptap (ProseMirror) JSON document, never HTML.
  * Screens render it through the editor's schema, so unknown nodes and marks are dropped.
  * shortcut: images ride inside as data URLs and nothing caps the size; move them to file storage with the real server.
  */
-export const RichText = type({ "+": "ignore", type: "'doc'", "content?": "unknown[] | undefined" });
+export const RichText = z.looseObject({
+  type: z.literal("doc"),
+  content: z.array(z.unknown()).optional(),
+});
 
-export type RichText = typeof RichText.infer;
-export type School = typeof School.infer;
-export type ProjectStage = typeof ProjectStage.infer;
-export type Role = typeof Role.infer;
-export type AdminPermission = typeof AdminPermission.infer;
-export type Language = typeof Language.infer;
-export type Access = typeof Access.infer;
-export type Person = typeof Person.infer;
-export type Family = typeof Family.infer;
-export type Guardianship = typeof Guardianship.infer;
-export type Section = typeof Section.infer;
-export type Enrolment = typeof Enrolment.infer;
-export type CoverGrant = typeof CoverGrant.infer;
-export type WorkKind = typeof WorkKind.infer;
-export type Audience = typeof Audience.infer;
+export type RichText = z.infer<typeof RichText>;
+export type School = z.infer<typeof School>;
+export type ProjectStage = z.infer<typeof ProjectStage>;
+export type Role = z.infer<typeof Role>;
+export type AdminPermission = z.infer<typeof AdminPermission>;
+export type Language = z.infer<typeof Language>;
+export type Access = z.infer<typeof Access>;
+export type Person = z.infer<typeof Person>;
+export type Family = z.infer<typeof Family>;
+export type Guardianship = z.infer<typeof Guardianship>;
+export type Section = z.infer<typeof Section>;
+export type Enrolment = z.infer<typeof Enrolment>;
+export type CoverGrant = z.infer<typeof CoverGrant>;
+export type WorkKind = z.infer<typeof WorkKind>;
+export type Audience = z.infer<typeof Audience>;

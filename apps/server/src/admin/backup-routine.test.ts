@@ -1,11 +1,10 @@
 // The hourly backup routine and the off-server copy (#879). restic itself is a folder copy here;
 // scripts/smoke.sh runs the real one. Needs PostgreSQL.
-import "@school-os/contract/arktype.config";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PersonId } from "@school-os/contract";
-import { type } from "arktype";
+import * as z from "zod";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { describePostgres } from "../testing.ts";
 import type { Offsite } from "./offsite.ts";
@@ -99,7 +98,7 @@ describePostgres("backup routine on PostgreSQL", { timeout: 60_000 }, () => {
       });
       const { db } = await admin.connect(id);
       await db.insert(index.schoolSchema.person).values({
-        id: PersonId.assert(`${id}-p1`),
+        id: PersonId.parse(`${id}-p1`),
         schoolId: id,
         givenName: "Amal",
         familyName: "Test",
@@ -291,7 +290,7 @@ describePostgres("backup routine on PostgreSQL", { timeout: 60_000 }, () => {
     const now = Date.now();
     await go(now);
     const path = join(dir, "state", "backup-routine.json");
-    const state = type({ "+": "ignore" }).assert(JSON.parse(await readFile(path, "utf8")));
+    const state = z.looseObject({}).parse(JSON.parse(await readFile(path, "utf8")));
     await writeFile(path, JSON.stringify({ ...state, testStartedAt: new Date(now).toISOString() }));
     await expect(go(now + HOUR)).rejects.toMatchObject(unhealthy(/cut off before it finished/));
     await go(now + DAY + HOUR);

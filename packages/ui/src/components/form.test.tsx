@@ -1,21 +1,20 @@
 // @vitest-environment happy-dom
 // No i18next instance here, so t() answers with the key: the tests read which words were picked.
 // The words themselves, in both languages, are read through the assignment form's screen test.
-import "@school-os/contract/arktype.config";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { type as ark } from "arktype";
+import * as z from "zod";
 import { Form, typedNumber, useSchoolForm } from "./form.tsx";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
-const Schema = ark({
-  title: ark("string.trim").to("1 <= string <= 5"),
-  count: "1 <= number.integer <= 10",
-  day: "string.date.iso",
-  tags: "string[] <= 1",
-  hidden: "string >= 1",
+const Schema = z.object({
+  title: z.string().trim().min(1).max(5),
+  count: z.number().int().min(1).max(10),
+  day: z.iso.datetime({ local: true }),
+  tags: z.array(z.string()).max(1),
+  hidden: z.string().min(1),
 });
 type Typed = { title: string; count: string; day: string; tags: string[]; hidden: string };
 const good: Typed = {
@@ -44,7 +43,7 @@ afterEach(async () => {
 
 function Screen(props: {
   values?: Typed;
-  onSubmit?: (checked: typeof Schema.infer) => unknown;
+  onSubmit?: (checked: z.infer<typeof Schema>) => unknown;
   dayProblem?: string;
 }) {
   const form = useSchoolForm({
@@ -185,7 +184,7 @@ it("shows a nested problem on the box that holds it", async () => {
   function Nested() {
     const form = useSchoolForm({
       values: { day: "" },
-      schema: ark({ graded: { day: "string >= 1" } }),
+      schema: z.object({ graded: z.object({ day: z.string().min(1) }) }),
       toInput: (typed) => ({ graded: typed }),
       onSubmit: () => {},
     });
@@ -205,7 +204,7 @@ it("goes back to untried with the values a reset gives", async () => {
   function Sent() {
     const form = useSchoolForm({
       values: { title: "Maps" },
-      schema: ark({ title: "string >= 1" }),
+      schema: z.object({ title: z.string().min(1) }),
       toInput: (typed) => typed,
       onSubmit: () => {
         form.reset({ title: "" });
