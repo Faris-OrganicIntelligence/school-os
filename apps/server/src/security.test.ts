@@ -2965,7 +2965,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "lunch.saveWeek": "not-logged", // A menu, like a calendar event; no one's record changes.
     "lunch.list": "read",
     "lunch.settings": "read",
-    "lunch.saveSettings": "not-logged", // A school setting, like the attendance codes.
+    "lunch.saveSettings": "lunchSettings.changed",
     "projects.list": "read",
     "projects.delete": "project.deleted",
     "projects.create": "not-logged",

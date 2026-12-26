@@ -43,6 +43,7 @@ import { schoolSchema as t, type SchoolDb } from "./db/index.ts";
 import { batched, both, byId, shared } from "./db/share.ts";
 import * as audit from "./audit.ts";
 import { runsAnyGroup } from "./groups.ts";
+import { lunchSettingsOf } from "./lunch.ts";
 import { STAFF_ROLE, staffRoles, versionOfGroup } from "./staff-roles.ts";
 import { config } from "./config.ts";
 import { inbox, savePushSubscription } from "./notifications.ts";
@@ -169,14 +170,19 @@ export const core = {
     const { db, schoolId } = context;
     const person = context.viewer;
     const me = toPerson(person);
-    const [school, students, runs] = await Promise.all([
+    const [school, students, runs, lunch] = await Promise.all([
       schoolRecord(db, schoolId),
       studentsOf(db, person),
       // Asked only where the answer changes the menu.
       !seesGroupsByRole(me) && runsAnyGroup(db, person.id),
+      person.roles.includes("student") ? lunchSettingsOf(db) : undefined,
     ]);
     return {
-      person: { ...me, ...(runs && { runsGroup: true as const }) },
+      person: {
+        ...me,
+        ...(runs && { runsGroup: true as const }),
+        ...(lunch?.way === "menuOnly" && { readsLunch: true as const }),
+      },
       school,
       // Children still at the school come first, so screens open on one of them (issue 925).
       students: students
