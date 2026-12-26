@@ -1,101 +1,104 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
 import { apiErrors } from "../errors.ts";
 import { api, postRead } from "../procedure.ts";
 import { PersonId, SectionId } from "../schemas.ts";
 
 const Name = {
   id: PersonId,
-  givenName: z.string(),
-  familyName: z.string(),
-  arabicName: z.string().optional(),
-  arabicGivenName: z.string().optional(),
-};
+  givenName: "string",
+  familyName: "string",
+  "arabicName?": "string | undefined",
+  "arabicGivenName?": "string | undefined",
+} as const;
 
 /** A student as the office's list and a student's page name them (issue 946). */
-const StudentSummary = z.object({
+const StudentSummary = type({
   ...Name,
-  gradeLevel: z.number().int().optional(),
+  "gradeLevel?": "number.integer | undefined",
   /** No longer at the school. */
-  left: z.literal(true).optional(),
+  "left?": "true | undefined",
   /** The last day at school, past or coming; absent with no date set. */
-  lastDay: z.iso.date().optional(),
+  "lastDay?": "string.date.iso.date | undefined",
 });
 
 /** Why a student is leaving; only people who manage people see it (docs/privacy.md). */
-export const LeavingReason = z.enum(["graduated", "movedAway", "anotherSchool", "other"]);
-export type LeavingReason = z.infer<typeof LeavingReason>;
+export const LEAVING_REASONS = ["graduated", "movedAway", "anotherSchool", "other"] as const;
+export const LeavingReason = type.enumerated(...LEAVING_REASONS);
+export type LeavingReason = typeof LeavingReason.infer;
 
 /** The last day at school: any day a school could mean. */
-export const LastDay = z.iso.date().refine((d) => d >= "2000-01-01" && d <= "2100-12-31");
+export const LastDay = type("string.date.iso.date").narrow(
+  (d, ctx) => (d >= "2000-01-01" && d <= "2100-12-31") || ctx.reject({ message: "Invalid input" }),
+);
 
 /** A conference or lunch that a change to a student's last day cancels or puts back. */
-export const LeavingBooking = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("conference"), startsAt: z.string(), teacher: z.object(Name) }),
-  z.object({ kind: z.literal("lunch"), date: z.iso.date(), meal: z.string() }),
-]);
-export type LeavingBooking = z.infer<typeof LeavingBooking>;
+export const LeavingBooking = type.or(
+  { kind: "'conference'", startsAt: "string", teacher: Name },
+  { kind: "'lunch'", date: "string.date.iso.date", meal: "string" },
+);
+export type LeavingBooking = typeof LeavingBooking.infer;
 
 const Changes = {
-  cancelled: z.array(LeavingBooking),
-  restored: z.array(LeavingBooking),
+  cancelled: LeavingBooking.array(),
+  restored: LeavingBooking.array(),
   /** Cancelled earlier and not put back: the time was taken or removed since. */
-  lost: z.array(LeavingBooking),
+  lost: LeavingBooking.array(),
 };
 
 /** What saving this last day would do, for this student today. */
-export const LeavingPreview = z.object({
+export const LeavingPreview = type({
   /** Parents who get no school news or alerts from then. */
-  stops: z.array(z.object(Name)),
+  stops: type(Name).array(),
   /** Parents who still get them, for these other children. */
-  stays: z.array(z.object({ parents: z.array(z.object(Name)), children: z.array(z.object(Name)) })),
+  stays: type({ parents: type(Name).array(), children: type(Name).array() }).array(),
   /** A parent hears of the conferences cancelled or booked again. */
-  familyTold: z.boolean(),
+  familyTold: "boolean",
   ...Changes,
 });
-export type LeavingPreview = z.infer<typeof LeavingPreview>;
+export type LeavingPreview = typeof LeavingPreview.infer;
 
-export const LeavingResult = z.object({
+export const LeavingResult = type({
   /** Give it to `undoLeaving`; absent after an undo. */
-  saveId: z.string().optional(),
+  "saveId?": "string | undefined",
   ...Changes,
 });
-export type LeavingResult = z.infer<typeof LeavingResult>;
+export type LeavingResult = typeof LeavingResult.infer;
 
-export const StudentRow = StudentSummary.extend({ parents: z.array(z.object(Name)) });
-export type StudentRow = z.infer<typeof StudentRow>;
+export const StudentRow = StudentSummary.merge({ parents: type(Name).array() });
+export type StudentRow = typeof StudentRow.infer;
 
-export const StudentDetail = StudentSummary.extend({
+export const StudentDetail = StudentSummary.merge({
   /** One list per household: parents who live apart are never in the same one. */
-  households: z.array(
-    z.array(
-      z.object({
-        ...Name,
-        /** Only for those who may see it today (docs/privacy.md). */
-        phone: z.string().optional(),
-        email: z.string().optional(),
-        /** "No school contact" about this student; null when off, absent for those who may not set it. */
-        noContact: z.object({ reason: z.string() }).nullable().optional(),
-      }),
-    ),
-  ),
+  households: type({
+    ...Name,
+    /** Only for those who may see it today (docs/privacy.md). */
+    "phone?": "string | undefined",
+    "email?": "string | undefined",
+    /** "No school contact" about this student; null when off, absent for those who may not set it. */
+    "noContact?": type({ reason: "string" }).or("null").or("undefined"),
+  })
+    .array()
+    .array(),
   /** Brothers and sisters still at the school. */
-  siblings: z.array(StudentSummary),
+  siblings: StudentSummary.array(),
   /** Today's classes, or those of the last day for a student who left. */
-  classes: z.array(
-    z.object({
-      id: SectionId,
-      courseName: z.string(),
-      teachers: z.array(z.object(Name)),
-    }),
-  ),
+  classes: type({
+    id: SectionId,
+    courseName: "string",
+    teachers: type(Name).array(),
+  }).array(),
   /** The last day set on this student, whether or not their account is locked, with the reason. */
-  leaving: z.object({ lastDay: z.iso.date(), reason: LeavingReason.optional() }).optional(),
+  "leaving?": type({
+    lastDay: "string.date.iso.date",
+    "reason?": LeavingReason.or("undefined"),
+  }).or("undefined"),
   /** The account is locked out, which only the host undoes. */
-  locked: z.literal(true).optional(),
+  "locked?": "true | undefined",
   /** A class through which the viewer may write to this family; absent when they may not. */
-  messageSectionId: SectionId.optional(),
+  "messageSectionId?": SectionId.or("undefined"),
 });
-export type StudentDetail = z.infer<typeof StudentDetail>;
+export type StudentDetail = typeof StudentDetail.infer;
 
 export const studentsProcedures = {
   list: postRead
@@ -106,8 +109,8 @@ export const studentsProcedures = {
         "Every student, or those whose own or a parent's name matches, with parents' names. Needs managePeople",
     })
     .errors(apiErrors)
-    .input(z.object({ query: z.string().max(200).optional() }))
-    .output(z.array(StudentRow)),
+    .input(type({ "query?": "string <= 200 | undefined" }))
+    .output(StudentRow.array()),
   get: postRead
     .route({
       method: "POST",
@@ -115,7 +118,7 @@ export const studentsProcedures = {
       summary: "One student with parents, brothers and sisters, and classes. Needs managePeople",
     })
     .errors(apiErrors)
-    .input(z.object({ studentId: PersonId }))
+    .input(type({ studentId: PersonId }))
     .output(StudentDetail),
   leavingPreview: postRead
     .route({
@@ -124,7 +127,7 @@ export const studentsProcedures = {
       summary: "What saving this last day would do; changes nothing. Needs managePeople",
     })
     .errors(apiErrors)
-    .input(z.object({ studentId: PersonId, lastDay: LastDay }))
+    .input(type({ studentId: PersonId, lastDay: LastDay }))
     .output(LeavingPreview),
   setLeaving: api
     .route({
@@ -134,15 +137,16 @@ export const studentsProcedures = {
     })
     .errors(apiErrors)
     .input(
-      z.object({
+      type({
         studentId: PersonId,
         /** Null: not leaving, or came back to school. */
-        lastDay: LastDay.nullable(),
-        reason: LeavingReason.nullable().optional(),
+        lastDay: LastDay.or("null"),
+        "reason?": LeavingReason.or("null").or("undefined"),
         /** What the screen showed: CONFLICT, changing nothing, when it has changed since. */
-        seen: z
-          .object({ lastDay: z.iso.date().nullable(), reason: LeavingReason.nullable() })
-          .optional(),
+        "seen?": type({
+          lastDay: "string.date.iso.date | null",
+          reason: LeavingReason.or("null"),
+        }).or("undefined"),
       }),
     )
     .output(LeavingResult),
@@ -155,17 +159,17 @@ export const studentsProcedures = {
     })
     .errors(apiErrors)
     .input(
-      z.object({
+      type({
         studentId: PersonId,
         guardianId: PersonId,
-        on: z.boolean(),
+        on: "boolean",
         /** For the audit log, and the page while it is on. */
-        reason: z.string().trim().min(3).max(500),
+        reason: type("string.trim").to("3 <= string <= 500"),
         /** `noContact.reason` as the page showed it, null for none. Changed since: CONFLICT. */
-        was: z.string().nullable(),
+        was: "string | null",
       }),
     )
-    .output(z.object({ ok: z.literal(true) })),
+    .output(type({ ok: "true" })),
   undoLeaving: api
     .route({
       method: "POST",
@@ -173,6 +177,6 @@ export const studentsProcedures = {
       summary: "Undo the last change to a student's last day. Needs managePeople",
     })
     .errors(apiErrors)
-    .input(z.object({ studentId: PersonId, saveId: z.string() }))
+    .input(type({ studentId: PersonId, saveId: "string" }))
     .output(LeavingResult),
 };

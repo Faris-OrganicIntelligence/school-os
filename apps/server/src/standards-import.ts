@@ -1,5 +1,6 @@
 // Reading a standards file (issue 606): a CASE 1.1 package or the school's own spreadsheet, into one
 // shape, and comparing it with the set the school has. No database and no network here.
+import "@school-os/contract/arktype.config";
 import {
   MAX_STANDARDS,
   NoNul,
@@ -8,7 +9,7 @@ import {
   STANDARD_COLUMNS,
   type StandardsProblem,
 } from "@school-os/contract";
-import * as z from "zod";
+import { type } from "arktype";
 
 /** One standard as the file has it. */
 export type FileStandard = Pick<Standard, "code" | "text" | "subject" | "grades" | "type"> & {
@@ -29,50 +30,56 @@ export type StandardsFile = {
 type Read<T> = { ok: true; value: T } | { ok: false; problem: StandardsProblem };
 const no = (problem: StandardsProblem): Read<never> => ({ ok: false, problem });
 
-const text = (max: number) => NoNul.max(max);
-const short = text(500).nullish();
-const Ref = z.object({ identifier: text(200) });
-const CfPackage = z.object({
-  CFDocument: z.object({
-    identifier: text(200).min(1),
-    title: text(500).trim().min(1),
-    subject: z.array(text(500)).nullish(),
-    licenseURI: Ref.extend({ title: short }).nullish(),
-  }),
+const text = (max: number) => NoNul.atMostLength(max);
+const short = text(500).or("null").or("undefined");
+const Ref = type({ identifier: text(200) });
+const CfPackage = type({
+  CFDocument: {
+    identifier: text(200).atLeastLength(1),
+    title: type("string.trim").to(text(500).atLeastLength(1)),
+    "subject?": text(500).array().or("null").or("undefined"),
+    "licenseURI?": Ref.merge({ "title?": short }).or("null").or("undefined"),
+  },
   // Each item and link is parsed on its own below, so a message can name the one that is wrong.
-  CFItems: z.array(z.unknown()),
-  CFAssociations: z.array(z.unknown()).nullish(),
-  CFDefinitions: z
-    .object({
-      CFLicenses: z
-        .array(Ref.extend({ title: short, licenseText: text(5000).nullish() }))
-        .nullish(),
+  CFItems: "unknown[]",
+  "CFAssociations?": "unknown[] | null | undefined",
+  "CFDefinitions?": type({
+    "CFLicenses?": Ref.merge({
+      "title?": short,
+      "licenseText?": text(5000).or("null").or("undefined"),
     })
-    .nullish(),
+      .array()
+      .or("null")
+      .or("undefined"),
+  })
+    .or("null")
+    .or("undefined"),
 });
-const CfItem = z.object({
-  identifier: text(200).min(1),
-  fullStatement: text(20_000).trim().min(1),
-  humanCodingScheme: short,
-  educationLevel: z.array(text(50)).nullish(),
-  subject: z.array(text(500)).nullish(),
-  CFItemType: short,
-  CFItemTypeURI: z.object({ title: short }).nullish(),
+const CfItem = type({
+  identifier: text(200).atLeastLength(1),
+  fullStatement: type("string.trim").to(text(20_000).atLeastLength(1)),
+  "humanCodingScheme?": short,
+  "educationLevel?": text(50).array().or("null").or("undefined"),
+  "subject?": text(500).array().or("null").or("undefined"),
+  "CFItemType?": short,
+  "CFItemTypeURI?": type({ "title?": short }).or("null").or("undefined"),
 });
-const CfLink = z.object({ associationType: z.string() });
-const CfChildOf = z.object({
+const CfLink = type({ associationType: "string" });
+const CfChildOf = type({
   originNodeURI: Ref,
   destinationNodeURI: Ref,
-  sequenceNumber: z.number().nullish(),
+  "sequenceNumber?": "number | null | undefined",
 });
 /** What names an item in a message when the rest of it can't be read. */
-const CfLabel = z.object({ humanCodingScheme: z.string().min(1).max(500) });
-const CfId = z.object({ identifier: z.string().min(1).max(200) });
-const labelOf = (item: unknown, place: number) =>
-  CfLabel.safeParse(item).data?.humanCodingScheme ??
-  CfId.safeParse(item).data?.identifier ??
-  `#${place + 1}`;
-const fieldOf = (error: z.ZodError) => error.issues[0]?.path.join(".") ?? "";
+const CfLabel = type({ humanCodingScheme: "1 <= string <= 500" });
+const CfId = type({ identifier: "1 <= string <= 200" });
+function labelOf(item: unknown, place: number) {
+  const label = CfLabel(item);
+  if (!(label instanceof type.errors)) return label.humanCodingScheme;
+  const id = CfId(item);
+  return id instanceof type.errors ? `#${place + 1}` : id.identifier;
+}
+const fieldOf = (error: type.errors) => error.issues[0]?.path.join(".") ?? "";
 
 /** The values that come more than once, each one time. */
 function repeated(values: readonly string[]) {
@@ -137,46 +144,46 @@ export function readCase(file: string): Read<StandardsFile> {
   } catch {
     return no({ code: "notJson" });
   }
-  const parsed = CfPackage.safeParse(raw);
-  if (!parsed.success) {
+  const parsed = CfPackage(raw);
+  if (parsed instanceof type.errors) {
     // No list of items at all: a link to one item, to the list of subjects, or another file.
-    const whole = z.object({ CFDocument: z.unknown(), CFItems: z.array(z.unknown()) });
-    return whole.safeParse(raw).success
-      ? no({ code: "badFile", detail: fieldOf(parsed.error) })
+    const whole = type({ "CFDocument?": "unknown", CFItems: "unknown[]" });
+    return !(whole(raw) instanceof type.errors)
+      ? no({ code: "badFile", detail: fieldOf(parsed) })
       : no({ code: "notPackage" });
   }
-  const { CFDocument: doc, CFItems, CFAssociations, CFDefinitions } = parsed.data;
+  const { CFDocument: doc, CFItems, CFAssociations, CFDefinitions } = parsed;
   if (CFItems.length === 0) return no({ code: "empty" });
   if (CFItems.length > MAX_STANDARDS)
     return no({ code: "tooMany", detail: String(CFItems.length) });
 
-  const items: z.infer<typeof CfItem>[] = [];
+  const items: (typeof CfItem.infer)[] = [];
   const places = new Map<string, number>();
   for (const [i, value] of CFItems.entries()) {
-    const item = CfItem.safeParse(value);
-    if (!item.success)
-      return no({ code: "badItem", item: labelOf(value, i), detail: fieldOf(item.error) });
-    if (places.has(item.data.identifier))
+    const item = CfItem(value);
+    if (item instanceof type.errors)
+      return no({ code: "badItem", item: labelOf(value, i), detail: fieldOf(item) });
+    if (places.has(item.identifier))
       return no({
         code: "duplicateId",
         item: labelOf(value, i),
-        detail: item.data.identifier,
+        detail: item.identifier,
       });
-    places.set(item.data.identifier, i);
-    items.push(item.data);
+    places.set(item.identifier, i);
+    items.push(item);
   }
 
   const label = (i: number) => labelOf(items[i], i);
   const links = new Map<number, { parent: number | null; sequence: number }>();
   for (const [i, value] of (CFAssociations ?? []).entries()) {
-    const link = CfLink.safeParse(value);
-    if (!link.success)
-      return no({ code: "badFile", detail: `CFAssociations.${i}.${fieldOf(link.error)}` });
-    if (link.data.associationType !== "isChildOf") continue;
-    const child = CfChildOf.safeParse(value);
-    if (!child.success)
-      return no({ code: "badFile", detail: `CFAssociations.${i}.${fieldOf(child.error)}` });
-    const { originNodeURI: from, destinationNodeURI: to, sequenceNumber } = child.data;
+    const link = CfLink(value);
+    if (link instanceof type.errors)
+      return no({ code: "badFile", detail: `CFAssociations.${i}.${fieldOf(link)}` });
+    if (link.associationType !== "isChildOf") continue;
+    const child = CfChildOf(value);
+    if (child instanceof type.errors)
+      return no({ code: "badFile", detail: `CFAssociations.${i}.${fieldOf(child)}` });
+    const { originNodeURI: from, destinationNodeURI: to, sequenceNumber } = child;
     const origin = places.get(from.identifier);
     if (origin === undefined) return no({ code: "missingItem", detail: from.identifier });
     const parent = to.identifier === doc.identifier ? null : places.get(to.identifier);
@@ -217,14 +224,14 @@ export function readCase(file: string): Read<StandardsFile> {
 }
 
 type Column = (typeof STANDARD_COLUMNS)[number];
-const CsvRow = z.object({
+const CsvRow = type({
   id: text(200),
-  code: text(200).min(1),
-  text: text(20_000).min(1),
+  code: text(200).atLeastLength(1),
+  text: text(20_000).atLeastLength(1),
   subject: text(500),
   grade: text(200),
   parent_code: text(200),
-} satisfies Record<Column, z.ZodType>);
+} satisfies Record<Column, type.Any>);
 
 /** "5", "K; 1; 2" or "9-12" as grades; blank is no grade in particular; undefined when it is neither. */
 function csvGrades(cell: string): number[] | undefined {
@@ -281,16 +288,16 @@ export function readStandardsCsv(
     const cell = (c: Column) =>
       // Our own download marks text such as "-5" with a quote, so a spreadsheet doesn't run it.
       (cells[names.indexOf(c)] ?? "").trim().replace(/^'(?=[=+\-@])/, "");
-    const parsed = CsvRow.safeParse(Object.fromEntries(STANDARD_COLUMNS.map((c) => [c, cell(c)])));
-    if (!parsed.success) {
-      const issue = parsed.error.issues[0];
+    const parsed = CsvRow(Object.fromEntries(STANDARD_COLUMNS.map((c) => [c, cell(c)])));
+    if (parsed instanceof type.errors) {
+      const issue = parsed.issues[0];
       return no({
-        code: issue?.code === "too_small" ? "missingValue" : "badValue",
+        code: issue?.code === "minLength" ? "missingValue" : "badValue",
         row,
-        detail: fieldOf(parsed.error),
+        detail: fieldOf(parsed),
       });
     }
-    const { id, code, text: wording, subject, grade, parent_code: parentCode } = parsed.data;
+    const { id, code, text: wording, subject, grade, parent_code: parentCode } = parsed;
     const grades = csvGrades(grade);
     if (!grades) return no({ code: "badGrade", row, detail: grade });
     if (byCode.has(code)) return no({ code: "duplicateCode", row, detail: code });

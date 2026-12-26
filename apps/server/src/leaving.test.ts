@@ -505,7 +505,7 @@ describePostgres("a student's last day (issue 948)", () => {
   });
 
   it("refuses everyone who doesn't manage people, and anyone who isn't a student", async () => {
-    const none = PersonId.parse("student-none");
+    const none = PersonId.assert("student-none");
     const principal = as(DEMO.principal);
     const { roles } = await principal.core.permissions();
     await principal.core.saveRole({

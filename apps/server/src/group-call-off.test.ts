@@ -1,8 +1,9 @@
 // Needs PostgreSQL: set CONTROL_DATABASE_URL (CI does). Issue 964: who may call off one meeting of a
 // group, who is told what, putting it back, and what the calendar, its feed and the register show.
+import "@school-os/contract/arktype.config";
 import { ORPCError } from "@orpc/server";
-import { z } from "zod";
-import { PersonId } from "@school-os/contract";
+import { type } from "arktype";
+import { valid, PersonId } from "@school-os/contract";
 import { eq, inArray } from "drizzle-orm";
 import { DEMO, generateDataset } from "@school-os/fake-data";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -55,13 +56,13 @@ describePostgres("calling off a group's meeting on PostgreSQL", () => {
     await dbs.drop();
   }, 60_000);
 
-  const Refusal = z.object({ reason: z.string() });
+  const Refusal = type({ reason: "string" });
   const as = serverAs(() => app);
   const code = (p: Promise<unknown>) =>
     p.then(
       () => "ok",
       (e: unknown) =>
-        e instanceof ORPCError ? (Refusal.safeParse(e.data).data?.reason ?? e.code) : String(e),
+        e instanceof ORPCError ? (valid(Refusal, e.data)?.reason ?? e.code) : String(e),
     );
   const t = () => index.schoolSchema;
   let changes = 0;
@@ -246,13 +247,13 @@ describePostgres("calling off a group's meeting on PostgreSQL", () => {
     const set = (staffIds: string[]) =>
       school.db
         .update(t().studentGroup)
-        .set({ studentIds: [], staffIds: staffIds.map((id) => PersonId.parse(id)) })
+        .set({ studentIds: [], staffIds: staffIds.map((id) => PersonId.assert(id)) })
         .where(eq(t().studentGroup.id, soccer.id));
     const left = (leftOn: string | null) =>
       school.db
         .update(t().person)
         .set({ leftOn })
-        .where(eq(t().person.id, PersonId.parse(gone)));
+        .where(eq(t().person.id, PersonId.assert(gone)));
     await set([coach, other, gone]);
     await left("2026-12-01");
     try {
@@ -374,7 +375,7 @@ describePostgres("calling off a group's meeting on PostgreSQL", () => {
       as(coach).attendance.takeGroup({
         groupId: soccer.id,
         date: today,
-        entries: [{ studentId: PersonId.parse(soccer.studentIds[0]), status: "absent" }],
+        entries: [{ studentId: PersonId.assert(soccer.studentIds[0]), status: "absent" }],
       });
     const register = () => as(coach).attendance.groupToday({ groupId: soccer.id });
     const first = off(coach, today);

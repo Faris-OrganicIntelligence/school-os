@@ -3,8 +3,9 @@
 // the trail in comment order (GitHub's comment IDs only grow) gives every reader the same winner, so
 // a thread posts its claim, reads the trail back, and backs off if an earlier claim is still live.
 // Times come from GitHub's comment timestamps, not the agents' clocks.
+import "../../packages/contract/src/arktype.config.ts";
 import { randomUUID } from "node:crypto";
-import * as z from "zod";
+import { type } from "arktype";
 
 export const LEASE_HOURS = 4;
 export const CLAIMED_LABEL = "agent:claimed";
@@ -12,23 +13,23 @@ const READY_LABEL = "ready-for-agent";
 const LEASE_MS = LEASE_HOURS * 60 * 60 * 1000;
 const MARKER = /<!-- school-os:claim (\{.*\}) -->/s;
 
-const ClaimEvent = z.object({
-  kind: z.literal("claim"),
-  claimId: z.string(),
-  agent: z.string(),
-  branch: z.string(),
-  scope: z.array(z.string()),
-  claimedAt: z.string(),
-  expiresAt: z.string(),
-  pr: z.string().nullable(),
+const ClaimEvent = type({
+  kind: "'claim'",
+  claimId: "string",
+  agent: "string",
+  branch: "string",
+  scope: "string[]",
+  claimedAt: "string",
+  expiresAt: "string",
+  pr: "string | null",
 });
-const LeaseEvent = z.discriminatedUnion("kind", [
+const LeaseEvent = type.or(
   ClaimEvent,
-  z.object({ kind: z.literal("heartbeat"), claimId: z.string(), at: z.string() }),
-  z.object({ kind: z.literal("pr"), claimId: z.string(), pr: z.string(), at: z.string() }),
-  z.object({ kind: z.literal("release"), claimId: z.string(), reason: z.string(), at: z.string() }),
-]);
-type LeaseEvent = z.infer<typeof LeaseEvent>;
+  { kind: "'heartbeat'", claimId: "string", at: "string" },
+  { kind: "'pr'", claimId: "string", pr: "string", at: "string" },
+  { kind: "'release'", claimId: "string", reason: "string", at: "string" },
+);
+type LeaseEvent = typeof LeaseEvent.infer;
 
 export type Comment = { id: number; body: string; createdAt: string };
 export type PullRequest = {
@@ -97,8 +98,8 @@ function parseEvent(body: string): LeaseEvent | null {
   const json = MARKER.exec(body)?.[1];
   if (json === undefined) return null;
   try {
-    const parsed = LeaseEvent.safeParse(JSON.parse(json));
-    return parsed.success ? parsed.data : null;
+    const parsed = LeaseEvent(JSON.parse(json));
+    return parsed instanceof type.errors ? null : parsed;
   } catch {
     return null;
   }

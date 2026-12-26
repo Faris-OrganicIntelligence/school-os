@@ -1,4 +1,5 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
 import {
   Assignment,
   AssignmentDraft,
@@ -16,15 +17,15 @@ import { TaggedStandard } from "./standards.ts";
 import { PersonId, Section, SectionId } from "../schemas.ts";
 
 /** One piece of a student's work, with where it stands. */
-export const TodoItem = z.object({
+export const TodoItem = type({
   lineItem: LineItem,
   section: Section,
-  result: Result.nullable(),
+  result: Result.or("null"),
   /** "overdue" is past due and not turned in. */
-  state: z.enum(["overdue", "dueToday", "upcoming", "done"]),
+  state: "'overdue' | 'dueToday' | 'upcoming' | 'done'",
 });
 
-export type TodoItem = z.infer<typeof TodoItem>;
+export type TodoItem = typeof TodoItem.infer;
 
 export const assignmentsProcedures = {
   todo: api
@@ -35,14 +36,14 @@ export const assignmentsProcedures = {
     })
     .errors({ FORBIDDEN: {} })
     .input(ByStudent)
-    .output(z.array(TodoItem)),
+    .output(TodoItem.array()),
   toGrade: api
     .route({
       method: "GET",
       path: "/me/to-grade",
       summary: "Work in the signed-in teacher's classes waiting to be graded",
     })
-    .output(z.array(z.object({ lineItem: LineItem, section: Section, waiting: z.number().int() }))),
+    .output(type({ lineItem: LineItem, section: Section, waiting: "number.integer" }).array()),
   list: api
     .route({
       method: "GET",
@@ -52,10 +53,10 @@ export const assignmentsProcedures = {
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
     .input(BySection)
     .output(
-      z.object({
-        categories: z.array(Category),
-        students: z.number().int(),
-        assignments: z.array(z.object({ assignment: Assignment, turnedIn: z.number().int() })),
+      type({
+        categories: Category.array(),
+        students: "number.integer",
+        assignments: type({ assignment: Assignment, turnedIn: "number.integer" }).array(),
       }),
     ),
   get: api
@@ -66,16 +67,16 @@ export const assignmentsProcedures = {
         "One assignment, with a student's submission and result (the signed-in student by default)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ assignmentId: id, studentId: PersonId.min(1).optional() }))
+    .input(type({ assignmentId: id, "studentId?": PersonId.atLeastLength(1).or("undefined") }))
     .output(
-      z.object({
+      type({
         assignment: Assignment,
         section: Section,
-        submission: Submission.nullable(),
-        result: Result.nullable(),
+        submission: Submission.or("null"),
+        result: Result.or("null"),
         /** The result's score as the average counts it; null without a score to show. */
-        counted: ScoreAsCounted.nullable(),
-        standards: z.array(TaggedStandard),
+        counted: ScoreAsCounted.or("null"),
+        standards: TaggedStandard.array(),
       }),
     ),
   save: api
@@ -87,7 +88,7 @@ export const assignmentsProcedures = {
     .errors({ FORBIDDEN: apiErrors.FORBIDDEN, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(AssignmentDraft)
     /** With the version it made, for a form that stays open. */
-    .output(Assignment.extend({ version: z.string() })),
+    .output(Assignment.merge({ version: "string" })),
   submit: api
     .route({
       method: "PUT",
@@ -96,7 +97,7 @@ export const assignmentsProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(SubmissionDraft)
-    .output(z.object({ submission: Submission, result: Result })),
+    .output(type({ submission: Submission, result: Result })),
   queue: api
     .route({
       method: "GET",
@@ -104,15 +105,15 @@ export const assignmentsProcedures = {
       summary: "Every student's submission and result, for grading on one screen",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ assignmentId: id }))
+    .input(type({ assignmentId: id }))
     .output(
-      z.object({
+      type({
         assignment: Assignment,
         /** Changes with anything the assignment form saves; for the class's staff only. */
-        version: z.string(),
+        version: "string",
         section: Section,
-        entries: z.array(QueueEntry),
-        standards: z.array(TaggedStandard),
+        entries: QueueEntry.array(),
+        standards: TaggedStandard.array(),
       }),
     ),
   grade: api
@@ -133,7 +134,7 @@ export const assignmentsProcedures = {
     })
     .errors({ FORBIDDEN: apiErrors.FORBIDDEN, NOT_FOUND: {} })
     .input(DueDateInput)
-    .output(z.object({ dueAt: IsoDateTime })),
+    .output(type({ dueAt: IsoDateTime })),
   setPosted: api
     .route({
       method: "PUT",
@@ -141,7 +142,7 @@ export const assignmentsProcedures = {
       summary: "Post scores and comments to students and parents, or hold them",
     })
     .errors({ FORBIDDEN: apiErrors.FORBIDDEN, NOT_FOUND: {} })
-    .input(z.object({ assignmentId: id, posted: z.boolean() }))
+    .input(type({ assignmentId: id, posted: "boolean" }))
     .output(Assignment),
   copy: api
     .route({
@@ -151,6 +152,6 @@ export const assignmentsProcedures = {
         "Copy an assignment into another class the signed-in teacher teaches, held, without students' own due dates",
     })
     .errors({ FORBIDDEN: apiErrors.FORBIDDEN, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(z.object({ assignmentId: id, sectionId: SectionId.min(1) }))
+    .input(type({ assignmentId: id, sectionId: SectionId.atLeastLength(1) }))
     .output(Assignment),
 };

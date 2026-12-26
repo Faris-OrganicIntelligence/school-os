@@ -1,4 +1,5 @@
 // The only file in this module that talks to the API (ADR 0002).
+import "@school-os/contract/arktype.config";
 import {
   useInfiniteQuery,
   useMutation,
@@ -8,7 +9,7 @@ import {
 } from "@tanstack/react-query";
 import type { MessageCursor, MessageFilter } from "@school-os/contract";
 import { useApi, usePendingChanges } from "@school-os/contract/react";
-import { z } from "zod";
+import { type } from "arktype";
 
 export { useSetEnterToSend } from "@school-os/contract/react";
 
@@ -115,12 +116,12 @@ export function useSend({ onError }: { onError: (body: string) => void }) {
   );
 }
 
-const PendingReply = z.object({ threadId: z.string(), body: z.string() });
+const PendingReply = type({ threadId: "string", body: "string" });
 /** Replies to a thread saved on this device and not sent yet, oldest first. */
 export function usePendingReplies(threadId: string): string[] {
   return usePendingChanges("messaging.send").flatMap((input) => {
-    const reply = PendingReply.safeParse(input);
-    return reply.success && reply.data.threadId === threadId ? [reply.data.body] : [];
+    const reply = PendingReply(input);
+    return !(reply instanceof type.errors) && reply.threadId === threadId ? [reply.body] : [];
   });
 }
 

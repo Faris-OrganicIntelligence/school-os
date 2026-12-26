@@ -1,3 +1,5 @@
+import "./arktype.config.ts";
+import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 import { SafePath } from "./endpoints.ts";
 import { PushSubscription } from "./schemas.ts";
@@ -15,7 +17,7 @@ describe("push subscriptions", () => {
     "https://evilpush.apple.com.example/x",
     "https://notpush.apple.com/x",
   ])("refuses %s, which is not a browser push service", (endpoint) => {
-    expect(PushSubscription.safeParse({ endpoint, keys }).success).toBe(false);
+    expect(!(PushSubscription({ endpoint, keys }) instanceof type.errors)).toBe(false);
   });
   it.each([
     "https://fcm.googleapis.com/fcm/send/abc",
@@ -23,13 +25,13 @@ describe("push subscriptions", () => {
     "https://web.push.apple.com/abc",
     "https://wns2-par02p.notify.windows.com/w/?token=abc",
   ])("accepts %s", (endpoint) => {
-    expect(PushSubscription.safeParse({ endpoint, keys }).success).toBe(true);
+    expect(!(PushSubscription({ endpoint, keys }) instanceof type.errors)).toBe(true);
   });
 });
 
 describe("SafePath", () => {
   it.each(["/import", "/classes/s1/gradebook?tab=import", "/a/b#c"])("keeps %s", (path) => {
-    expect(SafePath.safeParse(path).success).toBe(true);
+    expect(!(SafePath(path) instanceof type.errors)).toBe(true);
   });
   it.each([
     "//evil.com",
@@ -41,6 +43,6 @@ describe("SafePath", () => {
     "",
     `/${"a".repeat(500)}`,
   ])("refuses %j", (path) => {
-    expect(SafePath.safeParse(path).success).toBe(false);
+    expect(!(SafePath(path) instanceof type.errors)).toBe(false);
   });
 });

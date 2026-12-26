@@ -1,3 +1,4 @@
+import "@school-os/contract/arktype.config";
 import {
   skipToken,
   useMutation,
@@ -21,8 +22,9 @@ import {
   useSyncExternalStore,
   type RefObject,
 } from "react";
-import { z } from "zod";
+import { type } from "arktype";
 import {
+  valid,
   errorKind,
   hubSend,
   PersonId,
@@ -100,36 +102,33 @@ export const ReadingTopic = createContext<(topicId: string | undefined) => void>
 export const StaffStatus = createContext<Update | undefined>(undefined);
 
 /* The event stream carries versions, scopes and who is typing. Never message text. */
-const StreamStatus = z.object({
-  kind: z.literal("updated"),
-  version: z.string(),
-  enabled: z.boolean(),
-  unread: z.int(),
-  alerts: z.int(),
-  reminders: z.int(),
-  latest: z
-    .object({
-      seq: z.int(),
-      messageId: z.string(),
-      topicId: z.string(),
-      kind: z.enum(["mention", "group", "reply", "direct", "follow"]),
-    })
-    .nullable(),
-  reminder: z.object({ at: z.string(), messageId: z.string(), topicId: z.string() }).nullable(),
-}) satisfies z.ZodType<Update>;
-const StreamChange = z.object({
-  scope: z.enum(["topic", "personal", "directory", "policy", "report"]),
-  topicId: z.string().nullish(),
-  channelId: z.string().nullish(),
-  structural: z.boolean().nullish(),
-  actorId: z.string().nullish(),
+const StreamStatus = type({
+  kind: "'updated'",
+  version: "string",
+  enabled: "boolean",
+  unread: "number.integer",
+  alerts: "number.integer",
+  reminders: "number.integer",
+  latest: type({
+    seq: "number.integer",
+    messageId: "string",
+    topicId: "string",
+    kind: "'mention' | 'group' | 'reply' | 'direct' | 'follow'",
+  }).or("null"),
+  reminder: type({ at: "string", messageId: "string", topicId: "string" }).or("null"),
+}) satisfies type.Any<Update>;
+const StreamChange = type({
+  scope: "'topic' | 'personal' | 'directory' | 'policy' | 'report'",
+  "topicId?": "string | null | undefined",
+  "channelId?": "string | null | undefined",
+  "structural?": "boolean | null | undefined",
+  "actorId?": "string | null | undefined",
 });
-const StreamTyping = z.object({ topicId: z.string(), people: z.array(PersonId) });
-function parseEvent<T>(schema: z.ZodType<T>, event: Event): T | undefined {
+const StreamTyping = type({ topicId: "string", people: PersonId.array() });
+function parseEvent<T>(schema: (data: unknown) => T | type.errors, event: Event): T | undefined {
   if (!(event instanceof MessageEvent) || typeof event.data !== "string") return undefined;
   try {
-    const parsed = schema.safeParse(JSON.parse(event.data));
-    return parsed.success ? parsed.data : undefined;
+    return valid(schema, JSON.parse(event.data));
   } catch {
     return undefined;
   }
@@ -197,12 +196,12 @@ async function checkDrafts(
   const queue = retained?.("staffHub.send");
   const invalid = new Map<string, "revoked">();
   for (const { input, key } of queue?.items ?? []) {
-    const parsed = hubSend.safeParse(input);
-    if (!parsed.success) {
+    const parsed = hubSend(input);
+    if (parsed instanceof type.errors) {
       invalid.set(key, "revoked");
       continue;
     }
-    const { target, quote, clientId } = parsed.data;
+    const { target, quote, clientId } = parsed;
     local.push({ address: draftAddress(target, quote, clientId), queuedKey: key });
   }
   queue?.clear(invalid);
@@ -809,8 +808,8 @@ export function useUploads() {
 }
 export function usePending() {
   return useOutbox("staffHub.send").flatMap(({ input, retry, cancel }) => {
-    const parsed = hubSend.safeParse(input);
-    return parsed.success ? [{ send: parsed.data, retry, cancel }] : [];
+    const parsed = hubSend(input);
+    return parsed instanceof type.errors ? [] : [{ send: parsed, retry, cancel }];
   });
 }
 
@@ -1021,9 +1020,9 @@ export function useSend(savedKey: string) {
   return useMutation(
     api.send.mutationOptions({
       onMutate: async (variables) => {
-        const parsed = hubSend.safeParse(variables);
-        if (!parsed.success) return undefined;
-        const input = parsed.data;
+        const parsed = hubSend(variables);
+        if (parsed instanceof type.errors) return undefined;
+        const input = parsed;
         const { target } = input;
         // Offline, scheduled and poll sends wait in the outbox instead.
         if (target.kind !== "topic" || input.scheduledAt || input.poll || !navigator.onLine)
@@ -1067,7 +1066,7 @@ export function useSend(savedKey: string) {
     }),
   );
 }
-const sendInFlight = z.object({ clientId: z.string() });
+const sendInFlight = type({ clientId: "string" });
 /** Whether this reply still waits for the school's receipt. Until then nothing may call it sent. */
 export function useSending(m: HubMessage) {
   const mutationKey = useApi().staffHub.send.mutationKey();
@@ -1075,8 +1074,7 @@ export function useSending(m: HubMessage) {
     filters: {
       mutationKey,
       status: "pending",
-      predicate: ({ state }) =>
-        sendInFlight.safeParse(state.variables).data?.clientId === m.clientId,
+      predicate: ({ state }) => valid(sendInFlight, state.variables)?.clientId === m.clientId,
     },
     select: () => true,
   });

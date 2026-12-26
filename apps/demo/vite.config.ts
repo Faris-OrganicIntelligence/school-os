@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { buildChecks } from "../web/build-checks.ts";
 import { buildRecap } from "../web/recap.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -99,7 +100,8 @@ export default defineConfig({
       { find: /^(nodemailer|web-push|@aws-sdk\/client-s3|\.\/pdf-text\.ts)$/, replacement: node },
     ],
   },
-  plugins: [react(), tailwindcss(), demoPage],
+  // The page only: the worker runs the server's code, which reads its own checks as it runs.
+  plugins: [buildChecks, react(), tailwindcss(), demoPage],
   worker: { format: "es", plugins: () => [readAtBuild] },
   build: { outDir: at("dist"), emptyOutDir: true, assetsInlineLimit: 0, target: "es2023" },
   preview: { port: 4392, strictPort: true },

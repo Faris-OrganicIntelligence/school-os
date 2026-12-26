@@ -37,5 +37,5 @@ await setupSchool(db, id, {
   ],
 });
 // The development sign-in lists the Principal.
-await db.insert(t.devViewer).values({ personId: PersonId.parse(person.id), position: 0 });
+await db.insert(t.devViewer).values({ personId: PersonId.assert(person.id), position: 0 });
 await closeAll();

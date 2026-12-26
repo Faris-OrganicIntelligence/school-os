@@ -142,7 +142,7 @@ describe("proposeFamilies", () => {
     );
     const existing = [
       {
-        id: PersonId.parse("s1"),
+        id: PersonId.assert("s1"),
         roles: ["student"],
         givenName: "Ali",
         familyName: "Khan",
@@ -165,7 +165,7 @@ describe("proposeFamilies", () => {
 
 describe("importPlanFor", () => {
   const parent: Person = {
-    id: PersonId.parse("p-1"),
+    id: PersonId.assert("p-1"),
     schoolId: "s",
     givenName: "Huda",
     familyName: "Najjar",
@@ -211,7 +211,7 @@ describe("importPlanFor", () => {
 describe("re-running an import", () => {
   const withId = (...lines: string[]) => [`student_id,${header}`, ...lines].join("\n");
   const yusuf: Person = {
-    id: PersonId.parse("p-yusuf"),
+    id: PersonId.assert("p-yusuf"),
     schoolId: "s",
     givenName: "Yusuf",
     familyName: "Najjar",
@@ -220,7 +220,7 @@ describe("re-running an import", () => {
     access: [],
   };
   const huda: Person = {
-    id: PersonId.parse("p-huda"),
+    id: PersonId.assert("p-huda"),
     schoolId: "s",
     givenName: "Huda",
     familyName: "Najjar",
@@ -278,7 +278,7 @@ describe("re-running an import", () => {
   });
 
   it("lists nothing to do for the file it just imported, and a mixed file's real changes only", () => {
-    const maryam: Person = { ...yusuf, id: PersonId.parse("p-maryam"), givenName: "Maryam" };
+    const maryam: Person = { ...yusuf, id: PersonId.assert("p-maryam"), givenName: "Maryam" };
     const rows = [
       "S-1,Yusuf,Najjar,3,Huda,Najjar,huda@example.org,",
       "S-2,Maryam,Najjar,3,Huda,Najjar,huda@example.org,",
@@ -307,7 +307,7 @@ describe("re-running an import", () => {
   });
 
   it("lists a new link between a parent and a child who are both here, and only the missing one", () => {
-    const maryam: Person = { ...yusuf, id: PersonId.parse("p-maryam"), givenName: "Maryam" };
+    const maryam: Person = { ...yusuf, id: PersonId.assert("p-maryam"), givenName: "Maryam" };
     const file = withId(
       "S-1,Yusuf,Najjar,3,Huda,Najjar,huda@example.org,",
       "S-2,Maryam,Najjar,3,Huda,Najjar,huda@example.org,",
@@ -333,7 +333,7 @@ describe("re-running an import", () => {
   });
 
   it("lists a child who joins their brother's family, when their parent is linked to both", () => {
-    const maryam: Person = { ...yusuf, id: PersonId.parse("p-maryam"), givenName: "Maryam" };
+    const maryam: Person = { ...yusuf, id: PersonId.assert("p-maryam"), givenName: "Maryam" };
     const file = withId(
       "S-1,Yusuf,Najjar,3,Huda,Najjar,huda@example.org,",
       "S-2,Maryam,Najjar,3,Huda,Najjar,huda@example.org,",
@@ -388,7 +388,7 @@ describe("re-running an import", () => {
       ["guardian", "becomesParent", "Huda Najjar", undefined],
     ]);
     // Joining a family, in a family read before the row that renames the child.
-    const maryam: Person = { ...yusuf, id: PersonId.parse("p-maryam"), givenName: "Maryam" };
+    const maryam: Person = { ...yusuf, id: PersonId.assert("p-maryam"), givenName: "Maryam" };
     const file = withId(
       `S-1,Yusuf,Najjar,3,${other}`,
       `S-2,Maryam,Najjar,3,${other}`,
@@ -464,7 +464,7 @@ describe("re-running an import", () => {
   });
 
   it("doesn't ask again about families that are all already imported", () => {
-    const amal: Person = { ...yusuf, id: PersonId.parse("p-amal"), givenName: "Amal" };
+    const amal: Person = { ...yusuf, id: PersonId.assert("p-amal"), givenName: "Amal" };
     const refs = [...known.refs, { ...known.refs[0]!, sourceId: "S-9", recordId: amal.id }];
     const file = withId(
       "S-1,Yusuf,Najjar,3,Huda,Najjar,huda@example.org,",
@@ -489,7 +489,7 @@ describe("re-running an import", () => {
   it("finds a guardian with no email or phone again by their child, so a re-run adds nobody twice", () => {
     const sami: Person = {
       ...huda,
-      id: PersonId.parse("p-sami"),
+      id: PersonId.assert("p-sami"),
       givenName: "Sami",
       email: undefined,
     };
@@ -539,7 +539,7 @@ describe("re-running an import", () => {
   });
 
   it("re-runs a file with no student IDs without asking again or adding anyone twice", () => {
-    const maryam: Person = { ...yusuf, id: PersonId.parse("p-maryam"), givenName: "Maryam" };
+    const maryam: Person = { ...yusuf, id: PersonId.assert("p-maryam"), givenName: "Maryam" };
     const file = csv(
       "Yusuf,Najjar,3,Huda,Najjar,huda@example.org,813-555-0101",
       "Maryam,Najjar,3,Huda,Najjar,huda@example.org,813-555-0101",
@@ -603,7 +603,7 @@ describe("re-running an import", () => {
 describe("a new child on several rows", () => {
   const withId = (...lines: string[]) => [`student_id,${header}`, ...lines].join("\n");
   const noor: Person = {
-    id: PersonId.parse("p-noor"),
+    id: PersonId.assert("p-noor"),
     schoolId: "s",
     givenName: "Noor",
     familyName: "Rahal",
@@ -670,7 +670,7 @@ describe("a new child on several rows", () => {
 
 describe("a row left out", () => {
   const person = (id: string, p: Partial<Person>): Person => ({
-    id: PersonId.parse(id),
+    id: PersonId.assert(id),
     schoolId: "s",
     givenName: "Kai",
     familyName: "Other",
@@ -760,7 +760,7 @@ describe("a row left out", () => {
 
 describe("an answer to a question that changes", () => {
   const person = (id: string, p: Partial<Person>): Person => ({
-    id: PersonId.parse(id),
+    id: PersonId.assert(id),
     schoolId: "s",
     givenName: "Kai",
     familyName: "Other",
@@ -942,7 +942,7 @@ describe("a big file", () => {
     const existing = Array.from({ length: 300 }, (_, i): Person => ({
       get id() {
         reads++;
-        return PersonId.parse(`p-${i}`);
+        return PersonId.assert(`p-${i}`);
       },
       schoolId: "s",
       givenName: `Child${i}`,

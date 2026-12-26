@@ -217,7 +217,7 @@ describePostgres("core contract and refusals", () => {
     const teacher = as(DEMO.teacher);
     const parent = as(DEMO.parent);
     const otherFamily = as("guardian-2"); // Their student-3 is in DEMO.teacher's Math 8.
-    const student3 = PersonId.parse("student-3");
+    const student3 = PersonId.assert("student-3");
     const ids = async (c: ApiClient) => (await c.conferences.list()).map((x) => x.id);
     const run = { date, time: "09:00", minutes: 15, count: 2 };
     expect(await code(parent.conferences.offer(run))).toBe("FORBIDDEN");

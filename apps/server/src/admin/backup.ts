@@ -1,5 +1,6 @@
 // Backup, export and restore of a school's data and stored files. A backup is written atomically and
 // ends with its checksum; a restore sets the current data aside and puts it back if anything fails.
+import "@school-os/contract/arktype.config";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
@@ -8,7 +9,8 @@ import { eq, sql } from "drizzle-orm";
 import { controlDb, controlSchema, schoolDb, type SchoolDb } from "../db/index.ts";
 import { migrateSchool, readJournal, SCHOOL_MIGRATIONS } from "../db/migrate.ts";
 import { createStorage, type FileStorage } from "../storage.ts";
-import * as z from "zod";
+import { type } from "arktype";
+import { valid, UtcDateTime } from "@school-os/contract";
 import {
   AdminError,
   connect,
@@ -19,36 +21,35 @@ import {
   schoolIds,
 } from "./context.ts";
 
-const backupFields = {
-  schoolId: z.string().min(1),
-  takenAt: z.iso.datetime(),
+const BackupFields = type({
+  schoolId: "string >= 1",
+  takenAt: UtcDateTime,
   /** Migrations applied when the backup was taken; an upgrade rollback restores to this schema. */
-  migrations: z.number().int().nonnegative().optional(),
+  "migrations?": "number.integer >= 0 | undefined",
   /** File-storage keys at backup time; the files stay in storage. */
-  files: z.array(z.string()),
+  files: "string[]",
   /** Older backups predate numbered staff messages and membership changes. */
-  sequences: z.record(z.string(), z.string().regex(/^\d+$/)).optional(),
-  tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
-};
-const BackupFile2 = z.object({
-  format: z.literal(2),
-  ...backupFields,
-  migrations: z.number().int().nonnegative(),
-  /** The school's control-database entry, without its database URL (it holds a password). */
-  control: z.object({ hostname: z.string(), sessionsRevokedAt: z.string().nullable() }),
-  /** SHA-256 of every byte before `,"sha256"`: a truncated or edited file fails it. */
-  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  "sequences?": type({ "[string]": /^\d+$/ }).or("undefined"),
+  tables: "Record<string, Record<string, unknown>[]>",
 });
-const BackupFile = z.discriminatedUnion("format", [
+const BackupFile2 = BackupFields.merge({
+  format: "2",
+  migrations: "number.integer >= 0",
+  /** The school's control-database entry, without its database URL (it holds a password). */
+  control: { hostname: "string", sessionsRevokedAt: "string | null" },
+  /** SHA-256 of every byte before `,"sha256"`: a truncated or edited file fails it. */
+  sha256: /^[0-9a-f]{64}$/,
+});
+const BackupFile = type.or(
   // Written before checksums; still restorable.
-  z.object({ format: z.literal(1), ...backupFields }),
+  BackupFields.merge({ format: "1" }),
   BackupFile2,
-]);
-type BackupFile = z.infer<typeof BackupFile>;
+);
+type BackupFile = typeof BackupFile.infer;
 const CHECKSUM_FIELD = ',"sha256":"';
 /** Starts the school's rows, after everything else a backup says about itself. */
 const TABLES_FIELD = ',"tables":{';
-const BackupHead = BackupFile2.omit({ tables: true, sha256: true });
+const BackupHead = BackupFile2.omit("tables", "sha256");
 
 /** Reads and checks a backup file. Throws `bad_backup` for anything that isn't a whole, valid one. */
 export async function readBackup(file: string): Promise<BackupFile> {
@@ -71,15 +72,15 @@ export async function readBackup(file: string): Promise<BackupFile> {
     // The parser's own message quotes the file, which holds people's names.
     throw bad("it is not valid JSON (damaged or cut short).");
   }
-  const result = BackupFile.safeParse(parsed);
-  if (!result.success) throw bad(z.prettifyError(result.error));
-  if (result.data.format === 2) {
+  const result = BackupFile(parsed);
+  if (result instanceof type.errors) throw bad(result.summary);
+  if (result.format === 2) {
     const sum = createHash("sha256")
       .update(text.slice(0, text.lastIndexOf(CHECKSUM_FIELD)))
       .digest("hex");
-    if (sum !== result.data.sha256) throw bad("its checksum does not match (damaged or edited).");
+    if (sum !== result.sha256) throw bad("its checksum does not match (damaged or edited).");
   }
-  return result.data;
+  return result;
 }
 
 /**
@@ -108,7 +109,7 @@ export async function readBackupHead(file: string) {
   }
   if (head === undefined || held.toString() !== `${CHECKSUM_FIELD}${hash.digest("hex")}"}`)
     return undefined;
-  return BackupHead.safeParse(JSON.parse(head)).data;
+  return valid(BackupHead, JSON.parse(head));
 }
 
 type Row = Record<string, unknown>;

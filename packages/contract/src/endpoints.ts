@@ -1,4 +1,5 @@
-import * as z from "zod";
+import "./arktype.config.ts";
+import { type } from "arktype";
 // Outbound URLs that users give the server (webhooks, push subscriptions). Both adapters of the
 // contract apply the same rule, so it lives here.
 
@@ -73,14 +74,11 @@ const BASE = "http://school.invalid";
  * no backslash (browsers read "/\x" as "//x"), and stays on the same origin once parsed (tabs and
  * newlines are dropped by the parser, so "/\t/x" would become "//x").
  */
-export const SafePath = z
-  .string()
-  .max(500)
-  .refine(
-    (p) =>
-      p.startsWith("/") &&
+export const SafePath = type("string <= 500").narrow(
+  (p, ctx) =>
+    (p.startsWith("/") &&
       !p.startsWith("//") &&
       !p.includes("\\") &&
-      URL.parse(p, BASE)?.origin === BASE,
-    "Must be a path on this site",
-  );
+      URL.parse(p, BASE)?.origin === BASE) ||
+    ctx.reject({ message: "Must be a path on this site" }),
+);

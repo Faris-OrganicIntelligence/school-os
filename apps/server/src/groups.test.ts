@@ -94,7 +94,7 @@ describePostgres("groups on PostgreSQL", () => {
     const principal = as(DEMO.principal);
     const byHand = await principal.core.saveGroup({
       name: "Front desk",
-      members: { kind: "people", personIds: [PersonId.parse(DEMO.billing)] },
+      members: { kind: "people", personIds: [PersonId.assert(DEMO.billing)] },
       roles: [],
     });
     const pickable = data.people
@@ -116,7 +116,7 @@ describePostgres("groups on PostgreSQL", () => {
     const meetings = async (personId: string, studentId?: string) => {
       const events = await as(personId).calendar.events({
         ...week,
-        ...(studentId && { studentId: PersonId.parse(studentId) }),
+        ...(studentId && { studentId: PersonId.assert(studentId) }),
       });
       const groupEvents = events.filter((e) => e.id.startsWith("group-meeting-"));
       expect(groupEvents.some(isSchoolEvent)).toBe(false);
@@ -263,7 +263,7 @@ describePostgres("groups on PostgreSQL", () => {
 
     // Someone who may change any notice but can't see the group learns nothing either.
     const editor = await role("Notice editor", ["readNotices", "changeAnnouncements"]);
-    const billingPerson = PersonId.parse(DEMO.billing);
+    const billingPerson = PersonId.assert(DEMO.billing);
     const give = (roleId: string, personId = billingPerson) =>
       principal.core.giveRole({ roleId, personId, scope: school });
     await give(editor.id);
@@ -284,10 +284,10 @@ describePostgres("groups on PostgreSQL", () => {
     await principal.core.takeRole({ roleId: manager.id, personId: billingPerson });
     expect(await ids(DEMO.billing)).not.toContain(hidden.id);
     const { schoolId: _, ...group } = reading;
-    const teacherParent = PersonId.parse(DEMO.teacherParent);
+    const teacherParent = PersonId.assert(DEMO.teacherParent);
     await give("role-billing", teacherParent);
     expect(await ids(DEMO.teacherParent)).not.toContain(hidden.id);
-    const child = PersonId.parse("student-1");
+    const child = PersonId.assert("student-1");
     const kids = new Set(
       data.guardianships.filter((x) => x.guardianId === teacherParent).map((x) => x.studentId),
     );
@@ -326,7 +326,7 @@ describePostgres("groups on PostgreSQL", () => {
     const poster = await role("Notice poster", ["sendAnnouncements"]);
     // A parent too, who counts as staff only while they hold a role.
     for (const who of [DEMO.billing, DEMO.teacher, DEMO.parent]) {
-      const personId = PersonId.parse(who);
+      const personId = PersonId.assert(who);
       await give(poster.id, personId);
       const own = await post(who, "Readers note from a poster", families);
       await principal.core.takeRole({ roleId: poster.id, personId });
@@ -340,7 +340,7 @@ describePostgres("groups on PostgreSQL", () => {
     const chess = await principal.groups.save({
       name: "Chess club",
       kindId: "activity",
-      ownerId: PersonId.parse(DEMO.teacher),
+      ownerId: PersonId.assert(DEMO.teacher),
       staffIds: [],
       studentIds: [],
       schedule: null,
@@ -622,7 +622,7 @@ describePostgres("groups on PostgreSQL", () => {
     const today = "2026-12-09";
     const section = data.sections.find(
       (x) =>
-        x.teacherIds.includes(PersonId.parse("staff-homeroom-3")) &&
+        x.teacherIds.includes(PersonId.assert("staff-homeroom-3")) &&
         x.studentIds.some((id) => reading.studentIds.includes(id)),
     )!;
     await as(DEMO.office).core.grantCover({
@@ -652,7 +652,7 @@ describePostgres("groups on PostgreSQL", () => {
     const send = (personId: string, groupId: string, studentIds: string[]) =>
       as(personId).messaging.start({
         groupId,
-        studentIds: studentIds.map((id) => PersonId.parse(id)),
+        studentIds: studentIds.map((id) => PersonId.assert(id)),
         subject: "Practice",
         body: "See you there.",
       });
@@ -665,7 +665,7 @@ describePostgres("groups on PostgreSQL", () => {
     const club = await principal.groups.save({
       name: "Lunch club",
       kindId: "activity",
-      ownerId: PersonId.parse("staff-homeroom-3"),
+      ownerId: PersonId.assert("staff-homeroom-3"),
       staffIds: [],
       studentIds: mine,
       schedule: null,
@@ -691,8 +691,8 @@ describePostgres("groups on PostgreSQL", () => {
       // A guardian the office has stopped messages with is left out, as from a class (issue 789).
       const two = list.find((s) => s.guardians.length > 1);
       const contact = {
-        studentId: PersonId.parse(two?.student.id),
-        guardianId: PersonId.parse(two?.guardians[0]?.id),
+        studentId: PersonId.assert(two?.student.id),
+        guardianId: PersonId.assert(two?.guardians[0]?.id),
         reason: "Order on file",
       };
       await as(DEMO.office).students.setNoContact({ ...contact, on: true, was: null });
@@ -717,8 +717,8 @@ describePostgres("groups on PostgreSQL", () => {
     const group = await as(DEMO.principal).groups.save({
       name: "Book fair",
       kindId: "activity",
-      ownerId: PersonId.parse("staff-homeroom-3"),
-      staffIds: [PersonId.parse(DEMO.billing)],
+      ownerId: PersonId.assert("staff-homeroom-3"),
+      staffIds: [PersonId.assert(DEMO.billing)],
       studentIds: [],
       schedule: null,
     });

@@ -44,7 +44,7 @@ const manifest = (
     events: { sends: [], receives: [] },
   }) satisfies ModuleManifest;
 const person = (roles: Person["roles"], title?: string): Person => ({
-  id: PersonId.parse("p"),
+  id: PersonId.assert("p"),
   schoolId: "s",
   givenName: "A",
   familyName: "B",

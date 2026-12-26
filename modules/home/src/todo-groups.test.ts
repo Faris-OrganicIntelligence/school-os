@@ -4,7 +4,7 @@ import { groupByDay, visibleGroups } from "./todo-groups.ts";
 
 const TODAY = "2026-12-09";
 const section = {
-  id: SectionId.parse("math"),
+  id: SectionId.assert("math"),
   schoolId: "s",
   courseName: "Math 7",
   subject: "math",
@@ -20,7 +20,7 @@ const item = (id: string, due: string, state: TodoItem["state"]): TodoItem => ({
   lineItem: {
     id,
     schoolId: "s",
-    sectionId: SectionId.parse("math"),
+    sectionId: SectionId.assert("math"),
     categoryId: "hw",
     gradingPeriodId: "q2",
     title: id,

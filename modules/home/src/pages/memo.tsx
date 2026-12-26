@@ -1,5 +1,8 @@
 import { useSourceTarget } from "@school-os/ui/lib/source-target";
 import {
+  MEMO_PLACES,
+  MEMO_READERS,
+  valid,
   canAnnounce,
   errorKind,
   hasRole,
@@ -1396,7 +1399,7 @@ function ItemDialog({
   // The deleted group stays chosen, under a name that says so, until another is picked.
   if (groupGone && !audiences.some((a) => a.value === choice))
     audiences.push({ value: choice, label: t("memo.held.groupGone") });
-  const readers = MemoReaders.options.map((r) => ({ value: r, label: t(`memo.readers.${r}`) }));
+  const readers = MEMO_READERS.map((r) => ({ value: r, label: t(`memo.readers.${r}`) }));
   const dateKinds = (["none", "day", "event"] as const).map((k) => ({
     value: k,
     label: t(`memo.dateKinds.${k}`),
@@ -1427,7 +1430,7 @@ function ItemDialog({
   const books = parentsBook(audienceOf(choice, to));
   const places = [
     { value: "none", label: t("memo.noButton") },
-    ...MemoPlace.options.map((p) => ({ value: p, label: placeLabel(p, books) })),
+    ...MEMO_PLACES.map((p) => ({ value: p, label: placeLabel(p, books) })),
   ];
 
   return (
@@ -1588,7 +1591,7 @@ function ItemDialog({
               label={t("memo.readersLabel")}
               options={readers}
               value={to}
-              onChange={(v) => setTo(MemoReaders.catch("both").parse(v))}
+              onChange={(v) => setTo(valid(MemoReaders, v) ?? "both")}
             />
           )}
           <ChoiceField
@@ -1643,7 +1646,7 @@ function ItemDialog({
             label={t("memo.button")}
             options={places}
             value={place}
-            onChange={(v) => setPlace(MemoPlace.safeParse(v).data ?? "none")}
+            onChange={(v) => setPlace(valid(MemoPlace, v) ?? "none")}
           />
 
           {message && (

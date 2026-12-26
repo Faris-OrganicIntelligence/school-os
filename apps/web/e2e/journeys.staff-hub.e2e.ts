@@ -1,5 +1,6 @@
+import "@school-os/contract/arktype.config";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { z } from "zod";
+import { type } from "arktype";
 import { open, test } from "./people.ts";
 import { slowFrames } from "./slow-frames.ts";
 
@@ -9,12 +10,13 @@ import { slowFrames } from "./slow-frames.ts";
 test.describe.configure({ mode: "default", timeout: 120_000 });
 
 /** The front page's answer on the wire, with at least one thing waiting. */
-const Front = z.object({
-  json: z.looseObject({
-    items: z.array(z.looseObject({ topicId: z.string() })).nonempty(),
-  }),
+const Front = type({
+  json: {
+    "+": "ignore",
+    items: type({ "+": "ignore", topicId: "string" }).array().atLeastLength(1),
+  },
 });
-const Inbox = z.object({ json: z.looseObject({ more: z.boolean() }) });
+const Inbox = type({ json: { "+": "ignore", more: "boolean" } });
 const needs = (page: Page) => page.getByRole("region", { name: "Needs you" });
 const places = (page: Page) => page.getByRole("navigation", { name: "Staff Hub places" });
 const button = (page: Page, name: string | RegExp) =>
@@ -447,7 +449,7 @@ test("People stays on the front page when every private chat is waiting (issue 8
   // With older private chats not loaded, it must not claim that all of them are waiting.
   await billing.route("**/rpc/staffHub/inbox", async (route) => {
     const response = await route.fetch();
-    const body = Inbox.parse(await response.json());
+    const body = Inbox.assert(await response.json());
     body.json.more = true;
     await route.fulfill({ response, json: body });
   });
@@ -506,7 +508,7 @@ test("a failed load says so beside the conversations, and a long list has more (
   // Forty-five waiting conversations, made from the real first one.
   await teacher.route(front, async (route) => {
     const response = await route.fetch();
-    const body = Front.parse(await response.json());
+    const body = Front.assert(await response.json());
     const [first] = body.json.items;
     body.json.items = Array.from({ length: 45 }, (_, i) => ({ ...first, topicId: `many-${i}` }));
     await route.fulfill({ response, json: body });
@@ -519,17 +521,15 @@ test("a failed load says so beside the conversations, and a long list has more (
   await expect(rows.nth(40).getByRole("button").first()).toBeFocused();
 });
 
-const Receipt = z.object({ topicId: z.string() });
-const HistoryPage = z.object({
-  topic: z.object({ audience: z.string(), unread: z.int() }),
-  messages: z.array(
-    z.object({
-      id: z.string(),
-      seq: z.int(),
-      body: z.string(),
-      reactions: z.array(z.object({ count: z.int() })),
-    }),
-  ),
+const Receipt = type({ topicId: "string" });
+const HistoryPage = type({
+  topic: { audience: "string", unread: "number.integer" },
+  messages: type({
+    id: "string",
+    seq: "number.integer",
+    body: "string",
+    reactions: type({ count: "number.integer" }).array(),
+  }).array(),
 });
 /** One Staff Hub call as whoever is signed in on `page`, for a colleague whose screen doesn't matter. */
 async function call(page: Page, procedure: string, json: object) {
@@ -538,12 +538,12 @@ async function call(page: Page, procedure: string, json: object) {
     data: { json },
   });
   expect(response.status(), await response.text()).toBe(200);
-  return z.object({ json: z.unknown() }).parse(await response.json()).json;
+  return type({ "json?": "unknown" }).assert(await response.json()).json;
 }
 
 /** Sends as `senderId`, whoever is signed in on `page`. */
 const send = async (page: Page, senderId: string, target: object, body: string) =>
-  Receipt.parse(
+  Receipt.assert(
     await call(page, "send", {
       clientId: crypto.randomUUID(),
       senderId,
@@ -567,7 +567,7 @@ async function longChat(office: Page, third: string, words: (n: number) => strin
   const post = (body: string) => send(office, "staff-office", target, body);
   const { topicId } = await post(words(1));
   const history = async (input: object = {}, page = office) =>
-    HistoryPage.parse(await call(page, "history", { topicId, ...input }));
+    HistoryPage.assert(await call(page, "history", { topicId, ...input }));
   target = { kind: "topic", topicId, audience: (await history()).topic.audience };
   for (let n = 2; n <= total; n += 1) await post(words(n));
   const newest = (await history()).messages;
@@ -790,7 +790,7 @@ for (const phone of [false, true])
       .getByRole("region", { name: "History" })
       .evaluate((el) => el.scrollTo(0, el.scrollHeight));
     await expect.poll(unread).toBe(0);
-    const reacted = z.object({ id: z.string() }).parse((await history()).messages.at(-1));
+    const reacted = type({ id: "string" }).assert((await history()).messages.at(-1));
     await call(office, "act", {
       messageId: reacted.id,
       action: { kind: "react", emoji: "👍", active: true },
@@ -810,7 +810,7 @@ test("a conversation merged or split while someone has it open shows what they h
   const reader = await as("staff-math", { refused: 400 });
   await open(reader, "/staff-hub");
   const name = "Journey 989 shelves";
-  const { id: channelId } = z.object({ id: z.string() }).parse(
+  const { id: channelId } = type({ id: "string" }).assert(
     await call(principal, "channel", {
       kind: "create",
       name,
@@ -827,14 +827,14 @@ test("a conversation merged or split while someone has it open shows what they h
       },
     }),
   );
-  const Directory = z.object({
-    channels: z.array(z.object({ id: z.string(), audience: z.string() })),
+  const Directory = type({
+    channels: type({ id: "string", audience: "string" }).array(),
   });
   const history = async (topicId: string, page = principal) =>
-    HistoryPage.parse(await call(page, "history", { topicId }));
+    HistoryPage.assert(await call(page, "history", { topicId }));
   /** A topic someone starts in the channel, and how to write more in it. */
   const start = async (page: Page, senderId: string, body: string) => {
-    const audience = Directory.parse(await call(page, "directory", {})).channels.find(
+    const audience = Directory.assert(await call(page, "directory", {})).channels.find(
       (channel) => channel.id === channelId,
     )?.audience;
     const title = body;
@@ -942,7 +942,7 @@ test("on a shared device, going to the first unread message keeps an unsent repl
   await row(30).evaluate((el) => el.scrollIntoView({ block: "center" }));
   await marked;
   const unread = async () =>
-    HistoryPage.parse(await call(reader, "history", { topicId })).topic.unread;
+    HistoryPage.assert(await call(reader, "history", { topicId })).topic.unread;
   await expect.poll(unread).toBeLessThan(40);
   const next = 65 - (await unread()) + 1;
   const firstUnread = async () => {
@@ -987,7 +987,7 @@ test("going to a day or the first unread message on the open page never brings o
   await open(reader, `/staff-hub?topic=${topicId}`);
   const { said, row, readAt } = messageList(reader, words);
   const unread = async () =>
-    HistoryPage.parse(await call(reader, "history", { topicId })).topic.unread;
+    HistoryPage.assert(await call(reader, "history", { topicId })).topic.unread;
   await expect(row(1)).toBeInViewport();
   await readAt(6);
   await expect.poll(unread).toBeLessThan(30);
@@ -1251,7 +1251,7 @@ test("on a shared device, an unsent reply ends when they are taken out of the ch
   await open(principal, "/staff-hub");
   const reader = await as("staff-math", { refused: 404 });
   const both = ["staff-principal", "staff-math"];
-  const { id: channelId } = z.object({ id: z.string() }).parse(
+  const { id: channelId } = type({ id: "string" }).assert(
     await call(principal, "channel", {
       kind: "create",
       name: "Journey 997 keys",
@@ -1269,9 +1269,8 @@ test("on a shared device, an unsent reply ends when they are taken out of the ch
     }),
   );
   const audience = async () =>
-    z
-      .object({ channels: z.array(z.object({ id: z.string(), audience: z.string() })) })
-      .parse(await call(principal, "directory", {}))
+    type({ channels: type({ id: "string", audience: "string" }).array() })
+      .assert(await call(principal, "directory", {}))
       .channels.find((channel) => channel.id === channelId)?.audience;
   const members = async (people: string[]) =>
     call(principal, "channel", {
@@ -1289,7 +1288,7 @@ test("on a shared device, an unsent reply ends when they are taken out of the ch
     { kind: "channel", channelId, title, audience: await audience() },
     title,
   );
-  const history = async () => HistoryPage.parse(await call(principal, "history", { topicId }));
+  const history = async () => HistoryPage.assert(await call(principal, "history", { topicId }));
   const { topic, messages } = await history();
   await call(principal, "send", {
     clientId: crypto.randomUUID(),

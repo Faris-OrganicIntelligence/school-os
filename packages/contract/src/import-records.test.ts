@@ -9,7 +9,7 @@ const file = (kind: keyof typeof RECORD_TEMPLATES, ...lines: string[]) =>
   ].join("\n");
 
 const teacher: Person = {
-  id: PersonId.parse("p-t"),
+  id: PersonId.assert("p-t"),
   schoolId: "s",
   givenName: "Amira",
   familyName: "Saleh",
@@ -18,7 +18,7 @@ const teacher: Person = {
   access: [],
 };
 const student: Person = {
-  id: PersonId.parse("p-s"),
+  id: PersonId.assert("p-s"),
   schoolId: "s",
   givenName: "Yusuf",
   familyName: "النجار",
@@ -27,7 +27,7 @@ const student: Person = {
   access: [],
 };
 const section: Section = {
-  id: SectionId.parse("sec-1"),
+  id: SectionId.assert("sec-1"),
   schoolId: "s",
   courseName: "Math 4",
   subject: "Math",
@@ -95,7 +95,7 @@ describe("staff import", () => {
 
   it("links a parent found by email without giving them a role", () => {
     // Roles come only from the Permissions page (issue 284).
-    const parent: Person = { ...teacher, id: PersonId.parse("p-p"), roles: ["parent"] };
+    const parent: Person = { ...teacher, id: PersonId.assert("p-p"), roles: ["parent"] };
     const plan = planRecords("staff", file("staff", "T-9,Amira,Saleh,amira@example.org,,"), {
       ...empty,
       people: [parent],
@@ -523,7 +523,7 @@ describe("a big file", () => {
       ...student,
       get id() {
         reads++;
-        return PersonId.parse(`p-${i}`);
+        return PersonId.assert(`p-${i}`);
       },
     }));
     const state = {

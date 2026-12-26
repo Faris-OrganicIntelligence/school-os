@@ -695,7 +695,7 @@ export function applyDecisions(
         childOf.set(l, keyOf(u.id, d === "same" ? undefined : familyAt.get(l))),
       );
     if (u.kind === "possibleDuplicate" && d === "same")
-      u.lines.forEach((l) => sameAs.set(l, PersonId.parse(u.detail)));
+      u.lines.forEach((l) => sameAs.set(l, PersonId.assert(u.detail)));
     if (u.kind === "sameSurnameNoContact" && d === "join") {
       const [a, b] = u.familyKeys.map((k) =>
         got(

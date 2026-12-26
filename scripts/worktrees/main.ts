@@ -1,9 +1,10 @@
 // `pnpm worktrees [status|prune] [--apply]`: see docs/branch-workflow.md#cleaning-up-worktrees.
+import "../../packages/contract/src/arktype.config.ts";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import * as z from "zod";
+import { type } from "arktype";
 import { devDatabase } from "../dev-database.ts";
 import {
   branchVerdicts,
@@ -74,18 +75,16 @@ function branches(): Branch[] {
   });
 }
 
-const PullRequests = z.array(
-  z.object({
-    number: z.number(),
-    state: z.enum(["OPEN", "CLOSED", "MERGED"]),
-    headRefName: z.string(),
-    headRefOid: z.string(),
-  }),
-);
+const PullRequests = type({
+  number: "number",
+  state: "'OPEN' | 'CLOSED' | 'MERGED'",
+  headRefName: "string",
+  headRefOid: "string",
+}).array();
 
 run("git", ["fetch", "--prune", "--quiet", "origin"]);
 const prs = latestPrs(
-  PullRequests.parse(
+  PullRequests.assert(
     JSON.parse(
       run("gh", [
         "pr",

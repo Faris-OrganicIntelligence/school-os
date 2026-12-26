@@ -1,4 +1,6 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
+import { ClockTime } from "../formats.ts";
 import { apiErrors } from "../errors.ts";
 import { api } from "../procedure.ts";
 import { IsoDateTime, SchoolScoped } from "../record.ts";
@@ -10,60 +12,48 @@ import { Person, PersonId } from "../schemas.ts";
  */
 export const STARTER_DRILL_KINDS = ["fire", "lockdown", "weather", "training"] as const;
 
-export const DrillKind = z.string().trim().min(1).max(60);
+export const DrillKind = type("string.trim").to("1 <= string <= 60");
 
 /** One safety drill or staff training the school held (issue 485). */
-export const Drill = SchoolScoped.extend({
+export const Drill = SchoolScoped.merge({
   kind: DrillKind,
-  heldOn: z.iso.date(),
+  heldOn: "string.date.iso.date",
   /** When it started, school-local "HH:MM". */
-  startsAt: z.iso.time({ precision: -1 }),
+  startsAt: ClockTime,
   /** Who ran it: a staff member or an outside trainer, as typed. */
-  ledBy: z.string().trim().min(1).max(120),
-  minutes: z.number().int().min(1).max(600),
-  notes: z.string().trim().max(2000),
+  ledBy: type("string.trim").to("1 <= string <= 120"),
+  minutes: "1 <= number.integer <= 600",
+  notes: type("string.trim").to("string <= 2000"),
   recordedById: PersonId,
   recordedAt: IsoDateTime,
 });
-export type Drill = z.infer<typeof Drill>;
+export type Drill = typeof Drill.infer;
 
-export const NewDrill = Drill.pick({
-  kind: true,
-  heldOn: true,
-  startsAt: true,
-  ledBy: true,
-  minutes: true,
-  notes: true,
-});
-export type NewDrill = z.infer<typeof NewDrill>;
+export const NewDrill = Drill.pick("kind", "heldOn", "startsAt", "ledBy", "minutes", "notes");
+export type NewDrill = typeof NewDrill.infer;
 
 /** A staff member's one follow-up action after a training, as the school asked (issue 541). */
-export const FollowUp = z.string().trim().max(500);
+export const FollowUp = type("string.trim").to("string <= 500");
 
 /** A staff member at a drill: present, and their follow-up action, empty until they add one (issue 541). */
-export const DrillAttendance = z.object({ personId: PersonId, followUp: FollowUp });
-export type DrillAttendance = z.infer<typeof DrillAttendance>;
+export const DrillAttendance = type({ personId: PersonId, followUp: FollowUp });
+export type DrillAttendance = typeof DrillAttendance.infer;
 
 /** A staff member's name, for the organiser's register and the report of who missed. */
-export const StaffName = Person.pick({
-  id: true,
-  givenName: true,
-  familyName: true,
-  arabicName: true,
-});
-export type StaffName = z.infer<typeof StaffName>;
+export const StaffName = Person.pick("id", "givenName", "familyName", "arabicName");
+export type StaffName = typeof StaffName.infer;
 
 /** One drill as the organiser reads it: everyone marked present. */
-export const DrillWithAttendance = Drill.extend({ attendance: z.array(DrillAttendance) });
-export type DrillWithAttendance = z.infer<typeof DrillWithAttendance>;
+export const DrillWithAttendance = Drill.merge({ attendance: DrillAttendance.array() });
+export type DrillWithAttendance = typeof DrillWithAttendance.infer;
 
 /** One drill as a staff member reads it: whether they were marked present, and their follow-up. */
 // Only when and what: the notes and who ran it stay with the drill log's own readers (docs/privacy.md).
-export const MyDrill = Drill.pick({ id: true, kind: true, heldOn: true, startsAt: true }).extend({
-  present: z.boolean(),
+export const MyDrill = Drill.pick("id", "kind", "heldOn", "startsAt").merge({
+  present: "boolean",
   followUp: FollowUp,
 });
-export type MyDrill = z.infer<typeof MyDrill>;
+export type MyDrill = typeof MyDrill.infer;
 
 /** The drills and training log (issue 485). Staff whose role allows `recordDrills`. */
 export const drillsProcedures = {
@@ -75,13 +65,13 @@ export const drillsProcedures = {
     })
     .errors({ FORBIDDEN: {} })
     .output(
-      z.object({
-        kinds: z.array(DrillKind),
+      type({
+        kinds: DrillKind.array(),
         /** May staff mark themselves present (issue 541)? */
-        selfMark: z.boolean(),
+        selfMark: "boolean",
         /** The school's staff, for marking them and the report of who missed. */
-        staff: z.array(StaffName),
-        drills: z.array(DrillWithAttendance),
+        staff: StaffName.array(),
+        drills: DrillWithAttendance.array(),
       }),
     ),
   record: api
@@ -101,7 +91,7 @@ export const drillsProcedures = {
         "Fix a recorded drill or training; a kind the school doesn't have yet joins its list",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(NewDrill.extend({ drillId: z.string() }))
+    .input(NewDrill.merge({ drillId: "string" }))
     .output(Drill),
   remove: api
     .route({
@@ -110,8 +100,8 @@ export const drillsProcedures = {
       summary: "Remove a drill recorded by mistake; it and its attendance are hidden, not erased",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ drillId: z.string() }))
-    .output(z.void()),
+    .input(type({ drillId: "string" }))
+    .output(type("undefined")),
   renameKind: api
     .route({
       method: "PUT",
@@ -119,8 +109,8 @@ export const drillsProcedures = {
       summary: "Rename one of the school's drill kinds, and its past drills with it",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(z.object({ kind: DrillKind, to: DrillKind }))
-    .output(z.void()),
+    .input(type({ kind: DrillKind, to: DrillKind }))
+    .output(type("undefined")),
   removeKind: api
     .route({
       method: "DELETE",
@@ -128,8 +118,8 @@ export const drillsProcedures = {
       summary: "Take a kind off the school's list; its past drills keep it",
     })
     .errors({ FORBIDDEN: {} })
-    .input(z.object({ kind: DrillKind }))
-    .output(z.void()),
+    .input(type({ kind: DrillKind }))
+    .output(type("undefined")),
   mine: api
     .route({
       method: "GET",
@@ -138,7 +128,7 @@ export const drillsProcedures = {
         "Any staff member: this school year's drills and training, with their own attendance",
     })
     .errors({ FORBIDDEN: {} })
-    .output(z.object({ selfMark: z.boolean(), drills: z.array(MyDrill) })),
+    .output(type({ selfMark: "boolean", drills: MyDrill.array() })),
   mark: api
     .route({
       method: "POST",
@@ -147,8 +137,8 @@ export const drillsProcedures = {
         "Mark a staff member present or not: the organiser anyone, staff themselves when the school allows it",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(z.object({ drillId: z.string(), personId: PersonId, present: z.boolean() }))
-    .output(z.void()),
+    .input(type({ drillId: "string", personId: PersonId, present: "boolean" }))
+    .output(type("undefined")),
   followUp: api
     .route({
       method: "PUT",
@@ -156,8 +146,8 @@ export const drillsProcedures = {
       summary: "A staff member's own follow-up action for a drill they were at",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(z.object({ drillId: z.string(), followUp: FollowUp }))
-    .output(z.void()),
+    .input(type({ drillId: "string", followUp: FollowUp }))
+    .output(type("undefined")),
   setSelfMark: api
     .route({
       method: "PUT",
@@ -165,6 +155,6 @@ export const drillsProcedures = {
       summary: "Whether staff may mark themselves present at drills and training",
     })
     .errors({ FORBIDDEN: {} })
-    .input(z.object({ allowed: z.boolean() }))
-    .output(z.void()),
+    .input(type({ allowed: "boolean" }))
+    .output(type("undefined")),
 };

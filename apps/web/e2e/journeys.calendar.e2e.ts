@@ -1,6 +1,7 @@
+import "@school-os/contract/arktype.config";
 import { readFile } from "node:fs/promises";
 import { expect, type Page } from "@playwright/test";
-import * as z from "zod";
+import { type } from "arktype";
 import { open, test, toast } from "./people.ts";
 
 // An event over Calendar (issue 819). Each test makes its own events on a February day no other
@@ -13,11 +14,11 @@ async function call(page: Page, path: string, input: object = {}): Promise<unkno
     data: { json: input },
   });
   expect(response.status(), await response.text()).toBe(200);
-  return z.object({ json: z.unknown() }).parse(await response.json()).json;
+  return type({ "json?": "unknown" }).assert(await response.json()).json;
 }
-const Saved = z.object({ id: z.string() });
+const Saved = type({ id: "string" });
 const shared = async (page: Page, title: string, day: string, change: object = {}) =>
-  Saved.parse(
+  Saved.assert(
     await call(page, "calendar/saveSchoolEvent", {
       title,
       kind: "event",
@@ -81,13 +82,13 @@ test("a parent looks at an event over the calendar and saves it to their phone",
   await expect(page.locator("#calendar-range")).toBeFocused();
 
   // One they may not see is answered like one that isn't there.
-  const theirs = z
-    .array(z.object({ id: z.string() }))
-    .parse(await call(page, "calendar/sections"))
+  const theirs = type({ id: "string" })
+    .array()
+    .assert(await call(page, "calendar/sections"))
     .map((s) => s.id);
-  const other = z
-    .array(z.object({ id: z.string() }))
-    .parse(await call(office, "core/sections"))
+  const other = type({ id: "string" })
+    .array()
+    .assert(await call(office, "core/sections"))
     .find((s) => !theirs.includes(s.id))?.id;
   const hidden = await shared(office, "Journey: another class trip", "2027-02-02", {
     audience: { scope: "section", sectionId: other },
@@ -142,11 +143,11 @@ test("a student changes their own event, deletes it and brings it back", async (
 test("a teacher sees a test's class and what else the grade has that day", async ({ as }) => {
   const office = await as("staff-office");
   await open(office, "/calendar");
-  const Sections = z.array(z.object({ id: z.string(), gradeLevel: z.number() }));
+  const Sections = type({ id: "string", gradeLevel: "number" }).array();
   const page = await as("staff-math");
   await open(page, "/calendar");
-  const mine = Sections.parse(await call(page, "calendar/sections"))[0];
-  const theirs = Sections.parse(await call(page, "calendar/otherSections")).find(
+  const mine = Sections.assert(await call(page, "calendar/sections"))[0];
+  const theirs = Sections.assert(await call(page, "calendar/otherSections")).find(
     (s) => s.gradeLevel === mine?.gradeLevel,
   );
   const exam = (title: string, sectionId: string | undefined) =>
@@ -241,7 +242,7 @@ test("a change made meanwhile is asked about, even after the open event was fetc
   await page.clock.install();
   await open(page, "/calendar");
   const id = await shared(page, "Journey: fun run", "2027-02-09");
-  const own = Saved.parse(
+  const own = Saved.assert(
     await call(page, "calendar/createPersonal", { title: "Journey: call", date: "2027-02-09" }),
   ).id;
   const elsewhere = {
@@ -286,8 +287,8 @@ test("a delete answered after the pop-up is closed still offers Undo, or says it
 }) => {
   const page = await as("staff-office", { refused: 500 });
   await open(page, "/calendar");
-  const Sections = z.array(z.object({ id: z.string() }));
-  const sectionId = Sections.parse(await call(page, "core/sections"))[0]?.id;
+  const Sections = type({ id: "string" }).array();
+  const sectionId = Sections.assert(await call(page, "core/sections"))[0]?.id;
   await shared(page, "Journey: slow fair", "2027-02-11", {
     audience: { scope: "section", sectionId },
   });
@@ -372,10 +373,10 @@ async function expectFits(page: Page) {
 test("an event's buttons and long words stay inside the pop-up, at any size", async ({ as }) => {
   const office = await as("staff-office");
   await open(office, "/calendar");
-  const Sections = z.array(z.object({ id: z.string(), gradeLevel: z.number() }));
+  const Sections = type({ id: "string", gradeLevel: "number" }).array();
   const page = await as("staff-math");
   await open(page, "/calendar");
-  const mine = Sections.parse(await call(page, "calendar/sections"))[0];
+  const mine = Sections.assert(await call(page, "calendar/sections"))[0];
   const long = "Journey-" + "unbroken".repeat(14);
   const exam = { kind: "exam", audience: { scope: "section", sectionId: mine?.id } };
   const night = await shared(office, `${long}-night`, "2027-02-12", {

@@ -4,7 +4,7 @@
 // cover grants (issue 121) all count here.
 import { implement, ORPCError } from "@orpc/server";
 import {
-  Ability,
+  ABILITIES,
   type Access,
   type Audience,
   audienceIncludes,
@@ -353,7 +353,7 @@ export async function withAccess<P extends Pick<Person, "id" | "roles">>(
         roleId: role.id,
         roleName: role.name,
         full: role.full,
-        abilities: role.full ? [...Ability.options] : role.abilities,
+        abilities: role.full ? [...ABILITIES] : role.abilities,
         ...limits(g.scope),
       })),
     );

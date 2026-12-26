@@ -1,6 +1,12 @@
 import { feedbackIcon as FeedbackIcon } from "@school-os/ui/lib/icons";
 import { useEffect, useState } from "react";
-import { errorRefOf, FeedbackCategory, Language } from "@school-os/contract";
+import {
+  FEEDBACK_CATEGORIES,
+  valid,
+  errorRefOf,
+  FeedbackCategory,
+  Language,
+} from "@school-os/contract";
 import { useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button, buttonVariants } from "@school-os/ui/components/button";
@@ -60,10 +66,10 @@ export function FeedbackButton() {
       {
         page,
         note: note.trim(),
-        category,
+        ...(category && { category }),
         errorRef,
         appVersion: APP_VERSION,
-        language: Language.safeParse(i18n.language).data,
+        language: valid(Language, i18n.language),
         viewport: viewport(),
       },
       {
@@ -107,11 +113,11 @@ export function FeedbackButton() {
               <ToggleGroup
                 aria-labelledby="feedback-category"
                 value={category ? [category] : []}
-                onValueChange={(v) => setCategory(FeedbackCategory.options.find((c) => c === v[0]))}
+                onValueChange={(v) => setCategory(FEEDBACK_CATEGORIES.find((c) => c === v[0]))}
                 variant="outline"
                 className="flex w-full flex-wrap"
               >
-                {FeedbackCategory.options.map((c) => (
+                {FEEDBACK_CATEGORIES.map((c) => (
                   <ToggleGroupItem key={c} value={c}>
                     {t(`feedback.category.${c}`)}
                   </ToggleGroupItem>

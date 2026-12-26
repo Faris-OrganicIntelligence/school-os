@@ -1,5 +1,5 @@
 import type { CalendarEvent, SectionId } from "@school-os/contract";
-import { SectionId as SectionIdSchema } from "@school-os/contract";
+import { valid, SectionId as SectionIdSchema } from "@school-os/contract";
 import type { View } from "./dates.ts";
 
 /** One checkbox in the sidebar: a class, a child (for parents), school events or personal events. */
@@ -46,8 +46,8 @@ export function storedOtherTeacherSections(personId: string): SectionId[] | unde
       ...new Set(
         parsed.flatMap((value) => {
           if (typeof value !== "string") return [];
-          const result = SectionIdSchema.safeParse(value);
-          return result.success ? [result.data] : [];
+          const result = valid(SectionIdSchema, value);
+          return result === undefined ? [] : [result];
         }),
       ),
     ];

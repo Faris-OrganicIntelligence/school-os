@@ -21,12 +21,9 @@ describe("School map", () => {
       expect(record.guard.trim()).not.toBe("");
       for (const link of record.links) expect(Object.hasOwn(record.fields, link.via)).toBe(true);
       expect(record.terms.length).toBeGreaterThan(0);
-      const shape = schemas[record.kind].shape;
-      expect(Object.keys(record.fields)).toEqual(Object.keys(shape));
-      for (const [name, field] of Object.entries(shape)) {
-        expect(field.description?.trim()).toBeTruthy();
-        expect(record.fields[name]).toBe(field.description);
-      }
+      const names = schemas[record.kind].props.map((p) => p.key);
+      expect(Object.keys(record.fields).sort()).toEqual(names.sort());
+      for (const name of names) expect(record.fields[name]?.trim()).toBeTruthy();
     }
     expect(schoolMapSlice("class")[0]?.terms).toEqual(["Section", "Class"]);
   });

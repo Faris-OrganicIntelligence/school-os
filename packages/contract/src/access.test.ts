@@ -1,16 +1,18 @@
+import "./arktype.config.ts";
+import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 
 import { canSeeStudent, inForce, reachOf, type ViewerFacts, workView } from "./access.ts";
 import { starterAccess } from "./abilities.ts";
 import { type AdminPermission, PersonId, type Role, SectionId } from "./schemas.ts";
 
-const kid = PersonId.parse("kid");
-const [math, art] = [SectionId.parse("math"), SectionId.parse("art")];
+const kid = PersonId.assert("kid");
+const [math, art] = [SectionId.assert("math"), SectionId.assert("art")];
 const facts = (
   roles: Role[],
   more: Partial<Omit<ViewerFacts, "person">> & { permissions?: AdminPermission[] } = {},
 ): ViewerFacts => ({
-  person: { id: PersonId.parse("me"), roles, access: (more.permissions ?? []).map(starterAccess) },
+  person: { id: PersonId.assert("me"), roles, access: (more.permissions ?? []).map(starterAccess) },
   today: "2026-12-10",
   teaches: new Set(),
   covers: new Set(),
@@ -83,8 +85,8 @@ describe("reachOf", () => {
 
 describe("person and section IDs", () => {
   it("refuse a NUL byte, which PostgreSQL text can't hold", () => {
-    expect(PersonId.safeParse("kid\u0000").success).toBe(false);
-    expect(SectionId.safeParse("\u0000").success).toBe(false);
-    expect(PersonId.safeParse("student-demo-10").success).toBe(true);
+    expect(!(PersonId("kid\u0000") instanceof type.errors)).toBe(false);
+    expect(!(SectionId("\u0000") instanceof type.errors)).toBe(false);
+    expect(!(PersonId("student-demo-10") instanceof type.errors)).toBe(true);
   });
 });

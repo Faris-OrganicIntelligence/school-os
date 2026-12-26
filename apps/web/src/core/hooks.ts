@@ -1,4 +1,6 @@
 // The shell's data hooks: the only shell file that talks to the API (ADR 0002).
+import "@school-os/contract/arktype.config";
+import { type } from "arktype";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { PersonId, SectionId, type NameTarget, type RecentRecord } from "@school-os/contract";
 import { useApi } from "@school-os/contract/react";
@@ -81,8 +83,8 @@ export function forgetViewerId() {
 
 /** Development only: the person `?as=<personId>` asks for (docs/development.md), or undefined. */
 export function viewerFromUrl(search: string): PersonId | undefined {
-  const id = PersonId.safeParse(new URLSearchParams(search).get("as"));
-  return id.success && id.data !== "" ? id.data : undefined;
+  const id = PersonId(new URLSearchParams(search).get("as"));
+  return !(id instanceof type.errors) && id !== "" ? id : undefined;
 }
 
 /** Development only: sign in as another fake person. */
@@ -118,7 +120,7 @@ export function usePaletteSearch(
   const input = {
     query,
     ...(active && recent.length && { recent }),
-    ...(current && { sectionId: SectionId.parse(current) }),
+    ...(current && { sectionId: SectionId.assert(current) }),
   };
   const question = /(?:[?؟]$|^(?:who|where|when|what|من|أين|اين|متى|ما|ماذا)\s)/iu.test(query);
   const operation = question ? api.core.answer : api.core.find;

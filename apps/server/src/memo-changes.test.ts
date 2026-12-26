@@ -96,7 +96,7 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
       .select()
       .from(notice)
       .where(
-        and(eq(notice.recipientId, PersonId.parse(id)), eq(notice.path, `/memo?week=${weekOf}`)),
+        and(eq(notice.recipientId, PersonId.assert(id)), eq(notice.path, `/memo?week=${weekOf}`)),
       )
       .orderBy(notice.createdAt);
     return rows.filter((n) => /change|تغيير/i.test(n.title)).map((n) => n.body);
@@ -576,7 +576,7 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
       conn
         .update(person)
         .set(values)
-        .where(eq(person.id, PersonId.parse(id)));
+        .where(eq(person.id, PersonId.assert(id)));
     // Since it went: one child left, and a member of staff too.
     await set(DEMO.student612, { disabled: true });
     await set(DEMO.office, { disabled: true });

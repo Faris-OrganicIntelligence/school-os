@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import type * as z from "zod";
+import { type ArkError, ArkErrors } from "arktype";
 import { Checkbox } from "@school-os/ui/components/checkbox";
 import { ErrorText } from "@school-os/ui/components/error-text";
 import { Field, FieldDescription, FieldLabel } from "@school-os/ui/components/field";
@@ -36,26 +36,25 @@ import { Textarea } from "@school-os/ui/components/textarea";
 export const typedNumber = (typed: string) => (typed.trim() === "" ? undefined : Number(typed));
 
 type Problems = Partial<Record<string, string>>;
-type Words = (issue: z.core.$ZodIssue, typed: unknown) => [ParseKeys, Record<string, unknown>?];
+type Words = (issue: ArkError, typed: unknown) => [ParseKeys, Record<string, unknown>?];
 
 /** Our words for the schema's usual refusals. */
 const wordsFor: Words = (issue, typed) => {
   if (typed === undefined || typed === null || (typeof typed === "string" && !typed.trim()))
     return ["form.required"];
   switch (issue.code) {
-    case "too_big":
-      if (issue.origin === "string") return ["form.tooLong", { count: Number(issue.maximum) }];
-      if (issue.origin === "array") return ["form.tooMany", { count: Number(issue.maximum) }];
-      return ["form.tooBig", { max: issue.maximum }];
-    case "too_small":
-      if (issue.origin !== "number") return ["form.required"];
-      return [issue.inclusive ? "form.tooSmall" : "form.notAbove", { min: issue.minimum }];
-    case "invalid_type":
-      return [issue.expected === "int" ? "form.whole" : "form.invalid"];
-    case "invalid_format":
-      return [issue.format === "datetime" ? "form.date" : "form.invalid"];
+    case "maxLength":
+      return [Array.isArray(issue.data) ? "form.tooMany" : "form.tooLong", { count: issue.rule }];
+    case "max":
+      return ["form.tooBig", { max: issue.rule }];
+    case "minLength":
+      return ["form.required"];
+    case "min":
+      return [issue.exclusive ? "form.notAbove" : "form.tooSmall", { min: issue.rule }];
+    case "divisor":
+      return ["form.whole"];
     default:
-      return ["form.invalid"];
+      return [issue.meta?.keyword === "string.date.iso" ? "form.date" : "form.invalid"];
   }
 };
 
@@ -352,7 +351,7 @@ export function useSchoolForm<Values extends Record<string, unknown>, Output, Me
 }: {
   /** The starting values as typed (text for numbers). Only the first ones count. */
   values: Values;
-  schema: z.ZodType<Output>;
+  schema: (input: unknown) => Output | ArkErrors;
   /** What is typed, as the schema takes it. */
   toInput: (values: Values) => unknown;
   /**
@@ -372,9 +371,10 @@ export function useSchoolForm<Values extends Record<string, unknown>, Output, Me
 
   const validate = (typed: Values) => {
     const input = toInput(typed);
-    const result = schema.safeParse(input);
+    const result = schema(input);
+    const refused = result instanceof ArkErrors;
     const problems: Problems = {};
-    for (const issue of result.success ? [] : result.error.issues) {
+    for (const issue of refused ? result.issues : []) {
       // A nested problem goes to the box that holds it: `graded.dueAt` is the `dueAt` box.
       const own = issue.path.find((key) => typeof key === "string" && key in typed);
       const name = String(own ?? issue.path[0] ?? "");
@@ -383,7 +383,7 @@ export function useSchoolForm<Values extends Record<string, unknown>, Output, Me
     }
     for (const [name, problem] of Object.entries(check?.(typed) ?? {}))
       if (typeof problem === "string") problems[name] = problem;
-    return { result, problems, ok: result.success && Object.keys(problems).length === 0 };
+    return { result, problems, ok: !refused && Object.keys(problems).length === 0 };
   };
 
   const api = useAppForm({
@@ -391,13 +391,13 @@ export function useSchoolForm<Values extends Record<string, unknown>, Output, Me
     onSubmitMeta: undefined as unknown,
     onSubmit: async ({ value, meta }) => {
       const { result, ok } = validate(value as Values);
-      if (!ok || !result.success) {
+      if (!ok || result instanceof ArkErrors) {
         setRefusals((n) => n + 1);
         return;
       }
       const sent = JSON.stringify(value);
       await onSubmit(
-        result.data,
+        result,
         meta as Meta | undefined,
         () => JSON.stringify(api.state.values) === sent,
       );

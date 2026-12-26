@@ -1,5 +1,6 @@
 // Needs PostgreSQL: set CONTROL_DATABASE_URL (CI does). Issue 122: every forbidden call is refused by
 // the server over HTTP, with two schools in their own databases (docs/privacy.md, ADR 0004, ADR 0007).
+import "@school-os/contract/arktype.config";
 import { ORPCError } from "@orpc/client";
 import { Procedure } from "@orpc/server";
 import {
@@ -15,7 +16,7 @@ import {
 import { DEMO } from "@school-os/fake-data";
 import { and, eq, getTableName, inArray, is, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
-import * as z from "zod";
+import { type } from "arktype";
 import { readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -38,8 +39,8 @@ describePostgres("forbidden calls on PostgreSQL", () => {
   const A_HOST = "localhost";
   const B_HOST = "school-b.test";
   const B = `school-b-${run}`;
-  const B_PRINCIPAL = PersonId.parse("b-principal");
-  const B_SECTION = SectionId.parse("b-section");
+  const B_PRINCIPAL = PersonId.assert("b-principal");
+  const B_SECTION = SectionId.assert("b-section");
   // School A's own records, so the calls below name real ones: refused without a session, and
   // found nowhere from School B (issue 312).
   const A = { section: "any", item: "any", thread: "any", announcement: "any" };
@@ -410,9 +411,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "imports.classroomCourses": (c) => c.imports.classroomCourses(),
     "imports.classroomConnect": (c) => c.imports.classroomConnect({ returnTo: "/import" }),
     "imports.previewClassroom": (c) =>
-      c.imports.previewClassroom({ courseId: "c", sectionId: SectionId.parse("s") }),
+      c.imports.previewClassroom({ courseId: "c", sectionId: SectionId.assert("s") }),
     "imports.commitClassroom": (c) =>
-      c.imports.commitClassroom({ courseId: "c", sectionId: SectionId.parse("s") }),
+      c.imports.commitClassroom({ courseId: "c", sectionId: SectionId.assert("s") }),
     "exports.oneRoster": (c) => c.exports.oneRoster({ email: false, parents: false }),
     "exports.full": (c) => c.exports.full(),
     "feedback.send": (c) => c.feedback.send({ page: "/", note: "x" }),
@@ -602,7 +603,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     expect((await upload(A_HOST, "image/png", cookie, "<svg onload=x>")).status).toBe(400);
     const res = await upload(A_HOST, "text/plain");
     expect(res.status).toBe(201);
-    const { key } = z.object({ key: z.string() }).parse(await res.json());
+    const { key } = type({ key: "string" }).assert(await res.json());
     const get = (host: string, withCookie = cookie) =>
       app.fetch(new Request(`http://${host}/files/${key}`, { headers: { cookie: withCookie } }));
     // A file downloads only through a record that links it (server.test.ts covers the linked case).
@@ -734,7 +735,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
 
   it("a changed role counts from its holders' next request, in its own school only (issue 449)", async () => {
     // School B gets an Office holder too: the same role ID as school A's, in another database.
-    const B_OFFICE = PersonId.parse("b-office");
+    const B_OFFICE = PersonId.assert("b-office");
     const b = index.schoolDb(dbUrl("b"));
     const t = index.schoolSchema;
     await b
@@ -1480,7 +1481,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     // Counts and IDs only: no message, title or file text.
     expect(
       Object.keys(
-        z.record(z.string(), z.unknown()).parse(JSON.parse(first.split("data: ")[1]!)),
+        type("Record<string, unknown>").assert(JSON.parse(first.split("data: ")[1]!)),
       ).toSorted(),
     ).toEqual([
       "alerts",
@@ -2187,7 +2188,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       (c, f) =>
         c.imports.previewClassroom({
           courseId: `gc-${f.notTaught.id}`,
-          sectionId: SectionId.parse(f.notTaught.id),
+          sectionId: SectionId.assert(f.notTaught.id),
         }),
     ],
     "imports.commitClassroom": [
@@ -2195,7 +2196,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       (c, f) =>
         c.imports.commitClassroom({
           courseId: `gc-${f.notTaught.id}`,
-          sectionId: SectionId.parse(f.notTaught.id),
+          sectionId: SectionId.assert(f.notTaught.id),
         }),
     ],
     "exports.oneRoster": [nobody, (c) => c.exports.oneRoster({ email: false, parents: false })],
@@ -2233,7 +2234,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       (c, f) =>
         c.rubrics.get({
           assignmentId: f.notTaught.assignment,
-          studentId: PersonId.parse(f.notTaught.student),
+          studentId: PersonId.assert(f.notTaught.student),
         }),
     ],
     "rubrics.save": [
@@ -2245,7 +2246,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       (c, f) =>
         c.rubrics.assess({
           assignmentId: f.notTaught.assignment,
-          studentId: PersonId.parse(f.notTaught.student),
+          studentId: PersonId.assert(f.notTaught.student),
           picks: [],
         }),
     ],
@@ -2280,7 +2281,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       (c, f) =>
         c.quizzes.take({
           assignmentId: f.quiz,
-          studentId: PersonId.parse(f.notTaught.student),
+          studentId: PersonId.assert(f.notTaught.student),
         }),
     ],
     "quizzes.start": [nobody, (c, f) => c.quizzes.start({ assignmentId: f.quiz })],
@@ -2288,7 +2289,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "quizzes.log": [nobody, (c, f) => c.quizzes.log({ assignmentId: f.quiz, events: [leftTab] })],
     "quizzes.mark": [
       nobody,
-      (c, f) => c.quizzes.mark(essayMark(f.quiz, PersonId.parse(f.notTaught.student))),
+      (c, f) => c.quizzes.mark(essayMark(f.quiz, PersonId.assert(f.notTaught.student))),
     ],
     "quizzes.stats": [officeOnly, (c, f) => c.quizzes.stats({ assignmentId: f.quiz })],
     // A parent sees and books only their own children's teachers' slots, and only for them.
@@ -2308,7 +2309,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       (c, f) =>
         c.conferences.book({
           slotId: "conference-1",
-          studentId: PersonId.parse(f.notTaught.student),
+          studentId: PersonId.assert(f.notTaught.student),
         }),
     ],
     "conferences.cancel": [
@@ -2328,7 +2329,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       nobody,
       (c, f) =>
         c.lunch.order({
-          personId: PersonId.parse(f.notTaught.student),
+          personId: PersonId.assert(f.notTaught.student),
           date: "2026-12-14",
           optionId: "lunch-1-1",
         }),
@@ -2627,8 +2628,8 @@ describePostgres("forbidden calls on PostgreSQL", () => {
 
   it("another family's child and another teacher's class stay closed for each kind of record (issue 875)", async () => {
     const { notTaught } = await fixture();
-    const sectionId = SectionId.parse(notTaught.id);
-    const studentId = PersonId.parse(notTaught.student);
+    const sectionId = SectionId.assert(notTaught.id);
+    const studentId = PersonId.assert(notTaught.student);
     const principal = as(DEMO.principal);
     const section = (await sectionsOf()).find((s) => s.id === sectionId)!;
     const itsTeacher = section.teacherIds[0]!;
@@ -2655,7 +2656,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
           body: "hello",
         }),
       );
-      const { key } = z.object({ key: z.string() }).parse(await res.json());
+      const { key } = type({ key: "string" }).assert(await res.json());
       return { kind: "file" as const, key, name: "work.txt", type: "text/plain" };
     };
     const [classFile, workFile] = [await upload(), await upload()];
@@ -3033,7 +3034,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       "role.removed", // core.setTeacher too, when it takes the role.
     ];
     const declared = new Set([...Object.values(audited), ...elsewhere]);
-    const kinds = AuditEntry.options.map((o) => o.shape.action.value);
+    const kinds = AuditEntry.get("action")
+      .select("unit")
+      .map((a) => String(a.unit));
     expect(kinds.filter((k) => !declared.has(k))).toEqual([]);
   });
 
@@ -3285,7 +3288,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
 
     // A class the child isn't in reads the same as one that doesn't exist (issue 799).
     const childsClasses = (await parent.core.sections({ studentId: child!.id })).map((s) => s.id);
-    for (const sectionId of [notTaught.id, SectionId.parse("no-such-class")].filter(
+    for (const sectionId of [notTaught.id, SectionId.assert("no-such-class")].filter(
       (id) => !childsClasses.includes(id),
     ))
       expect(await code(parent.gradebook.classPage({ studentId: child!.id, sectionId }))).toBe(
@@ -3465,7 +3468,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
 
     // A student whose enrolment ended yesterday hands in nothing more.
     const mine = and(
-      eq(t.sectionMember.sectionId, SectionId.parse(highClass.id)),
+      eq(t.sectionMember.sectionId, SectionId.assert(highClass.id)),
       eq(t.sectionMember.personId, DEMO.studentHigh),
     );
     await db.update(t.sectionMember).set({ endsOn: "2026-12-08" }).where(mine);
@@ -3482,7 +3485,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     const teacher = as(DEMO.teacher);
     const [mine] = await teacher.messaging.recipients();
     const student = mine!.students[0]!.student.id;
-    const sectionId = SectionId.parse(mine!.section.id);
+    const sectionId = SectionId.assert(mine!.section.id);
     const start = () =>
       teacher.messaging.start({ sectionId, studentIds: [student], subject: "x", body: "y" });
     const announce = () =>
@@ -4066,7 +4069,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
             id: "group-soccer",
             changeId,
             add: [],
-            remove: [PersonId.parse("student-3")],
+            remove: [PersonId.assert("student-3")],
           });
           await c.groups.undoStudents({ id: "group-soccer", changeId });
         },
@@ -4086,7 +4089,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
           const { id } = await groups.save({
             name: "Audited club",
             kindId: (await groups.list()).kinds[0]!.id,
-            ownerId: PersonId.parse(DEMO.teacherParent),
+            ownerId: PersonId.assert(DEMO.teacherParent),
             staffIds: [],
             studentIds: [ownChild],
             schedule: null,

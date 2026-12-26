@@ -4,7 +4,7 @@ import type { RecordsState } from "./import-records.ts";
 import { PersonId, SectionId, type Person, type Section } from "./schemas.ts";
 
 const student: Person = {
-  id: PersonId.parse("p-s"),
+  id: PersonId.assert("p-s"),
   schoolId: "s",
   givenName: "Yusuf",
   familyName: "النجار",
@@ -14,7 +14,7 @@ const student: Person = {
   access: [],
 };
 const section: Section = {
-  id: SectionId.parse("sec-1"),
+  id: SectionId.assert("sec-1"),
   schoolId: "s",
   courseName: "Math 4",
   subject: "Math",
@@ -178,7 +178,7 @@ describe("Classroom import plan", () => {
     // Decided rows stay listed, so the teacher can change their mind.
     expect(plan.unmatchedStudents.map((s) => s.userId)).toEqual(["u2"]);
     expect(plan.unmatchedCategories.map((c) => c.id)).toEqual(["k2"]);
-    const id = PersonId.parse("p-gc-u2");
+    const id = PersonId.assert("p-gc-u2");
     expect(plan.ops).toContainEqual({
       op: "createStudent",
       id,

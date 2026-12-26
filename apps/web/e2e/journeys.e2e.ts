@@ -4087,7 +4087,7 @@ test("a guardian pages through older conversations and messages without losing a
       },
     });
     await expect(response).toBeOK();
-    const [thread] = ThreadWithPeople.array().parse(await response.json());
+    const [thread] = ThreadWithPeople.array().assert(await response.json());
     if (!thread) throw new Error("Expected a generated household conversation");
     return thread.id;
   };

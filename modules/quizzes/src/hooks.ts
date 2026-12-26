@@ -1,4 +1,6 @@
 // The only file in this module that talks to the API (ADR 0002).
+import "@school-os/contract/arktype.config";
+import { type } from "arktype";
 import { useCallback, useEffect } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PersonId, QUIZ_LOG_LIMIT, QuizLogEvent, type SectionId } from "@school-os/contract";
@@ -45,7 +47,7 @@ export function useQuizAttempts(assignmentId: string, studentId: string | undefi
   const api = useApi();
   return useQuery(
     api.quizzes.take.queryOptions({
-      input: { assignmentId, ...(studentId && { studentId: PersonId.parse(studentId) }) },
+      input: { assignmentId, ...(studentId && { studentId: PersonId.assert(studentId) }) },
     }),
   );
 }
@@ -90,14 +92,16 @@ export function useMarkingQuiz() {
   return useIsMutating({ mutationKey: api.quizzes.mark.mutationKey() }) > 0;
 }
 
+const Unsent = QuizLogEvent.array();
+
 /** Entries waiting on this device for the server. Anything unreadable counts as none. */
 export function readUnsent(storage: DraftStorage | undefined, key: string): QuizLogEvent[] {
   const text = readDraft(storage, key);
   if (!text) return [];
   try {
     const raw: unknown = JSON.parse(text);
-    const parsed = QuizLogEvent.array().safeParse(raw);
-    return parsed.success ? parsed.data : [];
+    const parsed = Unsent(raw);
+    return parsed instanceof type.errors ? [] : parsed;
   } catch {
     return [];
   }

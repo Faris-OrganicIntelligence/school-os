@@ -1,10 +1,11 @@
 // Needs PostgreSQL (docs/development.md). Every state one student's piece of work can be in, in an open and a
 // closed grading period, and what each reader says of it (issue 893): the teacher's "turned in" count, the
 // student's to-do list, the family's pages and the average. Add a state here before you add a rule about one.
+import "@school-os/contract/arktype.config";
 import { DEMO } from "@school-os/fake-data";
 import { SectionId, workStatus } from "@school-os/contract";
 import { eq } from "drizzle-orm";
-import * as z from "zod";
+import { type } from "arktype";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { FAKE_SCHOOL_NOW, serverAs, suiteDatabases } from "./test-databases.ts";
 import { describePostgres } from "./testing.ts";
@@ -306,7 +307,7 @@ describePostgres("the states of a piece of work on PostgreSQL", () => {
   /** A class of its own, so this work is its whole average. Straight to the tables: the calls are rate limited. */
   async function classWithRules(name: string) {
     const { schoolId } = some;
-    const id = SectionId.parse(`states-${name}`);
+    const id = SectionId.assert(`states-${name}`);
     await db.insert(t.section).values({ ...some, id, courseName: name });
     await db.insert(t.sectionMember).values([
       { sectionId: id, personId: DEMO.teacher, kind: "teacher" },
@@ -532,9 +533,9 @@ describePostgres("the states of a piece of work on PostgreSQL", () => {
       // Handing in tells no one: no notice, no event for another program, no grade change in the log.
       expect(await notices()).toEqual(sentBefore);
       const files = await principal.exports.full({});
-      const row = z
-        .array(z.looseObject({ lineItemId: z.string() }))
-        .parse(JSON.parse(files["result.json"]!))
+      const row = type({ "+": "ignore", lineItemId: "string" })
+        .array()
+        .assert(JSON.parse(files["result.json"]!))
         .find((r) => r.lineItemId === assignmentId);
       expect(row).toMatchObject({ status: "missing", score: null, handedInSince: true });
       // Its own due date still ahead: nothing to grade yet.

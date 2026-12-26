@@ -1,11 +1,12 @@
 // Needs PostgreSQL: set CONTROL_DATABASE_URL (CI does).
+import "@school-os/contract/arktype.config";
 import { createHash } from "node:crypto";
 import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PersonId, SectionId } from "@school-os/contract";
 import { eq, sql } from "drizzle-orm";
-import * as z from "zod";
+import { type } from "arktype";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { describePostgres } from "./testing.ts";
 
@@ -24,7 +25,7 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
     return u.toString();
   };
   const person = (id: string, schoolId: string, givenName: string) => ({
-    id: PersonId.parse(id),
+    id: PersonId.assert(id),
     schoolId,
     givenName,
     familyName: "Test",
@@ -137,8 +138,8 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
     const [school] = await conn.db.select().from(t.school);
     const schoolId = school!.id;
     const [sectionId, studentId] = [
-      SectionId.parse("since-class"),
-      PersonId.parse("since-student"),
+      SectionId.assert("since-class"),
+      PersonId.assert("since-student"),
     ];
     await conn.db.insert(t.person).values({
       id: studentId,
@@ -208,9 +209,10 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
     await admin.restore({ file, yes: true });
     expect(await since()).toEqual(["since-flag"]);
 
-    const content = z
-      .looseObject({ tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) })
-      .parse(JSON.parse(await readFile(file, "utf8")));
+    const content = type({
+      "+": "ignore",
+      tables: "Record<string, Record<string, unknown>[]>",
+    }).assert(JSON.parse(await readFile(file, "utf8")));
     for (const row of content.tables["result"]!) delete row["handed_in_since"];
     const older = join(dir, "since", "older.json");
     await writeFile(older, seal(content));
@@ -237,9 +239,10 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
     expect(await stored()).not.toHaveProperty("from");
 
     // A backup taken before the setting existed has no such column.
-    const content = z
-      .looseObject({ tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) })
-      .parse(JSON.parse(await readFile(file, "utf8")));
+    const content = type({
+      "+": "ignore",
+      tables: "Record<string, Record<string, unknown>[]>",
+    }).assert(JSON.parse(await readFile(file, "utf8")));
     for (const row of content.tables["school"]!) delete row["memo_settings"];
     const older = join(dir, "memo", "older.json");
     await writeFile(older, seal(content));
@@ -250,7 +253,7 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
   it("restores which children a conversation is about, and an older backup's one child", async () => {
     const conn = await admin.connect(b);
     const { messageThread, person: people } = index.schoolSchema;
-    const [first, second] = [PersonId.parse(`${b}-kid1`), PersonId.parse(`${b}-kid2`)];
+    const [first, second] = [PersonId.assert(`${b}-kid1`), PersonId.assert(`${b}-kid2`)];
     await conn.db.insert(people).values([first, second].map((id) => person(id, b, "Kid")));
     await conn.db.insert(messageThread).values({
       id: "thread-sisters",
@@ -269,9 +272,10 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
     expect(await stored()).toEqual([[first, [second]]]);
 
     // A backup taken before the column existed knows only the first child.
-    const content = z
-      .looseObject({ tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) })
-      .parse(JSON.parse(await readFile(file, "utf8")));
+    const content = type({
+      "+": "ignore",
+      tables: "Record<string, Record<string, unknown>[]>",
+    }).assert(JSON.parse(await readFile(file, "utf8")));
     for (const row of content.tables["message_thread"]!) delete row["other_student_ids"];
     const older = join(dir, "about", "older.json");
     await writeFile(older, seal(content));
@@ -285,7 +289,7 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
   it("restores parents' reasons for an absence, and an older backup without them", async () => {
     const { db } = await admin.connect(b);
     const { absenceReason, person: people, school } = index.schoolSchema;
-    const [child, guardian] = [PersonId.parse(`${b}-kid769`), PersonId.parse(`${b}-g769`)];
+    const [child, guardian] = [PersonId.assert(`${b}-kid769`), PersonId.assert(`${b}-g769`)];
     await db.insert(people).values([child, guardian].map((id) => person(id, b, "Reason")));
     await db.insert(absenceReason).values({
       studentId: child,
@@ -309,9 +313,10 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
     expect(await stored()).toEqual({ reasons: ["Sick"], choices: ["Unwell"] });
 
     // Taken before migration 0083: no reasons, and the school starts with the usual ones.
-    const content = z
-      .looseObject({ tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) })
-      .parse(JSON.parse(await readFile(file, "utf8")));
+    const content = type({
+      "+": "ignore",
+      tables: "Record<string, Record<string, unknown>[]>",
+    }).assert(JSON.parse(await readFile(file, "utf8")));
     delete content.tables["absence_reason"];
     for (const row of content.tables["school"]!) delete row["absence_reasons"];
     const older = join(dir, "reasons", "older.json");
@@ -328,7 +333,7 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
   it("restores No school contact, and an older backup without it", async () => {
     const { db } = await admin.connect(b);
     const { messageThread, noSchoolContact, person: people, staffRole } = index.schoolSchema;
-    const [child, guardian] = [PersonId.parse(`${b}-kid3`), PersonId.parse(`${b}-g3`)];
+    const [child, guardian] = [PersonId.assert(`${b}-kid3`), PersonId.assert(`${b}-g3`)];
     await db.insert(people).values([child, guardian].map((id) => person(id, b, "Closed")));
     await db
       .insert(noSchoolContact)
@@ -371,9 +376,10 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
 
     // Taken before migration 0080: nothing is closed, the children are known only where more than one
     // was kept, and the office gets the permission, all as the migration leaves it.
-    const content = z
-      .looseObject({ tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) })
-      .parse(JSON.parse(await readFile(file, "utf8")));
+    const content = type({
+      "+": "ignore",
+      tables: "Record<string, Record<string, unknown>[]>",
+    }).assert(JSON.parse(await readFile(file, "utf8")));
     delete content.tables["no_school_contact"];
     for (const row of content.tables["message_thread"]!) delete row["children_known"];
     const older = join(dir, "closed", "older.json");
@@ -408,7 +414,7 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
       id: "memo-told",
       schoolId: b,
       weekOf: "2027-02-01",
-      authorId: PersonId.parse(`${b}-p1`),
+      authorId: PersonId.assert(`${b}-p1`),
       heading: "Told",
       createdAt: "2027-02-01T12:00:00",
       body: "Text.",
@@ -494,7 +500,7 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
         endsOn: "2026-06-30",
       });
       await db.insert(s.section).values({
-        id: SectionId.parse("sec-prune"),
+        id: SectionId.assert("sec-prune"),
         schoolId: a,
         courseName: "Maths",
         subject: "Maths",
@@ -507,14 +513,14 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
       await db.insert(s.category).values({
         id: "cat-prune",
         schoolId: a,
-        sectionId: SectionId.parse("sec-prune"),
+        sectionId: SectionId.assert("sec-prune"),
         name: "Homework",
         weight: 1,
       });
       await db.insert(s.lineItem).values({
         id: "li-prune",
         schoolId: a,
-        sectionId: SectionId.parse("sec-prune"),
+        sectionId: SectionId.assert("sec-prune"),
         categoryId: "cat-prune",
         gradingPeriodId: "gp-prune",
         title: "Sheet",
@@ -706,7 +712,7 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
         await admin.connect(id)
       ).db
         .insert(index.schoolSchema.calendarFeed)
-        .values({ personId: PersonId.parse(`${id}-p1`), token: `feed-${id}` });
+        .values({ personId: PersonId.assert(`${id}-p1`), token: `feed-${id}` });
     const lines: string[] = [];
     const code = await admin.main(["revoke-sessions", "--school", b, "--json"], (l) =>
       lines.push(l),
@@ -736,9 +742,9 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
   it("doctor reports every database healthy and up to date", async () => {
     const { code, out } = await cli("doctor", "--json");
     expect(code).toBe(0);
-    const { checks } = z
-      .object({ checks: z.array(z.object({ name: z.string(), ok: z.boolean() })) })
-      .parse(JSON.parse(out));
+    const { checks } = type({ checks: type({ name: "string", ok: "boolean" }).array() }).assert(
+      JSON.parse(out),
+    );
     expect(checks.map((c) => c.name)).toEqual(
       expect.arrayContaining(["control database", `school ${a}`, `school ${b}`]),
     );
@@ -836,7 +842,7 @@ describePostgres("admin command line on PostgreSQL", { timeout: 60_000 }, () => 
     const t = index.schoolSchema;
     // The CSV import brings students in first; setup only enrols them.
     await conn.db.insert(t.person).values({
-      id: PersonId.parse(`${c}-yusuf`),
+      id: PersonId.assert(`${c}-yusuf`),
       schoolId: c,
       givenName: "Yusuf",
       familyName: "النجار",

@@ -1,0 +1,1 @@
+{ "precompile": { "config": "../../packages/contract/src/arktype.config.ts" } }

@@ -1,6 +1,7 @@
 // The weekly memo (issue 481): staff add items (all of them, or those the school chooses), a reviewer checks them, they go out
 // at the school's time or by hand (memo-schedule.ts), and each reader gets only the published items
 // whose audience reaches them (docs/privacy.md).
+import { isDeepStrictEqual } from "node:util";
 import { ORPCError } from "@orpc/server";
 import {
   canAnnounce,
@@ -906,7 +907,7 @@ export const memo = {
     // ones a real reader's memo goes through.
     const person: Viewer = {
       ...viewer,
-      id: PersonId.parse("memo-preview"),
+      id: PersonId.assert("memo-preview"),
       roles: [kind === "staff" ? "teacher" : kind],
       gradeLevel: input.gradeLevel ?? null,
       access: [],
@@ -970,10 +971,9 @@ export const memo = {
     await audit.change(db, async (tx) => {
       const [row] = await tx.select().from(t.school).for("update");
       const stored = mustExist(row).memoSettings;
-      const before = MemoSettings.parse(stored);
-      const after = MemoSettings.parse({ ...before, ...input });
-      if (MemoSettings.keyof().options.every((k) => before[k] === after[k]))
-        return { result: after, audit: null };
+      const before = MemoSettings.assert(stored);
+      const after = MemoSettings.assert({ ...before, ...input });
+      if (isDeepStrictEqual(before, after)) return { result: after, audit: null };
       // A time already past when sending is turned on or moved never fires by itself.
       const moved =
         after.auto && (!before.auto || before.day !== after.day || before.time !== after.time);
@@ -1007,7 +1007,7 @@ async function settingsView(db: SchoolDb) {
   const week = mondayOf(at.slice(0, 10));
   const passed = runs(week, s) && sendsAt(week, s) <= at && !(await weekRow(db, week))?.outcome;
   return {
-    ...MemoSettings.parse(s),
+    ...MemoSettings.assert(s),
     ...(passed && { nextWeekOf: await openWeek(db, week, s, at) }),
   };
 }

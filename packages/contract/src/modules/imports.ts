@@ -1,4 +1,5 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
 import { SafePath } from "../endpoints.ts";
 import { apiErrors } from "../errors.ts";
 import { ClassroomDecisions } from "../classroom.ts";
@@ -9,142 +10,137 @@ import { SectionId } from "../schemas.ts";
 /** The largest import file (owner, 2026-12-10), in UTF-8 bytes. */
 export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 /** Why the preview points a change out: edited in school-os since the last import, a closed period's grade, or a parent who gets access to a child already here. */
-const Flag = z.enum(["editedSinceImport", "closedPeriod", "newLink"]).optional();
-const Decisions = z.record(z.string(), z.enum(DECISIONS));
-const ImportInput = z.object({
-  csv: z
-    .string()
-    .max(MAX_IMPORT_BYTES)
-    .refine((s) => new TextEncoder().encode(s).length <= MAX_IMPORT_BYTES, "Over 20 MB."),
+const Flag = type("'editedSinceImport' | 'closedPeriod' | 'newLink' | undefined");
+const Decisions = type({ "[string]": type.enumerated(...DECISIONS) });
+const ImportInput = type({
+  csv: type("string")
+    .atMostLength(MAX_IMPORT_BYTES)
+    .narrow(
+      (s, ctx) =>
+        new TextEncoder().encode(s).length <= MAX_IMPORT_BYTES ||
+        ctx.reject({ message: "Over 20 MB." }),
+    ),
   /** For the audit log. The server never keeps the file itself. */
-  fileName: z.string().max(255).optional(),
+  "fileName?": "string <= 255 | undefined",
   /** Template field → the file's column, for files with other column names. */
-  mapping: z.record(z.string().max(100), z.string().max(255)).optional(),
+  "mapping?": type({ "+": "reject", "[string <= 100]": "string <= 255" }).or("undefined"),
 });
-const Change = z.object({
-  line: z.number(),
-  record: z.enum(["student", "guardian", "family", "link"]),
-  action: z.enum(["create", "update", "skip"]),
-  name: z.string(),
+const Change = type({
+  line: "number",
+  record: "'student' | 'guardian' | 'family' | 'link'",
+  action: "'create' | 'update' | 'skip'",
+  name: "string",
   /** For a link: the child. `name` is the parent. */
-  child: z.string().optional(),
+  "child?": "string | undefined",
   /** For a student whose details change: the grade that will be saved. */
-  gradeLevel: z.number().optional(),
-  reason: z.enum(IMPORT_REASONS).optional(),
-  flag: Flag,
+  "gradeLevel?": "number | undefined",
+  "reason?": type.enumerated(...IMPORT_REASONS).or("undefined"),
+  "flag?": Flag,
 });
-const SkippedRow = z.object({
-  line: z.number(),
-  code: z.enum(IMPORT_PROBLEMS),
-  detail: z.string().optional(),
+const SkippedRow = type({
+  line: "number",
+  code: type.enumerated(...IMPORT_PROBLEMS),
+  "detail?": "string | undefined",
 });
-const Contact = z.string().optional();
-export const ImportPreview = z.object({
-  rows: z.array(
-    z.object({
-      line: z.number(),
-      student: z.object({ givenName: z.string(), familyName: z.string(), gradeLevel: z.number() }),
-      guardian: z.object({
-        givenName: z.string(),
-        familyName: z.string(),
-        email: Contact,
-        phone: Contact,
-      }),
-    }),
-  ),
-  problems: z.array(
-    z.object({
-      line: z.number(),
-      level: z.enum(["error", "warning"]),
-      code: z.enum(IMPORT_PROBLEMS),
-      detail: z.string().optional(),
-    }),
-  ),
-  families: z.array(
-    z.object({ key: z.string(), rowLines: z.array(z.number()), matchedBy: z.array(z.string()) }),
-  ),
-  uncertain: z.array(
-    z.object({
-      id: z.string(),
-      kind: z.enum([
-        "sameSurnameNoContact",
-        "sharedPhoneDifferentSurnames",
-        "possibleDuplicate",
-        "sameIdDifferentDetails",
-        "sameNameNoId",
-        "guardianOtherChildren",
-      ]),
-      lines: z.array(z.number()),
-      familyKeys: z.array(z.string()),
-      detail: z.string(),
-    }),
-  ),
+const Contact = type("string | undefined");
+export const ImportPreview = type({
+  rows: type({
+    line: "number",
+    student: { givenName: "string", familyName: "string", gradeLevel: "number" },
+    guardian: {
+      givenName: "string",
+      familyName: "string",
+      "email?": Contact,
+      "phone?": Contact,
+    },
+  }).array(),
+  problems: type({
+    line: "number",
+    level: "'error' | 'warning'",
+    code: type.enumerated(...IMPORT_PROBLEMS),
+    "detail?": "string | undefined",
+  }).array(),
+  families: type({ key: "string", rowLines: "number[]", matchedBy: "string[]" }).array(),
+  uncertain: type({
+    id: "string",
+    kind: type.enumerated(
+      "sameSurnameNoContact",
+      "sharedPhoneDifferentSurnames",
+      "possibleDuplicate",
+      "sameIdDifferentDetails",
+      "sameNameNoId",
+      "guardianOtherChildren",
+    ),
+    lines: "number[]",
+    familyKeys: "string[]",
+    detail: "string",
+  }).array(),
   /** What the import will do, once every uncertain case has a decision; empty before. */
-  changes: z.array(Change),
-  rowsSkipped: z.array(SkippedRow),
+  changes: Change.array(),
+  rowsSkipped: SkippedRow.array(),
 });
-export const ImportReport = z.object({
-  studentsAdded: z.number(),
-  studentsUpdated: z.number(),
-  guardiansAdded: z.number(),
-  familiesAdded: z.number(),
+export const ImportReport = type({
+  studentsAdded: "number",
+  studentsUpdated: "number",
+  guardiansAdded: "number",
+  familiesAdded: "number",
   /** New links between a parent and a child who was already here. */
-  linksAdded: z.number(),
-  rowsSkipped: z.array(SkippedRow),
+  linksAdded: "number",
+  rowsSkipped: SkippedRow.array(),
 });
-const RecordsInput = ImportInput.extend({
-  kind: z.enum(["staff", "sections", "enrolment", "grades"]),
+const RecordsInput = ImportInput.merge({
+  kind: "'staff' | 'sections' | 'enrolment' | 'grades'",
 });
-export const RecordsPreview = z.object({
+export const RecordsPreview = type({
   /** A problem with the whole file, such as missing columns: nothing imports. */
-  fileProblem: SkippedRow.optional(),
-  changes: z.array(
-    z.object({
-      line: z.number(),
-      record: z.enum(["staff", "section", "enrolment", "lineItem", "result", "student"]),
-      action: z.enum(["create", "update", "skip"]),
-      name: z.string(),
-      reason: z.enum(IMPORT_REASONS).optional(),
-      flag: Flag,
-    }),
-  ),
-  rowsSkipped: z.array(SkippedRow),
+  "fileProblem?": SkippedRow.or("undefined"),
+  changes: type({
+    line: "number",
+    record: "'staff' | 'section' | 'enrolment' | 'lineItem' | 'result' | 'student'",
+    action: "'create' | 'update' | 'skip'",
+    name: "string",
+    "reason?": type.enumerated(...IMPORT_REASONS).or("undefined"),
+    "flag?": Flag,
+  }).array(),
+  rowsSkipped: SkippedRow.array(),
 });
-export const RecordsReport = z.object({
-  created: z.number(),
-  updated: z.number(),
-  rowsSkipped: z.array(SkippedRow),
+export const RecordsReport = type({
+  created: "number",
+  updated: "number",
+  rowsSkipped: SkippedRow.array(),
 });
 /** Why Classroom can't be read (#22); the screen says which permission is missing and offers to reconnect. */
-const ClassroomProblem = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("unavailable") }),
-  z.object({ kind: z.literal("notConnected") }),
-  z.object({ kind: z.literal("missingScopes"), missing: z.array(z.string()) }),
-  z.object({ kind: z.literal("expired") }),
-  z.object({ kind: z.literal("refused") }),
-  z.object({ kind: z.literal("readFailed") }),
-]);
-const ClassroomFailed = z.object({ kind: z.literal("problem"), problem: ClassroomProblem });
-const ClassroomInput = z.object({
-  courseId: z.string().min(1).max(200),
+const ClassroomProblem = type.or(
+  { kind: "'unavailable'" },
+  { kind: "'notConnected'" },
+  { kind: "'missingScopes'", missing: "string[]" },
+  { kind: "'expired'" },
+  { kind: "'refused'" },
+  { kind: "'readFailed'" },
+);
+const ClassroomFailed = type({ kind: "'problem'", problem: ClassroomProblem });
+const ClassroomInput = type({
+  courseId: "1 <= string <= 200",
   sectionId: SectionId,
-  decisions: ClassroomDecisions.optional(),
+  "decisions?": ClassroomDecisions.or("undefined"),
 });
-export const ClassroomPreview = RecordsPreview.extend({
+export const ClassroomPreview = RecordsPreview.merge({
   /** False in a teacher's run: unmatched students are listed for the office, not created (issue 284). */
-  createsPeople: z.boolean(),
-  unmatchedStudents: z.array(
-    z.object({ userId: z.string(), name: z.string(), email: z.string().optional() }),
-  ),
-  unmatchedCategories: z.array(z.object({ id: z.string(), name: z.string() })),
-  sectionCategories: z.array(z.object({ id: z.string(), name: z.string() })),
-  undecided: z.number(),
+  createsPeople: "boolean",
+  unmatchedStudents: type({
+    userId: "string",
+    name: "string",
+    "email?": "string | undefined",
+  }).array(),
+  unmatchedCategories: type({ id: "string", name: "string" }).array(),
+  sectionCategories: type({ id: "string", name: "string" }).array(),
+  undecided: "number",
 });
-export type ClassroomPreview = z.infer<typeof ClassroomPreview>;
-export type RecordsPreview = z.infer<typeof RecordsPreview>;
-export type RecordsReport = z.infer<typeof RecordsReport>;
-export type ImportPreview = z.infer<typeof ImportPreview>;
-export type ImportReport = z.infer<typeof ImportReport>;
+export type ClassroomPreview = typeof ClassroomPreview.infer;
+export type RecordsPreview = typeof RecordsPreview.infer;
+export type RecordsReport = typeof RecordsReport.infer;
+export type ImportPreview = typeof ImportPreview.infer;
+export type ImportReport = typeof ImportReport.infer;
 
 export const importsProcedures = {
   preview: postRead
@@ -155,7 +151,7 @@ export const importsProcedures = {
         "Read a students-and-families CSV, propose families and, with every decision made, list what the import will create, update and skip. Changes nothing",
     })
     .errors({ FORBIDDEN: {} })
-    .input(ImportInput.extend({ decisions: Decisions.optional() }))
+    .input(ImportInput.merge({ "decisions?": Decisions.or("undefined") }))
     .output(ImportPreview),
   commit: api
     .route({
@@ -165,7 +161,7 @@ export const importsProcedures = {
         "Add the students and families, or update those a re-run finds by student_id, all or nothing. Refuses while any uncertain case has no decision. Sends no messages",
     })
     .errors({ FORBIDDEN: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(ImportInput.extend({ decisions: Decisions }))
+    .input(ImportInput.merge({ decisions: Decisions }))
     .output(ImportReport),
   previewRecords: postRead
     .route({
@@ -196,15 +192,13 @@ export const importsProcedures = {
     })
     .errors({ FORBIDDEN: {} })
     .output(
-      z.discriminatedUnion("kind", [
-        z.object({
-          kind: z.literal("ok"),
-          courses: z.array(
-            z.object({ id: z.string(), name: z.string(), section: z.string().optional() }),
-          ),
-        }),
+      type.or(
+        {
+          kind: "'ok'",
+          courses: type({ id: "string", name: "string", "section?": "string | undefined" }).array(),
+        },
         ClassroomFailed,
-      ]),
+      ),
     ),
   classroomConnect: postRead
     .route({
@@ -215,11 +209,11 @@ export const importsProcedures = {
     })
     .errors({ BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      z.object({
+      type({
         returnTo: SafePath,
       }),
     )
-    .output(z.object({ url: z.string() })),
+    .output(type({ url: "string" })),
   previewClassroom: postRead
     .route({
       method: "POST",
@@ -229,12 +223,7 @@ export const importsProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
     .input(ClassroomInput)
-    .output(
-      z.discriminatedUnion("kind", [
-        z.object({ kind: z.literal("ok"), preview: ClassroomPreview }),
-        ClassroomFailed,
-      ]),
-    ),
+    .output(type.or({ kind: "'ok'", preview: ClassroomPreview }, ClassroomFailed)),
   commitClassroom: api
     .route({
       method: "POST",
@@ -244,10 +233,5 @@ export const importsProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(ClassroomInput)
-    .output(
-      z.discriminatedUnion("kind", [
-        z.object({ kind: z.literal("ok"), report: RecordsReport }),
-        ClassroomFailed,
-      ]),
-    ),
+    .output(type.or({ kind: "'ok'", report: RecordsReport }, ClassroomFailed)),
 };

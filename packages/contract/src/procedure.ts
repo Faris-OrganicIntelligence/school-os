@@ -1,5 +1,6 @@
+import "./arktype.config.ts";
 import { oc } from "@orpc/contract";
-import * as z from "zod";
+import { type } from "arktype";
 import { apiErrors } from "./errors.ts";
 import { PersonId, SectionId } from "./schemas.ts";
 
@@ -16,7 +17,7 @@ export const api = oc.$meta<{ reads?: boolean }>({}).errors({
 export const postRead = api.meta({ reads: true });
 
 // Every record carries schoolId, so exports, audits and multi-school accounts never lose track of the school.
-export const id = z.string().min(1);
+export const id = type("string >= 1");
 
-export const ByStudent = z.object({ studentId: PersonId });
-export const BySection = z.object({ sectionId: SectionId });
+export const ByStudent = type({ studentId: PersonId });
+export const BySection = type({ sectionId: SectionId });

@@ -16,7 +16,7 @@ export const errorText = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 // The actor ID on audit entries written by the host operator through this command line, not a person.
 // The host operator acts outside any school, so the audit log records a fixed pseudo-person.
-export const HOST = PersonId.parse("host");
+export const HOST = PersonId.assert("host");
 
 export class AdminError extends Error {
   readonly reason: string;

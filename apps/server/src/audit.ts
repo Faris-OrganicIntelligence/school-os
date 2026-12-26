@@ -42,7 +42,7 @@ export async function record(db: Pick<SchoolDb, "insert">, ...entries: NewAuditE
     const { schoolId, actorId, subjectId, action, ...details } = entry;
     // A millisecond apart, so the log lists one call's entries in the order they happened.
     const at = new Date(now + i).toISOString();
-    const full = AuditEntry.parse({ ...entry, id: crypto.randomUUID(), at });
+    const full = AuditEntry.assert({ ...entry, id: crypto.randomUUID(), at });
     return { id: full.id, at: full.at, schoolId, actorId, subjectId, action, details };
   });
   await inBatches(rows, (batch) => db.insert(auditEntry).values(batch));
@@ -137,4 +137,4 @@ async function newest(
 
 /** A stored row as the contract's entry. */
 export const toEntry = ({ details, at, ...row }: typeof auditEntry.$inferSelect) =>
-  AuditEntry.parse({ ...details, ...row, at: new Date(at).toISOString() });
+  AuditEntry.assert({ ...details, ...row, at: new Date(at).toISOString() });

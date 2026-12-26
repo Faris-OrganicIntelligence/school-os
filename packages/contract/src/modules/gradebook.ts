@@ -1,39 +1,42 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
 import { apiErrors } from "../errors.ts";
 import { BySection, ByStudent, api, id } from "../procedure.ts";
 import { Id, IsoDateTime, SchoolScoped } from "../record.ts";
 import { Person, PersonId, Section, SectionId, WorkKind } from "../schemas.ts";
 
 /** A class's late and missing rules (issue 204). Both 0 by default: missing work counts as zero. */
-export const GradingRules = z.object({
+export const GradingRules = type({
   /** Percent of the points possible taken off for each day (or part day) work came in late. */
-  latePercentPerDay: z.number().min(0).max(100),
+  latePercentPerDay: "0 <= number <= 100",
   /** Percent of the points possible that missing work with no score counts as. */
-  missingPercent: z.number().min(0).max(100),
+  missingPercent: "0 <= number <= 100",
 });
 
 /** A class's grading settings as the audit record keeps them. */
-export const GradingSettings = GradingRules.extend({
+export const GradingSettings = GradingRules.merge({
   /** How many lowest scores each category drops, by category ID. */
-  dropLowest: z.record(z.string(), z.number().int().min(0).max(50)),
+  dropLowest: "Record<string, 0 <= number.integer <= 50>",
   /** The class's categories, in order; entries from before issue 861 have none. */
-  categories: z.array(z.object({ id: Id, name: z.string(), weight: z.number() })).optional(),
+  "categories?": type({ id: Id, name: "string", weight: "number" }).array().or("undefined"),
 });
 
 /** A grade category's name and its share of the grade, 0–1. */
-export const CategoryShare = z.object({
-  name: z.string().trim().min(1).max(100),
-  weight: z.number().min(0).max(1),
+export const CategoryShare = type({
+  name: type("string.trim").to("1 <= string <= 100"),
+  weight: "0 <= number <= 1",
 });
+
+const ClassCategory = CategoryShare.merge({ id: Id, dropLowest: "number.integer" });
 
 /**
  * All that decides how a class's scores count. A closed grading period keeps a copy of the ones it had
  * once they change (issue 897).
  */
-export const ClassRules = GradingRules.extend({
-  categories: z.array(CategoryShare.extend({ id: Id, dropLowest: z.number().int() })),
+export const ClassRules = GradingRules.merge({
+  categories: ClassCategory.array(),
 });
-export type ClassRules = z.infer<typeof ClassRules>;
+export type ClassRules = typeof ClassRules.infer;
 
 /** Two categories with one name can't be told apart in a list or matched by an import. */
 export const sameCategoryName = (a: string, b: string) =>
@@ -43,20 +46,17 @@ export const sameCategoryName = (a: string, b: string) =>
  * A whole list of categories, in the order people see. The weights needn't add up to 1, since
  * `weightedPercent` scales them, but with no weight at all nobody would have an average.
  */
-const categoryList = <T extends typeof CategoryShare>(row: T) =>
-  z
-    .array(row)
-    .min(1)
-    .max(30)
-    .refine(
-      (list) =>
-        list.every((c, i) => list.findIndex((o) => sameCategoryName(o.name, c.name)) === i) &&
-        list.some((c) => c.weight > 0),
-    );
+const usable = (list: readonly (typeof CategoryShare.infer)[]) =>
+  list.every((c, i) => list.findIndex((o) => sameCategoryName(o.name, c.name)) === i) &&
+  list.some((c) => c.weight > 0);
+const NOT_USABLE = "Each category needs its own name, and one of them a weight";
 
 /** The school's standard categories, which every new class starts with a copy of (issue 861). */
-export const StandardCategories = categoryList(CategoryShare);
-export type StandardCategories = z.infer<typeof StandardCategories>;
+export const StandardCategories = CategoryShare.array()
+  .atLeastLength(1)
+  .atMostLength(30)
+  .narrow((list, ctx) => usable(list) || ctx.reject({ message: NOT_USABLE }));
+export type StandardCategories = typeof StandardCategories.infer;
 
 /** What a school starts with. Stored text the school changes, not a translation. */
 export const DEFAULT_GRADE_CATEGORIES = [
@@ -65,160 +65,151 @@ export const DEFAULT_GRADE_CATEGORIES = [
   { name: "Tests", weight: 0.4 },
 ] as const satisfies StandardCategories;
 
-export const ResultStatus = z.enum([
-  "notSubmitted",
-  "submitted",
-  "graded",
-  "missing",
-  "late",
-  "excused",
-]);
+export const ResultStatus = type(
+  "'notSubmitted' | 'submitted' | 'graded' | 'missing' | 'late' | 'excused'",
+);
 
 /** What may still change after a grading period closes, as the school chose (issue 893). */
-export const ClosedGrades = z.object({
+export const CLOSED_GRADE_RULES = ["keep", "change"] as const;
+export const CLOSED_GRADE_SCORES = ["noOne", "chosen", "teachers"] as const;
+export const ClosedGrades = type({
   /** When a class's grading rules change: closed periods keep the rules they had, or follow the new ones. */
-  rules: z.enum(["keep", "change"]),
+  rules: type.enumerated(...CLOSED_GRADE_RULES),
   /** Who may change scores: no one, people with a role that allows it, or the class's teachers too. */
-  scores: z.enum(["noOne", "chosen", "teachers"]),
+  scores: type.enumerated(...CLOSED_GRADE_SCORES),
 });
-export type ClosedGrades = z.infer<typeof ClosedGrades>;
+export type ClosedGrades = typeof ClosedGrades.infer;
 export const DEFAULT_CLOSED_GRADES = {
   rules: "keep",
   scores: "chosen",
 } as const satisfies ClosedGrades;
 
-export type GradingRules = z.infer<typeof GradingRules>;
-export type GradingSettings = z.infer<typeof GradingSettings>;
-export type ResultStatus = z.infer<typeof ResultStatus>;
+export type GradingRules = typeof GradingRules.infer;
+export type GradingSettings = typeof GradingSettings.infer;
+export type ResultStatus = typeof ResultStatus.infer;
 
 /** OneRoster 1.2 terms (GLOSSARY.md). */
-export const Category = SchoolScoped.extend({
+export const Category = SchoolScoped.merge({
   sectionId: SectionId,
-  name: z.string(),
+  name: "string",
   /** Share of the grade, 0–1. A section's weights usually add up to 1; `weightedPercent` scales them. */
-  weight: z.number().min(0).max(1),
+  weight: "0 <= number <= 1",
   /** How many of a student's lowest scores in this category don't count (issue 204). */
-  dropLowest: z.number().int().min(0),
+  dropLowest: "number.integer >= 0",
 });
 
-export const LineItem = SchoolScoped.extend({
+export const LineItem = SchoolScoped.merge({
   sectionId: SectionId,
   categoryId: Id,
   gradingPeriodId: Id,
   /** The topic, without the kind ("Revision", not "Test: Revision"). */
-  title: z.string(),
+  title: "string",
   kind: WorkKind,
-  description: z.string().optional(),
+  "description?": "string | undefined",
   assignedAt: IsoDateTime,
   dueAt: IsoDateTime,
-  pointsPossible: z.number().positive(),
-  source: z.enum(["assignments", "quizzes", "hifdh", "import", "lti"]),
+  pointsPossible: "number > 0",
+  source: "'assignments' | 'quizzes' | 'hifdh' | 'import' | 'lti'",
 });
 
-export const Result = SchoolScoped.extend({
+export const Result = SchoolScoped.merge({
   lineItemId: Id,
   studentId: PersonId,
   status: ResultStatus,
-  score: z.number().nullable(),
-  submittedAt: IsoDateTime.nullable(),
-  gradedAt: IsoDateTime.nullable(),
-  comment: z.string().optional(),
+  score: "number | null",
+  submittedAt: IsoDateTime.or("null"),
+  gradedAt: IsoDateTime.or("null"),
+  "comment?": "string | undefined",
   /** Only on missing work: it was handed in after it was marked and still counts as missing. Read `workStatus`. */
-  handedInSince: z.literal(true).optional(),
+  "handedInSince?": "true | undefined",
   /** Set when an import brought this score in (#22): where from, and the score it brought, kept after a teacher changes it. */
-  imported: z.object({ source: z.enum(["csv", "classroom"]), score: z.number() }).optional(),
+  "imported?": type({ source: "'csv' | 'classroom'", score: "number" }).or("undefined"),
 });
 
 /** A different due date for one student (issue 197). Without one, the class's date applies. */
-export const DueDate = z.object({
-  lineItemId: z.string().min(1),
-  studentId: PersonId.min(1),
+export const DueDate = type({
+  lineItemId: "string >= 1",
+  studentId: PersonId.atLeastLength(1),
   dueAt: IsoDateTime,
 });
 
-export type Category = z.infer<typeof Category>;
-export type LineItem = z.infer<typeof LineItem>;
-export type Result = z.infer<typeof Result>;
-export type DueDate = z.infer<typeof DueDate>;
+export type Category = typeof Category.infer;
+export type LineItem = typeof LineItem.infer;
+export type Result = typeof Result.infer;
+export type DueDate = typeof DueDate.infer;
 
 /** A student's standing in one class this grading period. */
-export const ClassGrade = z.object({
+export const ClassGrade = type({
   section: Section,
-  teacherNames: z.array(z.string()),
+  teacherNames: "string[]",
   /** Null until the first graded result. Never show a missing grade as 0. */
-  percent: z.number().nullable(),
-  letter: z.string().nullable(),
-  missingCount: z.number().int(),
+  percent: "number | null",
+  letter: "string | null",
+  missingCount: "number.integer",
   /** The class's late and missing rules, so a score shows as it counts (`countedScore`). */
   rules: GradingRules,
   /** The student's own due dates (`ownDueDates`), which the late penalty counts from. */
-  dueDates: z.array(DueDate),
+  dueDates: DueDate.array(),
   /** Most recent graded results, newest first. */
-  recent: z.array(z.object({ lineItem: LineItem, result: Result })),
+  recent: type({ lineItem: LineItem, result: Result }).array(),
 });
 
-export type ClassGrade = z.infer<typeof ClassGrade>;
+export type ClassGrade = typeof ClassGrade.infer;
 
 /** A posted comment and who wrote it; `by` is null when that isn't known (an import, an older one). */
-const SignedComment = z.object({ text: z.string(), by: z.string().nullable() });
+const SignedComment = type({ text: "string", by: "string | null" });
 
 /** A score as the average counts it (`scoreAsCounted`). */
-export const ScoreAsCounted = z.object({
+export const ScoreAsCounted = type({
   /** Null when the work is excused. */
-  score: z.number().nullable(),
+  score: "number | null",
   /** The teacher's score, when a late penalty changed it. */
-  beforePenalty: z.number().nullable(),
+  beforePenalty: "number | null",
   /** Marked late, or it lost points as late. */
-  late: z.boolean(),
+  late: "boolean",
 });
 
 /** One student's page for one class (issue 799): only that student's own results. */
-export const ClassPage = z.object({
-  section: Section.pick({ id: true, courseName: true }),
-  teacherNames: z.array(z.string()),
+export const ClassPage = type({
+  section: Section.pick("id", "courseName"),
+  teacherNames: "string[]",
   /** Whose page this is, for staff; a student and their parents know. */
-  student: z.object({ name: z.string(), lastDay: z.string().optional() }).optional(),
+  "student?": type({ name: "string", "lastDay?": "string | undefined" }).or("undefined"),
   /** Null until something counts. Never show a missing grade as 0. */
-  percent: z.number().nullable(),
-  letter: z.string().nullable(),
+  percent: "number | null",
+  letter: "string | null",
   /** Percentage points moved by work due in the last two weeks (`gradeMove`); null with nothing to compare. */
-  change: z.number().nullable(),
+  change: "number | null",
   /** Work marked missing, oldest first, with the student's own due time. */
-  missing: z.array(
-    z.object({
-      lineItem: LineItem,
-      /** "online" when the student can still hand it in in the app; else the teacher decides. */
-      turnIn: z.enum(["online", "teacher", "handedIn"]),
-      comment: SignedComment.nullable(),
-    }),
-  ),
+  missing: type({
+    lineItem: LineItem,
+    /** "online" when the student can still hand it in in the app; else the teacher decides. */
+    turnIn: "'online' | 'teacher' | 'handedIn'",
+    comment: SignedComment.or("null"),
+  }).array(),
   /** Posted scores, latest due first. */
-  scores: z.array(
-    z.object({
-      lineItem: LineItem,
-      ...ScoreAsCounted.shape,
-      comment: SignedComment.nullable(),
-    }),
-  ),
+  scores: type({
+    "...": ScoreAsCounted,
+    lineItem: LineItem,
+    comment: SignedComment.or("null"),
+  }).array(),
 });
 
-export type ClassPage = z.infer<typeof ClassPage>;
+export type ClassPage = typeof ClassPage.infer;
 
 /** What the Grading rules editor opens with. */
-export const ClassGradingRules = ClassRules.extend({
-  categories: z.array(
-    ClassRules.shape.categories.element.extend({
-      /** How many assignments it has, in every grading period: one with any can't be removed. */
-      work: z.number().int(),
-    }),
-  ),
+export const ClassGradingRules = ClassRules.merge({
+  categories: ClassCategory.merge({
+    /** How many assignments it has, in every grading period: one with any can't be removed. */
+    work: "number.integer",
+  }).array(),
   /** False when the school keeps categories from teachers (`setTeachersChangeCategories`). */
-  mayChangeCategories: z.boolean(),
+  mayChangeCategories: "boolean",
   /** Whether closed grading periods keep their rules or follow a change (`ClosedGrades`). */
-  closedRules: ClosedGrades.shape.rules,
-  version: z.string(),
+  closedRules: ClosedGrades.get("rules"),
+  version: "string",
 });
-export type ClassGradingRules = z.infer<typeof ClassGradingRules>;
+export type ClassGradingRules = typeof ClassGradingRules.infer;
 
 export const gradebookProcedures = {
   studentGrades: api
@@ -229,8 +220,8 @@ export const gradebookProcedures = {
         "A student's grade in each class for a grading period (today's by default); students and parents see posted work only",
     })
     .errors({ FORBIDDEN: {} })
-    .input(ByStudent.extend({ gradingPeriodId: id.optional() }))
-    .output(z.array(ClassGrade)),
+    .input(ByStudent.merge({ "gradingPeriodId?": id.or("undefined") }))
+    .output(ClassGrade.array()),
   classPage: api
     .route({
       method: "GET",
@@ -239,7 +230,7 @@ export const gradebookProcedures = {
         "A student's grade, missing work and scores in one class this grading period; students and parents see posted work only",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(ByStudent.extend({ sectionId: SectionId }))
+    .input(ByStudent.merge({ sectionId: SectionId }))
     .output(ClassPage),
   section: api
     .route({
@@ -249,34 +240,33 @@ export const gradebookProcedures = {
         "A class's gradebook for a grading period (today's by default): categories, work, students, results and each student's average",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
-    .input(BySection.extend({ gradingPeriodId: id.optional() }))
+    .input(BySection.merge({ "gradingPeriodId?": id.or("undefined") }))
     .output(
-      z.object({
+      type({
         section: Section,
         /** With the weights and dropped scores this period counts by; one added after it closed weighs 0. */
-        categories: z.array(Category),
+        categories: Category.array(),
         rules: GradingRules,
         /** The rules a closed period keeps, when the class's have changed since (issue 897); else null. */
-        keptRules: ClassRules.nullable(),
-        lineItems: z.array(LineItem),
+        keptRules: ClassRules.or("null"),
+        lineItems: LineItem.array(),
         /** The line items whose scores and comments students and parents can't see until they are posted. */
-        held: z.array(Id),
-        students: z.array(Person),
-        results: z.array(Result),
+        held: Id.array(),
+        students: Person.array(),
+        results: Result.array(),
         /** Students' own due dates (`ownDueDates`), which the late penalty counts from. */
-        dueDates: z.array(DueDate),
+        dueDates: DueDate.array(),
         /** Weighted percent per student ID; null when nothing is graded. */
-        averages: z.record(z.string(), z.number().nullable()),
+        averages: "Record<string, number | null>",
         /** The teacher's final grade per student ID, which students and parents see in place of the average (issue 203). */
-        overrides: z.record(z.string(), z.number()),
-        left: z
-          .array(Person)
-          .optional()
-          .describe("Left the school during the running period: still owed a final grade."),
-        lastDays: z
-          .record(z.string(), z.string())
-          .optional()
-          .describe("Last day at school, by student ID, ahead or past."),
+        overrides: "Record<string, number>",
+        "left?": Person.array()
+
+          .or("undefined")
+          .describe("Left the school during the running period: still owed a final grade.", "self"),
+        "lastDays?": type("Record<string, string>")
+          .or("undefined")
+          .describe("Last day at school, by student ID, ahead or past.", "self"),
       }),
     ),
   setFinalGrade: api
@@ -288,14 +278,14 @@ export const gradebookProcedures = {
     })
     .errors({ FORBIDDEN: apiErrors.FORBIDDEN, NOT_FOUND: {} })
     .input(
-      BySection.extend({
+      BySection.merge({
         studentId: PersonId,
-        gradingPeriodId: id.optional(),
+        "gradingPeriodId?": id.or("undefined"),
         /** Null goes back to the calculated grade. */
-        percent: z.number().min(0).nullable(),
+        percent: "number >= 0 | null",
       }),
     )
-    .output(z.object({ percent: z.number().nullable() })),
+    .output(type({ percent: "number | null" })),
   gradingRules: api
     .route({
       method: "GET",
@@ -315,21 +305,23 @@ export const gradebookProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(
-      BySection.extend({
-        ...GradingRules.shape,
-        categories: categoryList(
-          CategoryShare.extend({
-            /** Without one, or with one the class no longer has, the category is new. */
-            id: id.optional(),
-            dropLowest: z.number().int().min(0).max(50),
-          }),
-        ),
-        version: z.string(),
+      BySection.merge({
+        "...": GradingRules,
+        categories: CategoryShare.merge({
+          /** Without one, or with one the class no longer has, the category is new. */
+          "id?": id.or("undefined"),
+          dropLowest: "0 <= number.integer <= 50",
+        })
+          .array()
+          .atLeastLength(1)
+          .atMostLength(30)
+          .narrow((list, ctx) => usable(list) || ctx.reject({ message: NOT_USABLE })),
+        version: "string",
         /** What the person was told happens to closed grading periods: refused, as `version` is, if the school has changed it. */
-        closedRules: ClosedGrades.shape.rules,
+        closedRules: ClosedGrades.get("rules"),
       }),
     )
-    .output(z.void()),
+    .output(type("undefined")),
   standardCategories: api
     .route({
       method: "GET",
@@ -339,10 +331,10 @@ export const gradebookProcedures = {
     })
     .errors({ FORBIDDEN: {} })
     .output(
-      z.object({
+      type({
         categories: StandardCategories,
-        teachersMayChange: z.boolean(),
-        version: z.string(),
+        teachersMayChange: "boolean",
+        version: "string",
       }),
     ),
   setStandardCategories: api
@@ -353,8 +345,8 @@ export const gradebookProcedures = {
         "Set the categories new classes start with; classes that exist keep theirs. Refused if the list changed since `version`. Needs changeSchoolSettings",
     })
     .errors({ FORBIDDEN: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(z.object({ categories: StandardCategories, version: z.string() }))
-    .output(z.object({ version: z.string() })),
+    .input(type({ categories: StandardCategories, version: "string" }))
+    .output(type({ version: "string" })),
   setTeachersChangeCategories: api
     .route({
       method: "PUT",
@@ -363,8 +355,8 @@ export const gradebookProcedures = {
         "Whether teachers may change the categories of their own classes. Needs changeSchoolSettings",
     })
     .errors({ FORBIDDEN: {} })
-    .input(z.object({ on: z.boolean() }))
-    .output(z.void()),
+    .input(type({ on: "boolean" }))
+    .output(type("undefined")),
   closedGrades: api
     .route({
       method: "GET",
@@ -392,7 +384,7 @@ export const gradebookProcedures = {
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
     .input(BySection)
-    .output(z.object({ mayChange: z.boolean(), names: z.array(z.string()) })),
+    .output(type({ mayChange: "boolean", names: "string[]" })),
   setResult: api
     .route({
       method: "PUT",
@@ -402,11 +394,11 @@ export const gradebookProcedures = {
     })
     .errors({ FORBIDDEN: apiErrors.FORBIDDEN, NOT_FOUND: {} })
     .input(
-      z.object({
+      type({
         lineItemId: id,
         studentId: PersonId,
-        score: z.number().min(0).nullable(),
-        status: ResultStatus.optional(),
+        score: "number >= 0 | null",
+        "status?": ResultStatus.or("undefined"),
       }),
     )
     .output(Result),
@@ -420,14 +412,12 @@ export const gradebookProcedures = {
     .errors({ FORBIDDEN: {} })
     .input(ByStudent)
     .output(
-      z.array(
-        z.object({
-          sectionId: SectionId,
-          /** Percentage points moved by work due in the last two weeks (`gradeMove`). */
-          change: z.number().nullable(),
-          points: z.array(z.object({ date: z.string(), percent: z.number() })),
-        }),
-      ),
+      type({
+        sectionId: SectionId,
+        /** Percentage points moved by work due in the last two weeks (`gradeMove`). */
+        change: "number | null",
+        points: type({ date: "string", percent: "number" }).array(),
+      }).array(),
     ),
   glance: api
     .route({
@@ -438,18 +428,16 @@ export const gradebookProcedures = {
     .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
     .input(BySection)
     .output(
-      z.object({
+      type({
         section: Section,
-        distribution: z.array(z.object({ letter: z.string(), count: z.number().int() })),
-        struggling: z.array(
-          z.object({
-            student: Person,
-            percent: z.number().nullable(),
-            missing: z.number().int(),
-          }),
-        ),
-        hardest: z.array(z.object({ lineItem: LineItem, averagePercent: z.number() })),
-        missingByItem: z.array(z.object({ lineItem: LineItem, missing: z.number().int() })),
+        distribution: type({ letter: "string", count: "number.integer" }).array(),
+        struggling: type({
+          student: Person,
+          percent: "number | null",
+          missing: "number.integer",
+        }).array(),
+        hardest: type({ lineItem: LineItem, averagePercent: "number" }).array(),
+        missingByItem: type({ lineItem: LineItem, missing: "number.integer" }).array(),
       }),
     ),
 };

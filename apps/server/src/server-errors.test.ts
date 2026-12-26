@@ -1,7 +1,8 @@
+import "@school-os/contract/arktype.config";
 import { ORPCError, os } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { afterEach, expect, it, vi } from "vitest";
-import * as z from "zod";
+import { type } from "arktype";
 import { log } from "./log.ts";
 import { logServerErrors } from "./server-errors.ts";
 
@@ -23,9 +24,7 @@ const router = {
       data: { reason: "dana@example.org", phone: "+15550100" },
     });
   }),
-  badReply: os
-    .output(z.object({ weight: z.number().max(1) }))
-    .handler(() => ({ weight: 987_654_321 })),
+  badReply: os.output(type({ weight: "number <= 1" })).handler(() => ({ weight: 987_654_321 })),
 };
 const handler = new RPCHandler(router, { clientInterceptors: [logServerErrors] });
 const call = (name: string) =>
@@ -68,8 +67,7 @@ it("sends the client a contract reason beside the code, and no other data", asyn
   const dataOf = async (name: string) => {
     const { response } = await call(name);
     expect(response?.status).toBe(503);
-    return z.object({ json: z.object({ data: z.unknown() }) }).parse(await response?.json()).json
-      .data;
+    return type({ json: { "data?": "unknown" } }).assert(await response?.json()).json.data;
   };
   const errorRef = expect.stringMatching(/^ERR-/);
   expect(await dataOf("reasoned")).toEqual({ reason: "smsNotSetUp", errorRef });

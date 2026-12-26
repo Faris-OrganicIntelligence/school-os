@@ -1,3 +1,4 @@
+import "@school-os/contract/arktype.config";
 import {
   createRootRouteWithContext,
   createRoute,
@@ -6,14 +7,14 @@ import {
   Outlet,
   type RouterHistory,
 } from "@tanstack/react-router";
-import { AlertTemplate, PersonId, SectionId } from "@school-os/contract";
+import { valid, AlertTemplate, PersonId, SectionId } from "@school-os/contract";
 import { ListSkeleton } from "@school-os/ui/components/list-skeleton";
 import type { ApiCache } from "@school-os/contract/react";
 import { preloadAttendance } from "@school-os/module-attendance";
 import { preloadGradebook } from "@school-os/module-gradebook";
 import { preloadAssignments, preloadClass } from "@school-os/module-roster";
 import type { ReactNode } from "react";
-import { z } from "zod";
+import { type } from "arktype";
 import { AppError, NotFound, ScreenError } from "./components/app-error.tsx";
 import { SignIn } from "./components/sign-in.tsx";
 import { isSignedOut } from "./lib/api-client.ts";
@@ -94,7 +95,15 @@ function showing<C extends () => ReactNode>(page: { preload?: () => unknown }, c
 }
 
 // A search param that is missing or not a string reads as undefined, never an error.
-const id = z.string().optional().catch(undefined);
+// `as` keeps links typed: they must still pass a right value.
+const id = type("unknown")
+  .pipe((v) => (typeof v === "string" ? v : undefined))
+  .as<string | undefined>();
+const Day = type("string.date.iso.date");
+const day = type("unknown")
+  .pipe((v) => valid(Day, v))
+  .as<string | undefined>();
+const HubView = type("'activity' | 'all' | 'mentions' | 'alerts'");
 
 const rootRoute = createRootRouteWithContext<ApiCache>()({
   component: Shell,
@@ -107,7 +116,7 @@ const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   // ?student= is the child a parent picked, so Back and shared links keep it.
-  validateSearch: z.object({ student: id, announcement: id }),
+  validateSearch: type({ "student?": id, "announcement?": id }),
   component: showing(HomePage, function Home() {
     const { student, announcement } = homeRoute.useSearch();
     return <HomePage manifests={manifests} studentId={student} announcementId={announcement} />;
@@ -131,7 +140,7 @@ const workRoute = createRoute({
 const memoRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/memo",
-  validateSearch: z.object({ week: z.iso.date().optional().catch(undefined) }),
+  validateSearch: type({ "week?": day }),
   component: showing(MemoPage, function Memo() {
     const { week } = memoRoute.useSearch();
     return <MemoPage key={week} initialWeek={week} />;
@@ -155,7 +164,11 @@ const classesRoute = createRoute({
 const studentsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/students",
-  validateSearch: z.object({ view: z.literal("left").optional().catch(undefined) }),
+  validateSearch: type({
+    "view?": type("unknown")
+      .pipe((v) => (v === "left" ? v : undefined))
+      .as<"left" | undefined>(),
+  }),
   component: showing(StudentsPage, function Students() {
     return <StudentsPage view={studentsRoute.useSearch().view} />;
   }),
@@ -165,7 +178,7 @@ const studentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/students/$studentId",
   params: {
-    parse: (raw) => ({ studentId: PersonId.parse(raw["studentId"]) }),
+    parse: (raw) => ({ studentId: PersonId.assert(raw["studentId"]) }),
     stringify: ({ studentId }) => ({ studentId }),
   },
   component: showing(StudentPage, function Student() {
@@ -177,7 +190,7 @@ const gradesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/grades",
   // ?student= picks a parent's child, ?class= the class shown, so links and Back work.
-  validateSearch: z.object({ student: id, class: id }),
+  validateSearch: type({ "student?": id, "class?": id }),
   component: showing(GradesPage, function Grades() {
     const search = gradesRoute.useSearch();
     return <GradesPage studentId={search.student} classId={search.class} />;
@@ -198,7 +211,7 @@ const unitsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/units",
   // ?student= picks a parent's child, ?class= the class shown, like Grades.
-  validateSearch: z.object({ student: id, class: id }),
+  validateSearch: type({ "student?": id, "class?": id }),
   component: showing(FamilyUnitsPage, function Units() {
     const search = unitsRoute.useSearch();
     return <FamilyUnitsPage studentId={search.student} classId={search.class} />;
@@ -209,7 +222,7 @@ const unitsRoute = createRoute({
 const studentDiscussionsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/discussions",
-  validateSearch: z.object({ class: id, open: id }),
+  validateSearch: type({ "class?": id, "open?": id }),
   component: showing(StudentDiscussionsPage, function StudentDiscussions() {
     const search = studentDiscussionsRoute.useSearch();
     return <StudentDiscussionsPage classId={search.class} open={search.open} />;
@@ -220,7 +233,10 @@ const calendarRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/calendar",
   // ?event= opens one event and ?date= shows its day, so other screens can link to it.
-  validateSearch: z.object({ event: id, date: z.iso.date().optional().catch(undefined) }),
+  validateSearch: type({
+    "event?": id,
+    "date?": day,
+  }),
   component: showing(CalendarPage, function Calendar() {
     const { event, date } = calendarRoute.useSearch();
     return <CalendarPage eventId={event} date={date} />;
@@ -252,15 +268,17 @@ const inboxRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/inbox",
   // ?c= is the open conversation, ?compose a new message, so phone Back and links work.
-  validateSearch: z.object({
-    c: id,
-    message: id,
-    compose: z.literal(true).optional().catch(undefined),
+  validateSearch: type({
+    "c?": id,
+    "message?": id,
+    "compose?": type("unknown")
+      .pipe((v) => (v === true ? v : undefined))
+      .as<true | undefined>(),
     // The family a new message starts with, from a student's page (issue 946).
-    section: id,
-    student: id,
+    "section?": id,
+    "student?": id,
     // Or a group whose families it goes to, from the group's page (issue 962).
-    group: id,
+    "group?": id,
   }),
   component: showing(InboxPage, function Inbox() {
     const { c, compose, message, section, student, group } = inboxRoute.useSearch();
@@ -279,13 +297,15 @@ const inboxRoute = createRoute({
 const staffHubRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/staff-hub",
-  validateSearch: z.object({
-    topic: id,
-    person: id,
-    message: id,
-    channel: id,
+  validateSearch: type({
+    "topic?": id,
+    "person?": id,
+    "message?": id,
+    "channel?": id,
     // "activity" was a tab until issue 748: an old link lands on the front page.
-    view: z.enum(["activity", "all", "mentions", "alerts"]).optional().catch(undefined),
+    "view?": type("unknown")
+      .pipe((v) => valid(HubView, v))
+      .as<typeof HubView.infer | undefined>(),
   }),
   component: showing(StaffHubPage, function Hub() {
     return <StaffHubPage {...staffHubRoute.useSearch()} />;
@@ -325,7 +345,7 @@ const groupAttendanceRoute = createRoute({
 const projectsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/projects",
-  validateSearch: z.object({ open: id }),
+  validateSearch: type({ "open?": id }),
   component: showing(ProjectsPage, function Projects() {
     const { open } = projectsRoute.useSearch();
     return <ProjectsPage key={open} initialProject={open} />;
@@ -342,7 +362,7 @@ const importRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/import",
   // ?section= is the class a gradebook sent here to import from Google Classroom.
-  validateSearch: z.object({ section: id }),
+  validateSearch: type({ "section?": id }),
   component: showing(ImportPage, function Import() {
     const { section } = importRoute.useSearch();
     return <ImportPage section={section} />;
@@ -404,7 +424,11 @@ const alertsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/alerts",
   // ?template= opens the alert on that template, for example "All clear" from Home.
-  validateSearch: z.object({ template: AlertTemplate.optional().catch(undefined) }),
+  validateSearch: type({
+    "template?": type("unknown")
+      .pipe((v) => valid(AlertTemplate, v))
+      .as<typeof AlertTemplate.infer | undefined>(),
+  }),
   component: showing(EmergencyAlertsPage, function Alerts() {
     return <EmergencyAlertsPage template={alertsRoute.useSearch().template} />;
   }),
@@ -415,7 +439,7 @@ const classRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/classes/$sectionId",
   params: {
-    parse: (raw) => ({ sectionId: SectionId.parse(raw["sectionId"]) }),
+    parse: (raw) => ({ sectionId: SectionId.assert(raw["sectionId"]) }),
     stringify: ({ sectionId }) => ({ sectionId }),
   },
   // Loaders start a screen's data without waiting for it, so the screen still shows its own loading.
@@ -481,7 +505,7 @@ const rubricRoute = createRoute({
 const discussionsRoute = createRoute({
   getParentRoute: () => classRoute,
   path: "/discussions",
-  validateSearch: z.object({ open: id }),
+  validateSearch: type({ "open?": id }),
   component: showing(DiscussionsPage, function Discussions() {
     const { sectionId } = classRoute.useParams();
     return <DiscussionsPage sectionId={sectionId} open={discussionsRoute.useSearch().open} />;

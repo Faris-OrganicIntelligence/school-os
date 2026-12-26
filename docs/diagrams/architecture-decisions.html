@@ -160,7 +160,7 @@
       <rect x="536" y="120" width="28" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
       <text x="550" y="129" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
       <text x="616" y="148" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">API contract</text>
-      <text x="616" y="164" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">oRPC · Zod · OpenAPI</text>
+      <text x="616" y="164" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">oRPC · ArkType · OpenAPI</text>
 
       <!-- Node: Fake school -->
       <rect x="760" y="112" width="176" height="64" rx="6" fill="#f5f5f5"/>
@@ -247,7 +247,7 @@
         <p class="eyebrow">Server and data · built in #139</p>
         <div class="card-header"><span class="card-dot ink"></span><h3>Small core, modules, one database per school</h3></div>
         <ul>
-          <li><b>TypeScript server</b>: Hono, oRPC with Zod, Drizzle, pg-boss jobs and Better Auth sign-in. Every procedure has a contract test on its full response. <a class="adr" href="../adr/0010-typescript-backend.md">ADR 0010</a> · #68</li>
+          <li><b>TypeScript server</b>: Hono, oRPC with ArkType, Drizzle, pg-boss jobs and Better Auth sign-in. Every procedure has a contract test on its full response. <a class="adr" href="../adr/0010-typescript-backend.md">ADR 0010</a> · #68</li>
           <li><b>One PostgreSQL database per school</b>, found through a control database. <a class="adr" href="../adr/0004-one-database-per-school.md">ADR 0004</a> · #63</li>
           <li><b>Small core</b> (sign-in, people, classes, roles, notifications, audit log). <b>Everything else is a module</b> that never writes to another module's tables. <a class="adr" href="../adr/0005-small-core-everything-else-a-module.md">ADR 0005</a> · #63</li>
           <li><b>One Docker image and an admin command line</b>: <code>install</code>, <code>doctor</code>, <code>backup</code>, <code>restore</code>, <code>upgrade</code>, <code>export</code>, each with <code>--json</code>. <a class="adr" href="../adr/0008-install-and-admin-command-line.md">ADR 0008</a> · #63</li>

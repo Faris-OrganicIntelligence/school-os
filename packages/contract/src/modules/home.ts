@@ -1,4 +1,5 @@
-import * as z from "zod";
+import "../arktype.config.ts";
+import { type } from "arktype";
 import { api } from "../procedure.ts";
 import { Section, SectionId } from "../schemas.ts";
 import { AnnouncementCard } from "./announcements.ts";
@@ -11,79 +12,79 @@ import { LineItem, Result, ScoreAsCounted } from "./gradebook.ts";
 /** How many of each list a home screen shows; the server sends no more. */
 export const HOME_LIMITS = { grades: 5, announcements: 3, events: 4 } as const;
 
-export const StudentHomeData = z.object({
-  todo: z.array(TodoItem),
+export const StudentHomeData = type({
+  todo: TodoItem.array(),
   /** The newest graded work across every class. */
-  recentGrades: z.array(
-    z.object({
-      lineItem: LineItem,
-      result: Result,
-      counted: ScoreAsCounted,
-      course: z.string(),
-      sectionId: SectionId,
-    }),
-  ),
-  announcements: z.array(AnnouncementCard),
+  recentGrades: type({
+    lineItem: LineItem,
+    result: Result,
+    counted: ScoreAsCounted,
+    course: "string",
+    sectionId: SectionId,
+  }).array(),
+  announcements: AnnouncementCard.array(),
   /** The next three weeks. */
-  events: z.array(CalendarEvent),
+  events: CalendarEvent.array(),
 });
-export type StudentHomeData = z.infer<typeof StudentHomeData>;
+export type StudentHomeData = typeof StudentHomeData.infer;
 
-const PersonName = z.object({ givenName: z.string(), familyName: z.string() });
+const PersonName = type({ givenName: "string", familyName: "string" });
 
 /** Something on the teacher's day: a class they take, or a group they run. Times are minutes. */
-export const HomeMeeting = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("class"),
+export const HomeMeeting = type.or(
+  {
+    kind: "'class'",
     section: Section,
     /** "none": no register is expected (no students, or a school holiday). */
-    register: z.enum(["taken", "missing", "none"]),
-  }),
-  z.object({
-    kind: z.literal("group"),
-    id: z.string(),
-    title: z.string(),
-    startsAt: z.number().int(),
-    endsAt: z.number().int(),
-  }),
-]);
-export type HomeMeeting = z.infer<typeof HomeMeeting>;
+    register: "'taken' | 'missing' | 'none'",
+  },
+  {
+    kind: "'group'",
+    id: "string",
+    title: "string",
+    startsAt: "number.integer",
+    endsAt: "number.integer",
+  },
+);
+export type HomeMeeting = typeof HomeMeeting.infer;
 
 /** A message that needs the teacher, on their Home. */
-export const HomeMessage = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("family"),
-    threadId: z.string(),
+export const HomeMessage = type.or(
+  {
+    kind: "'family'",
+    threadId: "string",
     from: PersonName,
-    role: z.enum(["parent", "student", "staff"]),
+    role: "'parent' | 'student' | 'staff'",
     /** The student the conversation is about, when there is one. */
-    about: PersonName.optional(),
-    excerpt: z.string(),
-  }),
-  z.object({
-    kind: z.literal("staffHub"),
-    topicId: z.string(),
-    messageId: z.string(),
-    from: PersonName.optional().describe("Absent once the writer has left the staff list."),
-    excerpt: z.string(),
-  }),
-]);
-export type HomeMessage = z.infer<typeof HomeMessage>;
+    "about?": PersonName.or("undefined"),
+    excerpt: "string",
+  },
+  {
+    kind: "'staffHub'",
+    topicId: "string",
+    messageId: "string",
+    "from?": PersonName.describe("Absent once the writer has left the staff list.", "self").or(
+      "undefined",
+    ),
+    excerpt: "string",
+  },
+);
+export type HomeMessage = typeof HomeMessage.infer;
 
-export const TeacherHomeData = z.object({
+export const TeacherHomeData = type({
   /** The school's wall-clock time when this was read, such as "2026-12-09T10:00:00". */
-  now: z.string(),
+  now: "string",
   /** Today's classes and the groups the teacher runs, earliest first. */
-  meetings: z.array(HomeMeeting),
+  meetings: HomeMeeting.array(),
   /** Everything waiting to be graded, and the piece due longest ago. */
-  grading: z.object({
-    waiting: z.number().int(),
-    oldest: z.object({ lineItem: LineItem, section: Section }).optional(),
-  }),
+  grading: {
+    waiting: "number.integer",
+    "oldest?": type({ lineItem: LineItem, section: Section }).or("undefined"),
+  },
   /** Unread family conversations, then what Staff Hub's "Needs you" holds. */
-  messages: z.array(HomeMessage),
+  messages: HomeMessage.array(),
 });
-export type TeacherHomeData = z.infer<typeof TeacherHomeData>;
+export type TeacherHomeData = typeof TeacherHomeData.infer;
 
 export const homeProcedures = {
   student: api

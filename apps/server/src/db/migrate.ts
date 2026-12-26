@@ -1,5 +1,6 @@
 // `pnpm db:migrate`: creates the control database if it is missing, migrates it, then migrates
 // every school database listed in it (ADR 0004).
+import "@school-os/contract/arktype.config";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,14 +8,17 @@ import { fileURLToPath } from "node:url";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
-import * as z from "zod";
+import { type } from "arktype";
 import { closeAll, CONTROL_DATABASE_URL, controlDb, controlSchema, schoolDb } from "./index.ts";
 
-const Journal = z.looseObject({ entries: z.array(z.looseObject({ tag: z.string() })) });
+const Journal = type({
+  "+": "ignore",
+  entries: type({ "[string]": "unknown", tag: "string" }).array(),
+});
 
 /** A migrations folder's drizzle journal: the list of migrations in order. */
 export const readJournal = async (migrationsFolder: string) =>
-  Journal.parse(
+  Journal.assert(
     JSON.parse(await readFile(join(migrationsFolder, "meta", "_journal.json"), "utf8")),
   );
 

@@ -28,7 +28,7 @@ See [ADR 0009](docs/adr/0009-repo-layout-and-tooling.md).
 - `apps/web`: the Vite app. Routes, the shell (sidebar built from module manifests, theme, language, View as, help and feedback), translations (`src/locales/<lang>/<area>.ts`, ADR 0011) and the choice of API client. No feature screens.
 - `apps/site`: the public website (Astro, static pages plus one Worker route for founding school applications, on Cloudflare Workers). Read [Site structure](docs/site-structure.md) before you add or move a component there.
 - `apps/demo`: the public demo (#717): `apps/web` and `apps/server` built to run together in the visitor's browser, on PostgreSQL compiled for it, with the fake school. The server runs there unchanged, so new Node-only code in it needs a browser stand-in. Read [The public demo](docs/development.md#the-public-demo) before you change it.
-- `packages/contract`: the oRPC + Zod contract (one file per module in `src/modules/<group>.ts`), record types, `ModuleManifest`, and `ApiProvider`/`useApi` (`@school-os/contract/react`).
+- `packages/contract`: the oRPC + ArkType contract (one file per module in `src/modules/<group>.ts`), record types, `ModuleManifest`, and `ApiProvider`/`useApi` (`@school-os/contract/react`).
 - `packages/fake-data`: the deterministic fake school (`generateDataset`, `DEMO`) that `pnpm db:seed` and the tests load into PostgreSQL, with `src/data/<group>.ts` per module. Only apps/server imports it, never the app (issue 305); the demo gets it through the server's seed.
 - `packages/ui`: shadcn components on UI SDK ([ADR 0012](docs/adr/0012-ui-sdk-instead-of-base-ui.md)), the app shell and the theme tokens (`src/styles/tokens.css`, the only file with raw colours).
 - `modules/<name>`: one package per module, `@school-os/module-<name>`: `manifest.ts`, `hooks.ts` (the only file that calls the API), `pages/`.
@@ -59,11 +59,13 @@ See [ADR 0009](docs/adr/0009-repo-layout-and-tooling.md).
 
 `tsconfig.json` and `.oxlintrc.json` enforce the strict settings: no `any`, no `!` (except tests and fake data), no unchecked `as`, exhaustive switches. Don't turn a rule off to get past it; fix the type. For what lint can't check:
 
-- Data from outside (requests, URLs, storage, files) arrives as `unknown`. Parse it once where it enters, with the Zod schema from the contract when one exists, and trust the types after that.
+- Data from outside (requests, URLs, storage, files) arrives as `unknown`. Parse it once where it enters, with the schema from the contract when one exists, and trust the types after that.
+- Schemas are ArkType 3 Types. A file that creates one starts with `import "@school-os/contract/arktype.config"` (the contract's own files import `./arktype.config.ts`). Write them at the top of a module from fixed values, because the web build turns each into plain code and fails on one put together while the app runs. `X(data)` returns the data or `type.errors`, `X.assert(data)` throws, and `valid(X, data)` gives the data or undefined.
+- Reshape an object (`.merge`, `.pick`, `.omit`) before its `.narrow`. A `message` a person reads is a whole sentence.
 - Model variants as a discriminated union on a `kind` field, not an object of optional fields.
 - Use `satisfies` to check a value's shape; use `as` only after validation, and `as const` freely.
 - When a missing index forces `!`, change the shape instead: a named default, a non-empty tuple, or an early return.
-- Person and section IDs are branded (`PersonId`, `SectionId` in the contract, made with Zod `.brand()`). Get one from parsed API data or `PersonId.parse(...)`, never `as`. Brand another ID kind the same way when mixing it up would be a real bug.
+- Person and section IDs are branded (`PersonId`, `SectionId` in the contract, made with ArkType's `.brand()`). Get one from parsed API data or `PersonId.assert(...)`, never `as`. Brand another ID kind the same way when mixing it up would be a real bug.
 
 ## Agent skills
 

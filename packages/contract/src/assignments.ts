@@ -1,79 +1,82 @@
 // Assignments (issue 128): work a teacher sets, students hand in, and the teacher grades. Each
 // assignment is a gradebook line item (ADR 0005); its results are the gradebook's results.
-import * as z from "zod";
+import "./arktype.config.ts";
+import { type } from "arktype";
+import { HttpUrlInput } from "./formats.ts";
 import { type DueDate, LineItem, Result, ResultStatus } from "./modules/gradebook.ts";
 import { saysVersion, StandardIds } from "./modules/standards.ts";
 import { IsoDateTime } from "./record.ts";
 import { Person, PersonId, SectionId, WorkKind } from "./schemas.ts";
 
-const id = z.string().min(1);
+const id = type("string >= 1");
 
 /** A file in the school's file storage (POST /files gives the key), or a web link. */
-export const WorkAttachment = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("file"),
-    key: z.string().min(1).max(200),
-    name: z.string().min(1).max(255),
-    type: z.string().max(255),
-  }),
-  z.object({
-    kind: z.literal("link"),
-    url: z.url({ protocol: /^https?$/ }).max(2000),
-  }),
-]);
+export const WorkAttachment = type.or(
+  {
+    kind: "'file'",
+    key: "1 <= string <= 200",
+    name: "1 <= string <= 255",
+    type: "string <= 255",
+  },
+  {
+    kind: "'link'",
+    url: HttpUrlInput,
+  },
+);
 
 /**
  * How students hand the work in: online here, on paper in class, not at all, by taking a quiz here,
  * or by replying to a graded discussion (issue 196).
  */
-export const SubmissionMode = z.enum(["online", "paper", "none", "quiz", "discussion"]);
+export const SubmissionMode = type("'online' | 'paper' | 'none' | 'quiz' | 'discussion'");
 
-export const Assignment = z.object({
+export const Assignment = type({
   /** The line item's description holds the instructions. */
   lineItem: LineItem,
-  attachments: z.array(WorkAttachment),
+  attachments: WorkAttachment.array(),
   submission: SubmissionMode,
   /** Held scores and comments stay hidden from students and parents until posted. */
-  posted: z.boolean(),
+  posted: "boolean",
 });
 
-export const Submission = z.object({
+export const Submission = type({
   lineItemId: id,
-  studentId: PersonId.min(1),
-  text: z.string(),
-  attachments: z.array(WorkAttachment),
+  studentId: PersonId.atLeastLength(1),
+  text: "string",
+  attachments: WorkAttachment.array(),
   submittedAt: IsoDateTime,
 });
 
 /** Create (no id) or edit an assignment. */
-export const AssignmentDraft = z
-  .object({
-    id: id.optional(),
-    sectionId: SectionId.min(1),
-    categoryId: id,
-    title: z.string().trim().min(1).max(200),
-    kind: WorkKind,
-    description: z.string().max(10_000),
-    dueAt: IsoDateTime,
-    pointsPossible: z.number().positive().max(10_000),
-    submission: SubmissionMode,
-    attachments: z.array(WorkAttachment).max(10),
-    /**
-     * The day students and parents first see the work (issue 198). Null shows it now; an edit keeps
-     * a date already past.
-     */
-    assignedAt: IsoDateTime.nullable().default(null),
-    /**
-     * The version the editor opened with. If the record changed since, the save is refused with
-     * `recordChanged`. Without one, the save replaces whatever is stored.
-     */
-    version: z.string().max(64).optional(),
-    /** Curriculum standards (issue 607). */
-    standardIds: StandardIds,
-    /** New work only: the unit of the class it goes into, as its last item. Add its standards yourself. */
-    unitId: id.optional(),
-  })
-  .refine(saysVersion, { message: "Send the version with the standards." });
+export const AssignmentDraft = type({
+  "id?": id.or("undefined"),
+  sectionId: SectionId.atLeastLength(1),
+  categoryId: id,
+  title: type("string.trim").to("1 <= string <= 200"),
+  kind: WorkKind,
+  description: "string <= 10000",
+  dueAt: IsoDateTime,
+  pointsPossible: "0 < number <= 10000",
+  submission: SubmissionMode,
+  attachments: WorkAttachment.array().atMostLength(10),
+  /**
+   * The day students and parents first see the work (issue 198). Null shows it now; an edit keeps
+   * a date already past.
+   */
+  assignedAt: IsoDateTime.or("null").default(null),
+  /**
+   * The version the editor opened with. If the record changed since, the save is refused with
+   * `recordChanged`. Without one, the save replaces whatever is stored.
+   */
+  "version?": "string <= 64 | undefined",
+  /** Curriculum standards (issue 607). */
+  "standardIds?": StandardIds,
+  /** New work only: the unit of the class it goes into, as its last item. Add its standards yourself. */
+  "unitId?": id.or("undefined"),
+}).narrow(
+  (value, ctx) =>
+    saysVersion(value) || ctx.reject({ message: "Send the version with the standards." }),
+);
 
 /**
  * Work its teacher scheduled for a later day: hidden from students and parents, and from their
@@ -83,10 +86,10 @@ export const isScheduled = (lineItem: { assignedAt: string }, today: string) =>
   lineItem.assignedAt.slice(0, 10) > today;
 
 /** Give one student a date (null goes back to the class's); the class's teachers. */
-export const DueDateInput = z.object({
+export const DueDateInput = type({
   assignmentId: id,
-  studentId: PersonId.min(1),
-  dueAt: IsoDateTime.nullable(),
+  studentId: PersonId.atLeastLength(1),
+  dueAt: IsoDateTime.or("null"),
 });
 
 /**
@@ -158,40 +161,37 @@ export const onOwnDueDates = <E extends { id: string; startsAt: string; endsAt: 
   }));
 };
 
-export const SubmissionDraft = z.object({
+export const SubmissionDraft = type({
   assignmentId: id,
-  text: z.string().max(50_000),
-  attachments: z.array(WorkAttachment).max(10),
+  text: "string <= 50000",
+  attachments: WorkAttachment.array().atMostLength(10),
 });
 
-export const GradeInput = z.object({
+export const GradeInput = type({
   assignmentId: id,
-  studentId: PersonId.min(1),
-  score: z.number().min(0).nullable(),
+  studentId: PersonId.atLeastLength(1),
+  score: "number >= 0 | null",
   /** Late, missing or excused; left out, a score marks the work graded. */
-  status: ResultStatus.optional(),
-  comment: z.string().max(5000).optional(),
+  "status?": ResultStatus.or("undefined"),
+  "comment?": "string <= 5000 | undefined",
 });
 
 /** One student in the grading queue. */
-export const QueueEntry = z.object({
+export const QueueEntry = type({
   student: Person,
   /** When this student's work is due: their own date if the teacher gave one, else the class's. */
   dueAt: IsoDateTime,
-  submission: Submission.nullable(),
-  result: Result.nullable(),
+  submission: Submission.or("null"),
+  result: Result.or("null"),
   /** They left the school since; listed only for work due before they did (issue 947). */
-  left: z.literal(true).optional(),
+  "left?": "true | undefined",
 });
 
 /**
  * A result as its student and their parents get it. While it is held: no score, no comment. Never the
  * score an import brought: a teacher may have changed it before anyone else saw it.
  */
-export const familyResult = (
-  r: z.infer<typeof Result>,
-  posted: boolean,
-): z.infer<typeof Result> => {
+export const familyResult = (r: typeof Result.infer, posted: boolean): typeof Result.infer => {
   const { imported: _imported, ...shown } = r;
   if (posted) return shown;
   const { comment: _comment, ...rest } = shown;
@@ -211,12 +211,12 @@ export const handsInOnline = (student: { gradeLevel?: number | null | undefined 
  */
 export function gradeChange(
   before: Pick<
-    z.infer<typeof Result>,
+    typeof Result.infer,
     "score" | "status" | "gradedAt" | "comment" | "handedInSince"
   > | null,
   edit: {
     score: number | null;
-    status?: z.infer<typeof ResultStatus> | undefined;
+    status?: typeof ResultStatus.infer | undefined;
     comment?: string | undefined;
   },
   now: string,
@@ -233,11 +233,11 @@ export function gradeChange(
   };
 }
 
-export type WorkAttachment = z.infer<typeof WorkAttachment>;
-export type SubmissionMode = z.infer<typeof SubmissionMode>;
-export type Assignment = z.infer<typeof Assignment>;
-export type Submission = z.infer<typeof Submission>;
-export type AssignmentDraft = z.infer<typeof AssignmentDraft>;
-export type SubmissionDraft = z.infer<typeof SubmissionDraft>;
-export type GradeInput = z.infer<typeof GradeInput>;
-export type QueueEntry = z.infer<typeof QueueEntry>;
+export type WorkAttachment = typeof WorkAttachment.infer;
+export type SubmissionMode = typeof SubmissionMode.infer;
+export type Assignment = typeof Assignment.infer;
+export type Submission = typeof Submission.infer;
+export type AssignmentDraft = typeof AssignmentDraft.infer;
+export type SubmissionDraft = typeof SubmissionDraft.infer;
+export type GradeInput = typeof GradeInput.infer;
+export type QueueEntry = typeof QueueEntry.infer;
