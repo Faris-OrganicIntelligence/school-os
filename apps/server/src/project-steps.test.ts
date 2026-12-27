@@ -401,6 +401,16 @@ describePostgres("project steps on PostgreSQL", () => {
           after: expect.not.objectContaining({ personId: leaver }),
         }),
       );
+      // Opened again, what they did is nobody's, and nobody is told.
+      const { notice } = index.schoolSchema;
+      const told = async () =>
+        (await db().select().from(notice).where(eq(notice.recipientId, leaver))).length;
+      const before = await told();
+      const stepId = (await read(id))!.steps[0]!.id;
+      const again = await teacher.projects.changeStep({ id, stepId, done: false });
+      expect(again.project.steps[0]).toMatchObject({ title: `${title} one`, done: false });
+      expect(again.project.steps[0]?.personId).toBeUndefined();
+      expect(await told()).toBe(before);
     };
 
     // By losing their place on the staff.

@@ -181,6 +181,8 @@ async function saveSteps(
     const { steps, ...change } = done;
     const { before, after } = change;
     // A step to do again whose person left since: nobody does it now.
+    // shortcut: locks them after the project, so if they leave at this very moment PostgreSQL may
+    // refuse one of the two changes, to be tried again. Read the step before the lock if that is seen.
     if (change.change === "unticked" && after?.personId && !(await onStaff(tx, after.personId)))
       delete after.personId;
     const starts = project.stage === "idea" && change.change === "added";

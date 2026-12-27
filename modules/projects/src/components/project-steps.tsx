@@ -120,11 +120,16 @@ export function ProjectSteps({
       change.mutate(
         { id: p.id, stepId: s.id, done },
         {
-          onSuccess: ({ undoId }) =>
+          onSuccess: ({ project, undoId }) =>
             setFlash({
               text: done
                 ? t("projects.steps.ticked", { step: s.title })
-                : saved(t("projects.steps.unticked", { step: s.title }), undefined, s.personId),
+                : saved(
+                    t("projects.steps.unticked", { step: s.title }),
+                    undefined,
+                    // As saved: a step of someone who left is nobody's once it is open again.
+                    project.steps.find((x) => x.id === s.id)?.personId,
+                  ),
               undoId,
               ...(focus && { focus }),
             }),
