@@ -17,7 +17,8 @@ export function useStepNeedRows() {
   const error = needs.isError && (
     <QueryError kind={errorKind(needs.error)} onRetry={needs.refetch} />
   );
-  const rows = (needs.data ?? []).map(({ projectId, projectTitle, step }): NeedRow => {
+  if (!needs.data) return { rows: [], isPending: needs.isPending, error };
+  const rows = needs.data.map(({ projectId, projectTitle, step }): NeedRow => {
     const late = !!step.dueOn && step.dueOn < today;
     return {
       id: step.id,
@@ -41,7 +42,7 @@ export function useStepNeedRows() {
       link: { to: "/projects", search: { open: projectId } },
     };
   });
-  return { rows, isPending: needs.isPending, error };
+  return { rows, isPending: false, error };
 }
 
 /** For a Home with no other list: shown only when a step or something in the memo waits. */

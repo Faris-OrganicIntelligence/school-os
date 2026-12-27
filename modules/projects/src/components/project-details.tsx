@@ -32,7 +32,7 @@ export function Details({
   project: Project;
   staff: Person[];
   /** Those of `staff` who left the school. */
-  left: readonly string[];
+  left: readonly string[] | undefined;
   log: AuditEntry[];
   meId: PersonId;
   today: string;

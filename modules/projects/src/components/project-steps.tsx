@@ -58,7 +58,7 @@ export function ProjectSteps({
 }: {
   project: Project;
   staff: Person[];
-  left: readonly string[];
+  left: readonly string[] | undefined;
   meId: PersonId;
   today: string;
   editable: boolean;
@@ -476,7 +476,7 @@ function StepForm({
 }: {
   step?: ProjectStep;
   staff: Person[];
-  left: readonly string[];
+  left: readonly string[] | undefined;
   meId: PersonId;
   personId?: string;
   busy: boolean;
@@ -494,7 +494,7 @@ function StepForm({
   const people = [
     { value: "", label: t("projects.steps.nobody") },
     ...staff
-      .filter((s) => !left.includes(s.id) || s.id === step?.personId)
+      .filter((s) => !left?.includes(s.id) || s.id === step?.personId)
       .toSorted((a, b) => Number(b.id === meId) - Number(a.id === meId))
       .map((s) => ({
         value: s.id,

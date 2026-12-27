@@ -156,7 +156,7 @@ export function ProjectsPage({ initialProject }: { initialProject?: string | und
       <ProjectSheet
         project={open}
         staff={staff}
-        left={data.data?.left ?? []}
+        left={data.data?.left}
         meId={person.id}
         today={today}
         log={data.data?.log.filter((e) => e.subjectId === open?.id) ?? []}

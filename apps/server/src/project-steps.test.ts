@@ -21,7 +21,17 @@ describePostgres("project steps on PostgreSQL", () => {
     process.env["CONTROL_DATABASE_URL"] = dbs.url("control");
     (await import("./clock.ts")).setNow(FAKE_SCHOOL_NOW);
     index = await import("./db/index.ts");
-    ({ app } = await import("./app.ts"));
+    const appModule = await import("./app.ts");
+    app = appModule.app;
+    const { createNotifications } = await import("./notifications.ts");
+    appModule.setNotifications(
+      createNotifications({
+        schoolFor: index.schoolById,
+        enqueue: async () => {},
+        email: async () => {},
+        signInLink: async () => "link",
+      }),
+    );
     const { seed } = await import("./db/seed.ts");
     await seed({ hostname: "localhost", databaseUrl: dbs.url("school") });
   }, 120_000);

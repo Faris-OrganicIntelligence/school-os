@@ -23,7 +23,8 @@ export function ProjectSheet({
 }: {
   project?: Project | undefined;
   staff: Person[];
-  left: readonly string[];
+  /** Those of `staff` who left the school; known once the project is. */
+  left: readonly string[] | undefined;
   log: AuditEntry[];
   meId: PersonId;
   today: string;
@@ -47,7 +48,7 @@ export function ProjectSheet({
             <EditForm
               key={p.id}
               project={p}
-              staff={staff.filter((s) => !left.includes(s.id) || s.id === p.ownerId)}
+              staff={staff.filter((s) => !left?.includes(s.id) || s.id === p.ownerId)}
               onDone={() => setEditing(false)}
             />
           ) : (
