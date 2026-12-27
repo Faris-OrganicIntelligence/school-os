@@ -126,6 +126,7 @@ async function tryRestore(dir: string, requireLock: () => void) {
       await rebuild(scratchDatabase(), content);
       const db = schoolDb(scratchDatabase());
       for (const [table, rows] of Object.entries(content.tables)) {
+        requireLock();
         const { rows: counted } = await db.execute<{ n: number }>(
           sql`select count(*)::int as n from ${sql.identifier(table)}`,
         );
@@ -138,6 +139,7 @@ async function tryRestore(dir: string, requireLock: () => void) {
     }
     let lost = 0;
     for (const key of content.files) {
+      requireLock();
       const file = await copies.get(schoolId, key);
       if (file) await file.body.cancel();
       else lost += 1;
