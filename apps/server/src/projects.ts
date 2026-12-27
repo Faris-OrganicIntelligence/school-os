@@ -553,7 +553,9 @@ export async function searchProjects(c: SignedIn, q: SearchTerms) {
         title: row.title,
         href: "/projects?open=" + encodeURIComponent(row.id),
       },
-      [row.description, ...row.steps.map((s) => s.title), row.waitingOn].filter(Boolean).join(" · "),
+      [row.description, ...row.steps.map((s) => s.title), row.waitingOn]
+        .filter(Boolean)
+        .join(" · "),
     ),
   );
 }

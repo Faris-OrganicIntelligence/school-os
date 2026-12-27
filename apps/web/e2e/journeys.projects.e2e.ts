@@ -169,3 +169,210 @@ test("on an Arabic phone the office picks who can see a project, and a refused l
   await popup.getByRole("button", { name: "احفظ" }).click();
   await expect(sheet.getByText("يمكن لكل الموظفين رؤية هذا.")).toBeVisible();
 });
+
+// Steps with a person and a day (issue 842). Today is Wednesday, December 9 on the server's clock.
+const steps = (page: Page) => page.getByRole("dialog").getByRole("region", { name: "Steps" });
+const row = (page: Page, step: string) =>
+  steps(page).getByRole("listitem").filter({ hasText: step });
+/** The steps' names, in order. */
+const order = (page: Page) => steps(page).getByRole("listitem").getByRole("checkbox");
+const says = (page: Page, text: string) =>
+  page.getByRole("dialog").getByRole("status").getByText(text, { exact: true });
+const undo = (page: Page) => page.getByRole("dialog").getByRole("button", { name: "Undo" }).click();
+const menu = async (page: Page, step: string, item: string) => {
+  await steps(page)
+    .getByRole("button", { name: `Change, move or delete “${step}”` })
+    .click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+};
+/** A new project of this person's, open on screen, with its link. */
+const start = async (page: Page, title: string, firstStep: string) => {
+  await list(page);
+  await page.getByRole("button", { name: "New project" }).click();
+  const form = page.getByRole("dialog", { name: "New project" });
+  await form.getByLabel("Title").fill(title);
+  await form.getByLabel("What is the first step?").fill(firstStep);
+  await form.getByRole("button", { name: "Add project" }).click();
+  await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+};
+
+test("a teacher adds, changes, reorders, ticks and deletes a project's steps, and undoes each", async ({
+  as,
+}) => {
+  const page = await as("staff-math");
+  await start(page, `Journey: steps ${crypto.randomUUID()}`, "Book the hall");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Next step · You")).toBeVisible();
+
+  // Add: the title box is empty and ready for the next one.
+  const box = steps(page).getByLabel("Add a step");
+  await box.fill("Print the programs");
+  await steps(page).getByLabel("By which day?").fill("2026-12-10");
+  await steps(page).getByRole("button", { name: "Add step" }).click();
+  await expect(says(page, "Step added.")).toBeVisible();
+  await expect(box).toHaveValue("");
+  await expect(box).toBeFocused();
+  await expect(row(page, "Print the programs")).toContainText("You · by tomorrow");
+  await undo(page);
+  await expect(says(page, "Undone.")).toBeVisible();
+  await expect(row(page, "Print the programs")).toHaveCount(0);
+  await box.fill("Print the programs");
+  await steps(page).getByRole("button", { name: "Add step" }).click();
+  await expect(order(page)).toHaveCount(2);
+
+  // Change, in its place: no second dialog.
+  await menu(page, "Print the programs", "Change");
+  const form = steps(page).getByRole("list");
+  await expect(form.getByLabel("What has to happen?")).toBeFocused();
+  await form.getByLabel("What has to happen?").fill("Print the posters");
+  await form.getByLabel("By which day?").fill("2026-12-08");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(row(page, "Print the posters")).toContainText("You · was due yesterday");
+  await expect(row(page, "Print the posters")).toContainText("Late");
+  await undo(page);
+  await expect(row(page, "Print the programs")).toContainText("You");
+  await expect(row(page, "Print the programs")).not.toContainText("due");
+
+  // Reorder: the next step is the first one not done.
+  await menu(page, "Print the programs", "Move up");
+  await expect(says(page, "“Print the programs” is now step 1 of 2.")).toBeVisible();
+  await expect(order(page).first()).toHaveAccessibleName(/^Print the programs/);
+  await undo(page);
+  await expect(order(page).first()).toHaveAccessibleName(/^Book the hall/);
+
+  // Tick: the next one moves up by itself, and Undo has the keyboard.
+  const main = (name: string) => dialog.getByRole("button", { name, exact: true });
+  await main("Mark as done").click();
+  await expect(says(page, "“Book the hall” is done.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Undo" })).toBeFocused();
+  await expect(row(page, "Book the hall").getByRole("checkbox")).toBeChecked();
+  await expect(page.locator("#project-next-up")).toContainText("Print the programs");
+  await page.keyboard.press("Enter");
+  await expect(row(page, "Book the hall").getByRole("checkbox")).not.toBeChecked();
+  await expect(page.locator("#project-next-up")).toContainText("Book the hall");
+
+  // Delete.
+  await menu(page, "Print the programs", "Delete");
+  await expect(order(page)).toHaveCount(1);
+  await undo(page);
+  await expect(order(page)).toHaveCount(2);
+
+  // Every step ticked: it asks whether the project is finished.
+  await row(page, "Book the hall").getByRole("checkbox").click();
+  await expect(says(page, "“Book the hall” is done.")).toBeVisible();
+  await row(page, "Print the programs").getByRole("checkbox").click();
+  await expect(dialog.getByText("Is it finished?")).toBeVisible();
+  await main("Finish project").click();
+  await expect(dialog.getByText(/^Finished · Owner: /)).toBeVisible();
+  await expect(steps(page).getByLabel("Add a step")).toHaveCount(0);
+  await expect(row(page, "Book the hall").getByRole("checkbox")).toBeDisabled();
+  await main("Open it again").click();
+  await expect(main("Finish project")).toBeVisible();
+  // The history says who did what.
+  await expect(
+    dialog.getByRole("region", { name: "History" }).getByText(/finished “Print the programs” in/),
+  ).toBeVisible();
+});
+
+test("a step given to the office waits on their Home until it is ticked, and not while the project waits", async ({
+  as,
+}) => {
+  const teacher = await as("staff-math");
+  const title = `Journey: give a step ${crypto.randomUUID()}`;
+  const step = `Order the chairs ${crypto.randomUUID()}`;
+  await start(teacher, title, "Choose the day");
+  await steps(teacher).getByLabel("Add a step").fill(step);
+  await steps(teacher).getByLabel("Who does it?").click();
+  await teacher.getByRole("option", { name: "Dina Kamal" }).click();
+  await steps(teacher).getByLabel("By which day?").fill("2026-12-10");
+  await steps(teacher).getByRole("button", { name: "Add step" }).click();
+  await expect(says(teacher, "Step added. Dina Kamal gets a notice.")).toBeVisible();
+  // Which puts them on the project.
+  await expect(teacher.getByRole("dialog").getByText("Helpers")).toBeVisible();
+
+  const office = await as("staff-office");
+  const waits = office.getByRole("region", { name: "Needs you" }).getByRole("link", { name: step });
+  const more = office
+    .getByRole("region", { name: "Needs you" })
+    .getByRole("button", { name: /^Show all/ });
+  const home = async () => {
+    await open(office, "/");
+    await expect(office.getByRole("region", { name: "Needs you" })).toBeVisible();
+    if (await more.isVisible()) await more.click();
+  };
+  await home();
+  await expect(waits).toContainText("due tomorrow");
+
+  // The project waits for someone, so the step stops asking until they answered.
+  await teacher.getByRole("button", { name: "Waiting for someone?" }).click();
+  const who = teacher.getByLabel("Who or what are you waiting for?");
+  await expect(who).toBeFocused();
+  await who.fill("the hall to call back");
+  await teacher.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  const next = teacher.locator("#project-next-up");
+  await expect(next).toContainText("the hall to call back");
+  await home();
+  await expect(waits).toHaveCount(0);
+  await next.getByRole("button", { name: "They answered" }).click();
+  await expect(next).toContainText("Choose the day");
+
+  // From Home the row opens the project, where they tick it: gone from Home, done for everyone.
+  await home();
+  await waits.click();
+  await expect(office.getByRole("dialog", { name: title })).toBeVisible();
+  await row(office, step).getByRole("checkbox").click();
+  await expect(says(office, `“${step}” is done.`)).toBeVisible();
+  await home();
+  await expect(waits).toHaveCount(0);
+  await open(teacher, new URL(teacher.url()).pathname);
+  await teacher.getByRole("group", { name: "View" }).getByText("List", { exact: true }).click();
+  await teacher.getByRole("button", { name: title, exact: true }).click();
+  await expect(row(teacher, step).getByRole("checkbox")).toBeChecked();
+});
+
+test("staff who aren't on a project read its steps but can't change them; the principal can", async ({
+  as,
+}) => {
+  // Seeded: the principal leads it, with the office and Grade 2's teacher helping.
+  const link = "/projects?open=project-winter-concert";
+  const other = await as("staff-math");
+  await open(other, link);
+  await expect(row(other, "Confirm the hall booking")).toBeVisible();
+  await expect(row(other, "Confirm the hall booking").getByRole("checkbox")).toBeDisabled();
+  await expect(steps(other).getByRole("button")).toHaveCount(0);
+  await expect(steps(other).getByLabel("Add a step")).toHaveCount(0);
+  await expect(other.locator("#project-next-up").getByRole("button")).toHaveCount(0);
+
+  // Not on this one, which Sara Mansour leads, and still able to change it.
+  const principal = await as("staff-principal");
+  await open(principal, "/projects?open=project-math-night");
+  await steps(principal).getByLabel("Add a step").fill("Ask for two volunteers");
+  await steps(principal).getByRole("button", { name: "Add step" }).click();
+  await expect(row(principal, "Ask for two volunteers")).toContainText("Nobody yet");
+});
+
+test("on an Arabic phone the office adds a step, ticks it and undoes that", async ({ as }) => {
+  const page = await as("staff-office", { phone: true, language: "ar" });
+  await open(page, "/projects");
+  await page.getByRole("button", { name: "مشروع جديد" }).click();
+  const popup = page.getByRole("dialog");
+  await popup.getByLabel("العنوان").fill(`Journey: phone steps ${crypto.randomUUID()}`);
+  await popup.getByRole("button", { name: "أضف المشروع" }).click();
+  const part = popup.getByRole("region", { name: "الخطوات" });
+  await part.getByLabel("أضف خطوة").fill("احجز القاعة");
+  await part.getByRole("button", { name: "أضف الخطوة" }).click();
+  const step = part.getByRole("listitem").filter({ hasText: "احجز القاعة" });
+  await expect(step).toContainText("أنت");
+  // Easy to press with a thumb, and nothing is wider than the phone.
+  const size = await step.locator("label").boundingBox();
+  expect(size?.height).toBeGreaterThanOrEqual(44);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+    .toBeLessThanOrEqual(0);
+  await step.getByRole("checkbox").click();
+  await expect(popup.getByText("هل انتهى المشروع؟")).toBeVisible();
+  const back = popup.getByRole("button", { name: "تراجع" });
+  await expect(back).toBeInViewport({ ratio: 1 });
+  await back.click();
+  await expect(step.getByRole("checkbox")).not.toBeChecked();
+});

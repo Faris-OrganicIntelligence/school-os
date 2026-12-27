@@ -67,12 +67,8 @@
           "name": "absence_reason_student_id_person_id_fk",
           "tableFrom": "absence_reason",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -80,12 +76,8 @@
           "name": "absence_reason_guardian_id_person_id_fk",
           "tableFrom": "absence_reason",
           "tableTo": "person",
-          "columnsFrom": [
-            "guardian_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["guardian_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -93,12 +85,8 @@
           "name": "absence_reason_school_id_school_id_fk",
           "tableFrom": "absence_reason",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -106,11 +94,7 @@
       "compositePrimaryKeys": {
         "absence_reason_student_id_date_guardian_id_pk": {
           "name": "absence_reason_student_id_date_guardian_id_pk",
-          "columns": [
-            "student_id",
-            "date",
-            "guardian_id"
-          ]
+          "columns": ["student_id", "date", "guardian_id"]
         }
       },
       "uniqueConstraints": {},
@@ -205,12 +189,8 @@
           "name": "alert_school_id_school_id_fk",
           "tableFrom": "alert",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -218,12 +198,8 @@
           "name": "alert_sender_id_person_id_fk",
           "tableFrom": "alert",
           "tableTo": "person",
-          "columnsFrom": [
-            "sender_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sender_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -321,12 +297,8 @@
           "name": "announcement_school_id_school_id_fk",
           "tableFrom": "announcement",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -334,12 +306,8 @@
           "name": "announcement_author_id_person_id_fk",
           "tableFrom": "announcement",
           "tableTo": "person",
-          "columnsFrom": [
-            "author_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["author_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -379,12 +347,8 @@
           "name": "announcement_read_announcement_id_announcement_id_fk",
           "tableFrom": "announcement_read",
           "tableTo": "announcement",
-          "columnsFrom": [
-            "announcement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["announcement_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -392,12 +356,8 @@
           "name": "announcement_read_person_id_person_id_fk",
           "tableFrom": "announcement_read",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -405,10 +365,7 @@
       "compositePrimaryKeys": {
         "announcement_read_announcement_id_person_id_pk": {
           "name": "announcement_read_announcement_id_person_id_pk",
-          "columns": [
-            "announcement_id",
-            "person_id"
-          ]
+          "columns": ["announcement_id", "person_id"]
         }
       },
       "uniqueConstraints": {},
@@ -524,12 +481,8 @@
           "name": "attendance_mark_school_id_school_id_fk",
           "tableFrom": "attendance_mark",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -537,12 +490,8 @@
           "name": "attendance_mark_student_id_person_id_fk",
           "tableFrom": "attendance_mark",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -550,12 +499,8 @@
           "name": "attendance_mark_section_id_section_id_fk",
           "tableFrom": "attendance_mark",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -563,12 +508,8 @@
           "name": "attendance_mark_from_section_id_section_id_fk",
           "tableFrom": "attendance_mark",
           "tableTo": "section",
-          "columnsFrom": [
-            "from_section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["from_section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -712,12 +653,8 @@
           "name": "audit_entry_school_id_school_id_fk",
           "tableFrom": "audit_entry",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -835,12 +772,8 @@
           "name": "auth_account_user_id_auth_user_id_fk",
           "tableFrom": "auth_account",
           "tableTo": "auth_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -934,12 +867,8 @@
           "name": "auth_session_user_id_auth_user_id_fk",
           "tableFrom": "auth_session",
           "tableTo": "auth_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -949,9 +878,7 @@
         "auth_session_token_unique": {
           "name": "auth_session_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -1020,12 +947,8 @@
           "name": "auth_user_person_id_person_id_fk",
           "tableFrom": "auth_user",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1035,16 +958,12 @@
         "auth_user_email_unique": {
           "name": "auth_user_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         },
         "auth_user_person_id_unique": {
           "name": "auth_user_person_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "person_id"
-          ]
+          "columns": ["person_id"]
         }
       },
       "policies": {},
@@ -1224,12 +1143,8 @@
           "name": "calendar_event_school_id_school_id_fk",
           "tableFrom": "calendar_event",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1237,12 +1152,8 @@
           "name": "calendar_event_owner_id_person_id_fk",
           "tableFrom": "calendar_event",
           "tableTo": "person",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1301,12 +1212,8 @@
           "name": "calendar_feed_person_id_person_id_fk",
           "tableFrom": "calendar_feed",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1314,19 +1221,14 @@
       "compositePrimaryKeys": {
         "calendar_feed_person_id_section_id_pk": {
           "name": "calendar_feed_person_id_section_id_pk",
-          "columns": [
-            "person_id",
-            "section_id"
-          ]
+          "columns": ["person_id", "section_id"]
         }
       },
       "uniqueConstraints": {
         "calendar_feed_token_unique": {
           "name": "calendar_feed_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -1404,12 +1306,8 @@
           "name": "category_school_id_school_id_fk",
           "tableFrom": "category",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1417,12 +1315,8 @@
           "name": "category_section_id_section_id_fk",
           "tableFrom": "category",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1473,12 +1367,8 @@
           "name": "closed_grading_rules_school_id_school_id_fk",
           "tableFrom": "closed_grading_rules",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1486,12 +1376,8 @@
           "name": "closed_grading_rules_section_id_section_id_fk",
           "tableFrom": "closed_grading_rules",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1499,12 +1385,8 @@
           "name": "closed_grading_rules_grading_period_id_grading_period_id_fk",
           "tableFrom": "closed_grading_rules",
           "tableTo": "grading_period",
-          "columnsFrom": [
-            "grading_period_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["grading_period_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1512,10 +1394,7 @@
       "compositePrimaryKeys": {
         "closed_grading_rules_section_id_grading_period_id_pk": {
           "name": "closed_grading_rules_section_id_grading_period_id_pk",
-          "columns": [
-            "section_id",
-            "grading_period_id"
-          ]
+          "columns": ["section_id", "grading_period_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1607,12 +1486,8 @@
           "name": "conference_slot_school_id_school_id_fk",
           "tableFrom": "conference_slot",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1620,12 +1495,8 @@
           "name": "conference_slot_teacher_id_person_id_fk",
           "tableFrom": "conference_slot",
           "tableTo": "person",
-          "columnsFrom": [
-            "teacher_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["teacher_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1633,12 +1504,8 @@
           "name": "conference_slot_student_id_person_id_fk",
           "tableFrom": "conference_slot",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1729,12 +1596,8 @@
           "name": "cover_grant_school_id_school_id_fk",
           "tableFrom": "cover_grant",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1742,12 +1605,8 @@
           "name": "cover_grant_section_id_section_id_fk",
           "tableFrom": "cover_grant",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1755,12 +1614,8 @@
           "name": "cover_grant_teacher_id_person_id_fk",
           "tableFrom": "cover_grant",
           "tableTo": "person",
-          "columnsFrom": [
-            "teacher_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["teacher_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1768,12 +1623,8 @@
           "name": "cover_grant_granted_by_person_id_fk",
           "tableFrom": "cover_grant",
           "tableTo": "person",
-          "columnsFrom": [
-            "granted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["granted_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1825,12 +1676,8 @@
           "name": "deleted_calendar_event_school_id_school_id_fk",
           "tableFrom": "deleted_calendar_event",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1883,12 +1730,8 @@
           "name": "deleted_group_school_id_school_id_fk",
           "tableFrom": "deleted_group",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1922,12 +1765,8 @@
           "name": "dev_viewer_person_id_person_id_fk",
           "tableFrom": "dev_viewer",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2031,12 +1870,8 @@
           "name": "discussion_school_id_school_id_fk",
           "tableFrom": "discussion",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2044,12 +1879,8 @@
           "name": "discussion_section_id_section_id_fk",
           "tableFrom": "discussion",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2057,12 +1888,8 @@
           "name": "discussion_author_id_person_id_fk",
           "tableFrom": "discussion",
           "tableTo": "person",
-          "columnsFrom": [
-            "author_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["author_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2070,12 +1897,8 @@
           "name": "discussion_assignment_id_line_item_id_fk",
           "tableFrom": "discussion",
           "tableTo": "line_item",
-          "columnsFrom": [
-            "assignment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignment_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2167,12 +1990,8 @@
           "name": "discussion_reply_school_id_school_id_fk",
           "tableFrom": "discussion_reply",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2180,12 +1999,8 @@
           "name": "discussion_reply_discussion_id_discussion_id_fk",
           "tableFrom": "discussion_reply",
           "tableTo": "discussion",
-          "columnsFrom": [
-            "discussion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["discussion_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2193,12 +2008,8 @@
           "name": "discussion_reply_parent_id_discussion_reply_id_fk",
           "tableFrom": "discussion_reply",
           "tableTo": "discussion_reply",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2206,12 +2017,8 @@
           "name": "discussion_reply_author_id_person_id_fk",
           "tableFrom": "discussion_reply",
           "tableTo": "person",
-          "columnsFrom": [
-            "author_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["author_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2322,12 +2129,8 @@
           "name": "drill_school_id_school_id_fk",
           "tableFrom": "drill",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2335,12 +2138,8 @@
           "name": "drill_recorded_by_id_person_id_fk",
           "tableFrom": "drill",
           "tableTo": "person",
-          "columnsFrom": [
-            "recorded_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["recorded_by_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2348,12 +2147,8 @@
           "name": "drill_removed_by_id_person_id_fk",
           "tableFrom": "drill",
           "tableTo": "person",
-          "columnsFrom": [
-            "removed_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["removed_by_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2418,12 +2213,8 @@
           "name": "drill_attendance_drill_id_drill_id_fk",
           "tableFrom": "drill_attendance",
           "tableTo": "drill",
-          "columnsFrom": [
-            "drill_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["drill_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2431,12 +2222,8 @@
           "name": "drill_attendance_person_id_person_id_fk",
           "tableFrom": "drill_attendance",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2444,12 +2231,8 @@
           "name": "drill_attendance_marked_by_id_person_id_fk",
           "tableFrom": "drill_attendance",
           "tableTo": "person",
-          "columnsFrom": [
-            "marked_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["marked_by_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2457,10 +2240,7 @@
       "compositePrimaryKeys": {
         "drill_attendance_drill_id_person_id_pk": {
           "name": "drill_attendance_drill_id_person_id_pk",
-          "columns": [
-            "drill_id",
-            "person_id"
-          ]
+          "columns": ["drill_id", "person_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2503,12 +2283,8 @@
           "name": "due_date_school_id_school_id_fk",
           "tableFrom": "due_date",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2516,12 +2292,8 @@
           "name": "due_date_line_item_id_line_item_id_fk",
           "tableFrom": "due_date",
           "tableTo": "line_item",
-          "columnsFrom": [
-            "line_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["line_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2529,12 +2301,8 @@
           "name": "due_date_student_id_person_id_fk",
           "tableFrom": "due_date",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2542,10 +2310,7 @@
       "compositePrimaryKeys": {
         "due_date_line_item_id_student_id_pk": {
           "name": "due_date_line_item_id_student_id_pk",
-          "columns": [
-            "line_item_id",
-            "student_id"
-          ]
+          "columns": ["line_item_id", "student_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2582,12 +2347,8 @@
           "name": "family_school_id_school_id_fk",
           "tableFrom": "family",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2643,12 +2404,8 @@
           "name": "family_member_family_id_family_id_fk",
           "tableFrom": "family_member",
           "tableTo": "family",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2656,12 +2413,8 @@
           "name": "family_member_person_id_person_id_fk",
           "tableFrom": "family_member",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2669,10 +2422,7 @@
       "compositePrimaryKeys": {
         "family_member_family_id_person_id_pk": {
           "name": "family_member_family_id_person_id_pk",
-          "columns": [
-            "family_id",
-            "person_id"
-          ]
+          "columns": ["family_id", "person_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2782,12 +2532,8 @@
           "name": "feedback_school_id_school_id_fk",
           "tableFrom": "feedback",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2795,12 +2541,8 @@
           "name": "feedback_person_id_person_id_fk",
           "tableFrom": "feedback",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2900,12 +2642,8 @@
           "name": "final_grade_school_id_school_id_fk",
           "tableFrom": "final_grade",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2913,12 +2651,8 @@
           "name": "final_grade_section_id_section_id_fk",
           "tableFrom": "final_grade",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2926,12 +2660,8 @@
           "name": "final_grade_student_id_person_id_fk",
           "tableFrom": "final_grade",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2939,12 +2669,8 @@
           "name": "final_grade_grading_period_id_grading_period_id_fk",
           "tableFrom": "final_grade",
           "tableTo": "grading_period",
-          "columnsFrom": [
-            "grading_period_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["grading_period_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2952,11 +2678,7 @@
       "compositePrimaryKeys": {
         "final_grade_section_id_student_id_grading_period_id_pk": {
           "name": "final_grade_section_id_student_id_grading_period_id_pk",
-          "columns": [
-            "section_id",
-            "student_id",
-            "grading_period_id"
-          ]
+          "columns": ["section_id", "student_id", "grading_period_id"]
         }
       },
       "uniqueConstraints": {},
@@ -3010,12 +2732,8 @@
           "name": "grading_period_school_id_school_id_fk",
           "tableFrom": "grading_period",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3066,12 +2784,8 @@
           "name": "grading_rules_school_id_school_id_fk",
           "tableFrom": "grading_rules",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3079,12 +2793,8 @@
           "name": "grading_rules_section_id_section_id_fk",
           "tableFrom": "grading_rules",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3176,12 +2886,8 @@
           "name": "group_call_off_school_id_school_id_fk",
           "tableFrom": "group_call_off",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3189,10 +2895,7 @@
       "compositePrimaryKeys": {
         "group_call_off_group_id_change_id_pk": {
           "name": "group_call_off_group_id_change_id_pk",
-          "columns": [
-            "group_id",
-            "change_id"
-          ]
+          "columns": ["group_id", "change_id"]
         }
       },
       "uniqueConstraints": {},
@@ -3263,12 +2966,8 @@
           "name": "group_student_change_student_id_person_id_fk",
           "tableFrom": "group_student_change",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3276,12 +2975,8 @@
           "name": "group_student_change_school_id_school_id_fk",
           "tableFrom": "group_student_change",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3289,10 +2984,7 @@
       "compositePrimaryKeys": {
         "group_student_change_group_id_student_id_pk": {
           "name": "group_student_change_group_id_student_id_pk",
-          "columns": [
-            "group_id",
-            "student_id"
-          ]
+          "columns": ["group_id", "student_id"]
         }
       },
       "uniqueConstraints": {},
@@ -3381,12 +3073,8 @@
           "name": "guardianship_school_id_school_id_fk",
           "tableFrom": "guardianship",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3394,12 +3082,8 @@
           "name": "guardianship_guardian_id_person_id_fk",
           "tableFrom": "guardianship",
           "tableTo": "person",
-          "columnsFrom": [
-            "guardian_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["guardian_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3407,12 +3091,8 @@
           "name": "guardianship_student_id_person_id_fk",
           "tableFrom": "guardianship",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3422,10 +3102,7 @@
         "guardianship_guardian_id_student_id_unique": {
           "name": "guardianship_guardian_id_student_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "guardian_id",
-            "student_id"
-          ]
+          "columns": ["guardian_id", "student_id"]
         }
       },
       "policies": {},
@@ -3461,12 +3138,8 @@
           "name": "hub_alert_message_id_hub_message_id_fk",
           "tableFrom": "hub_alert",
           "tableTo": "hub_message",
-          "columnsFrom": [
-            "message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["message_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3474,12 +3147,8 @@
           "name": "hub_alert_person_id_person_id_fk",
           "tableFrom": "hub_alert",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3487,10 +3156,7 @@
       "compositePrimaryKeys": {
         "hub_alert_person_id_message_id_pk": {
           "name": "hub_alert_person_id_message_id_pk",
-          "columns": [
-            "person_id",
-            "message_id"
-          ]
+          "columns": ["person_id", "message_id"]
         }
       },
       "uniqueConstraints": {},
@@ -3573,12 +3239,8 @@
           "name": "hub_audit_school_id_school_id_fk",
           "tableFrom": "hub_audit",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3586,12 +3248,8 @@
           "name": "hub_audit_actor_id_person_id_fk",
           "tableFrom": "hub_audit",
           "tableTo": "person",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3647,12 +3305,8 @@
           "name": "hub_ballot_message_id_hub_message_id_fk",
           "tableFrom": "hub_ballot",
           "tableTo": "hub_message",
-          "columnsFrom": [
-            "message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["message_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3717,12 +3371,8 @@
           "name": "hub_channel_school_id_school_id_fk",
           "tableFrom": "hub_channel",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3730,12 +3380,8 @@
           "name": "hub_channel_owner_person_id_fk",
           "tableFrom": "hub_channel",
           "tableTo": "person",
-          "columnsFrom": [
-            "owner"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3858,12 +3504,8 @@
           "name": "hub_mark_message_id_hub_message_id_fk",
           "tableFrom": "hub_mark",
           "tableTo": "hub_message",
-          "columnsFrom": [
-            "message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["message_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3871,12 +3513,8 @@
           "name": "hub_mark_person_id_person_id_fk",
           "tableFrom": "hub_mark",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3884,10 +3522,7 @@
       "compositePrimaryKeys": {
         "hub_mark_message_id_person_id_pk": {
           "name": "hub_mark_message_id_person_id_pk",
-          "columns": [
-            "message_id",
-            "person_id"
-          ]
+          "columns": ["message_id", "person_id"]
         }
       },
       "uniqueConstraints": {},
@@ -4186,12 +3821,8 @@
           "name": "hub_message_topic_id_hub_topic_id_fk",
           "tableFrom": "hub_message",
           "tableTo": "hub_topic",
-          "columnsFrom": [
-            "topic_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["topic_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4199,12 +3830,8 @@
           "name": "hub_message_author_id_person_id_fk",
           "tableFrom": "hub_message",
           "tableTo": "person",
-          "columnsFrom": [
-            "author_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["author_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4212,12 +3839,8 @@
           "name": "hub_message_sender_id_person_id_fk",
           "tableFrom": "hub_message",
           "tableTo": "person",
-          "columnsFrom": [
-            "sender_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sender_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4227,17 +3850,12 @@
         "hub_message_id_unique": {
           "name": "hub_message_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         },
         "hub_message_sender_id_client_id_unique": {
           "name": "hub_message_sender_id_client_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "sender_id",
-            "client_id"
-          ]
+          "columns": ["sender_id", "client_id"]
         }
       },
       "policies": {},
@@ -4267,12 +3885,8 @@
           "name": "hub_policy_school_id_school_id_fk",
           "tableFrom": "hub_policy",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4313,12 +3927,8 @@
           "name": "hub_profile_person_id_person_id_fk",
           "tableFrom": "hub_profile",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4420,12 +4030,8 @@
           "name": "hub_report_message_id_hub_message_id_fk",
           "tableFrom": "hub_report",
           "tableTo": "hub_message",
-          "columnsFrom": [
-            "message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["message_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4433,12 +4039,8 @@
           "name": "hub_report_reporter_person_id_fk",
           "tableFrom": "hub_report",
           "tableTo": "person",
-          "columnsFrom": [
-            "reporter"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reporter"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4547,12 +4149,8 @@
           "name": "hub_resolution_topic_id_hub_topic_id_fk",
           "tableFrom": "hub_resolution",
           "tableTo": "hub_topic",
-          "columnsFrom": [
-            "topic_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["topic_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4560,12 +4158,8 @@
           "name": "hub_resolution_resolved_by_person_id_fk",
           "tableFrom": "hub_resolution",
           "tableTo": "person",
-          "columnsFrom": [
-            "resolved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["resolved_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4573,12 +4167,8 @@
           "name": "hub_resolution_reopened_by_person_id_fk",
           "tableFrom": "hub_resolution",
           "tableTo": "person",
-          "columnsFrom": [
-            "reopened_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reopened_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4640,12 +4230,8 @@
           "name": "hub_revision_message_id_hub_message_id_fk",
           "tableFrom": "hub_revision",
           "tableTo": "hub_message",
-          "columnsFrom": [
-            "message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["message_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4715,12 +4301,8 @@
           "name": "hub_scheduled_person_id_person_id_fk",
           "tableFrom": "hub_scheduled",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4728,10 +4310,7 @@
       "compositePrimaryKeys": {
         "hub_scheduled_person_id_client_id_pk": {
           "name": "hub_scheduled_person_id_client_id_pk",
-          "columns": [
-            "person_id",
-            "client_id"
-          ]
+          "columns": ["person_id", "client_id"]
         }
       },
       "uniqueConstraints": {},
@@ -4871,12 +4450,8 @@
           "name": "hub_state_person_id_person_id_fk",
           "tableFrom": "hub_state",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4884,12 +4459,8 @@
           "name": "hub_state_topic_id_hub_topic_id_fk",
           "tableFrom": "hub_state",
           "tableTo": "hub_topic",
-          "columnsFrom": [
-            "topic_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["topic_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4897,10 +4468,7 @@
       "compositePrimaryKeys": {
         "hub_state_person_id_topic_id_pk": {
           "name": "hub_state_person_id_topic_id_pk",
-          "columns": [
-            "person_id",
-            "topic_id"
-          ]
+          "columns": ["person_id", "topic_id"]
         }
       },
       "uniqueConstraints": {},
@@ -5169,12 +4737,8 @@
           "name": "hub_topic_school_id_school_id_fk",
           "tableFrom": "hub_topic",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5182,12 +4746,8 @@
           "name": "hub_topic_created_by_person_id_fk",
           "tableFrom": "hub_topic",
           "tableTo": "person",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5195,12 +4755,8 @@
           "name": "hub_topic_resolved_by_person_id_fk",
           "tableFrom": "hub_topic",
           "tableTo": "person",
-          "columnsFrom": [
-            "resolved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["resolved_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5210,9 +4766,7 @@
         "hub_topic_direct_key_unique": {
           "name": "hub_topic_direct_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "direct_key"
-          ]
+          "columns": ["direct_key"]
         }
       },
       "policies": {},
@@ -5271,12 +4825,8 @@
           "name": "hub_upload_person_id_person_id_fk",
           "tableFrom": "hub_upload",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5284,12 +4834,8 @@
           "name": "hub_upload_message_id_hub_message_id_fk",
           "tableFrom": "hub_upload",
           "tableTo": "hub_message",
-          "columnsFrom": [
-            "message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["message_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5329,12 +4875,8 @@
           "name": "hub_voter_message_id_hub_message_id_fk",
           "tableFrom": "hub_voter",
           "tableTo": "hub_message",
-          "columnsFrom": [
-            "message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["message_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5342,12 +4884,8 @@
           "name": "hub_voter_person_id_person_id_fk",
           "tableFrom": "hub_voter",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5355,12 +4893,8 @@
           "name": "hub_voter_ballot_id_hub_ballot_id_fk",
           "tableFrom": "hub_voter",
           "tableTo": "hub_ballot",
-          "columnsFrom": [
-            "ballot_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ballot_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5368,19 +4902,14 @@
       "compositePrimaryKeys": {
         "hub_voter_message_id_person_id_pk": {
           "name": "hub_voter_message_id_person_id_pk",
-          "columns": [
-            "message_id",
-            "person_id"
-          ]
+          "columns": ["message_id", "person_id"]
         }
       },
       "uniqueConstraints": {
         "hub_voter_ballot_id_unique": {
           "name": "hub_voter_ballot_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "ballot_id"
-          ]
+          "columns": ["ballot_id"]
         }
       },
       "policies": {},
@@ -5450,10 +4979,7 @@
       "compositePrimaryKeys": {
         "idempotent_request_person_id_key_pk": {
           "name": "idempotent_request_person_id_key_pk",
-          "columns": [
-            "person_id",
-            "key"
-          ]
+          "columns": ["person_id", "key"]
         }
       },
       "uniqueConstraints": {},
@@ -5502,12 +5028,8 @@
           "name": "import_ref_school_id_school_id_fk",
           "tableFrom": "import_ref",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5515,11 +5037,7 @@
       "compositePrimaryKeys": {
         "import_ref_kind_source_source_id_pk": {
           "name": "import_ref_kind_source_source_id_pk",
-          "columns": [
-            "kind",
-            "source",
-            "source_id"
-          ]
+          "columns": ["kind", "source", "source_id"]
         }
       },
       "uniqueConstraints": {},
@@ -5637,12 +5155,8 @@
           "name": "incident_school_id_school_id_fk",
           "tableFrom": "incident",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5830,12 +5344,8 @@
           "name": "line_item_school_id_school_id_fk",
           "tableFrom": "line_item",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5843,12 +5353,8 @@
           "name": "line_item_section_id_section_id_fk",
           "tableFrom": "line_item",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5856,12 +5362,8 @@
           "name": "line_item_category_id_category_id_fk",
           "tableFrom": "line_item",
           "tableTo": "category",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5869,12 +5371,8 @@
           "name": "line_item_grading_period_id_grading_period_id_fk",
           "tableFrom": "line_item",
           "tableTo": "grading_period",
-          "columnsFrom": [
-            "grading_period_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["grading_period_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5960,12 +5458,8 @@
           "name": "lunch_option_school_id_school_id_fk",
           "tableFrom": "lunch_option",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5973,12 +5467,8 @@
           "name": "lunch_option_starts_on_lunch_week_starts_on_fk",
           "tableFrom": "lunch_option",
           "tableTo": "lunch_week",
-          "columnsFrom": [
-            "starts_on"
-          ],
-          "columnsTo": [
-            "starts_on"
-          ],
+          "columnsFrom": ["starts_on"],
+          "columnsTo": ["starts_on"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6046,12 +5536,8 @@
           "name": "lunch_order_person_id_person_id_fk",
           "tableFrom": "lunch_order",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6059,12 +5545,8 @@
           "name": "lunch_order_school_id_school_id_fk",
           "tableFrom": "lunch_order",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6072,12 +5554,8 @@
           "name": "lunch_order_option_id_lunch_option_id_fk",
           "tableFrom": "lunch_order",
           "tableTo": "lunch_option",
-          "columnsFrom": [
-            "option_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["option_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6085,12 +5563,8 @@
           "name": "lunch_order_ordered_by_person_id_fk",
           "tableFrom": "lunch_order",
           "tableTo": "person",
-          "columnsFrom": [
-            "ordered_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ordered_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6098,10 +5572,7 @@
       "compositePrimaryKeys": {
         "lunch_order_person_id_date_pk": {
           "name": "lunch_order_person_id_date_pk",
-          "columns": [
-            "person_id",
-            "date"
-          ]
+          "columns": ["person_id", "date"]
         }
       },
       "uniqueConstraints": {},
@@ -6132,12 +5603,8 @@
           "name": "lunch_settings_school_id_school_id_fk",
           "tableFrom": "lunch_settings",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6183,12 +5650,8 @@
           "name": "lunch_week_school_id_school_id_fk",
           "tableFrom": "lunch_week",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6335,12 +5798,8 @@
           "name": "memo_item_school_id_school_id_fk",
           "tableFrom": "memo_item",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6348,12 +5807,8 @@
           "name": "memo_item_author_id_person_id_fk",
           "tableFrom": "memo_item",
           "tableTo": "person",
-          "columnsFrom": [
-            "author_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["author_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6465,12 +5920,8 @@
           "name": "message_thread_id_message_thread_id_fk",
           "tableFrom": "message",
           "tableTo": "message_thread",
-          "columnsFrom": [
-            "thread_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["thread_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6478,12 +5929,8 @@
           "name": "message_author_id_person_id_fk",
           "tableFrom": "message",
           "tableTo": "person",
-          "columnsFrom": [
-            "author_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["author_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6549,12 +5996,8 @@
           "name": "message_thread_school_id_school_id_fk",
           "tableFrom": "message_thread",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6562,12 +6005,8 @@
           "name": "message_thread_student_id_person_id_fk",
           "tableFrom": "message_thread",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6575,12 +6014,8 @@
           "name": "message_thread_section_id_section_id_fk",
           "tableFrom": "message_thread",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6703,12 +6138,8 @@
           "name": "name_alias_school_id_school_id_fk",
           "tableFrom": "name_alias",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6716,12 +6147,8 @@
           "name": "name_alias_person_id_person_id_fk",
           "tableFrom": "name_alias",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6729,12 +6156,8 @@
           "name": "name_alias_section_id_section_id_fk",
           "tableFrom": "name_alias",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6742,12 +6165,8 @@
           "name": "name_alias_student_group_id_student_group_id_fk",
           "tableFrom": "name_alias",
           "tableTo": "student_group",
-          "columnsFrom": [
-            "student_group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_group_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6755,12 +6174,8 @@
           "name": "name_alias_staff_group_id_staff_group_id_fk",
           "tableFrom": "name_alias",
           "tableTo": "staff_group",
-          "columnsFrom": [
-            "staff_group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["staff_group_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6768,12 +6183,8 @@
           "name": "name_alias_added_by_person_id_fk",
           "tableFrom": "name_alias",
           "tableTo": "person",
-          "columnsFrom": [
-            "added_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["added_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6781,12 +6192,8 @@
           "name": "name_alias_approved_by_person_id_fk",
           "tableFrom": "name_alias",
           "tableTo": "person",
-          "columnsFrom": [
-            "approved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["approved_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6794,12 +6201,8 @@
           "name": "name_alias_revoked_by_person_id_fk",
           "tableFrom": "name_alias",
           "tableTo": "person",
-          "columnsFrom": [
-            "revoked_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["revoked_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6866,12 +6269,8 @@
           "name": "no_school_contact_guardian_id_person_id_fk",
           "tableFrom": "no_school_contact",
           "tableTo": "person",
-          "columnsFrom": [
-            "guardian_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["guardian_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6879,12 +6278,8 @@
           "name": "no_school_contact_student_id_person_id_fk",
           "tableFrom": "no_school_contact",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6892,12 +6287,8 @@
           "name": "no_school_contact_school_id_school_id_fk",
           "tableFrom": "no_school_contact",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6905,10 +6296,7 @@
       "compositePrimaryKeys": {
         "no_school_contact_guardian_id_student_id_pk": {
           "name": "no_school_contact_guardian_id_student_id_pk",
-          "columns": [
-            "guardian_id",
-            "student_id"
-          ]
+          "columns": ["guardian_id", "student_id"]
         }
       },
       "uniqueConstraints": {},
@@ -7039,12 +6427,8 @@
           "name": "notice_school_id_school_id_fk",
           "tableFrom": "notice",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7052,12 +6436,8 @@
           "name": "notice_person_id_person_id_fk",
           "tableFrom": "notice",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7132,12 +6512,8 @@
           "name": "notice_delivery_notice_id_notice_id_fk",
           "tableFrom": "notice_delivery",
           "tableTo": "notice",
-          "columnsFrom": [
-            "notice_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["notice_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7351,12 +6727,8 @@
           "name": "person_school_id_school_id_fk",
           "tableFrom": "person",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7482,12 +6854,8 @@
           "name": "project_school_id_school_id_fk",
           "tableFrom": "project",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7495,12 +6863,8 @@
           "name": "project_owner_id_person_id_fk",
           "tableFrom": "project",
           "tableTo": "person",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7510,10 +6874,7 @@
         "project_stage_position_unique": {
           "name": "project_stage_position_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "stage",
-            "position"
-          ]
+          "columns": ["stage", "position"]
         }
       },
       "policies": {},
@@ -7578,12 +6939,8 @@
           "name": "push_subscription_person_id_person_id_fk",
           "tableFrom": "push_subscription",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7659,12 +7016,8 @@
           "name": "quiz_line_item_id_line_item_id_fk",
           "tableFrom": "quiz",
           "tableTo": "line_item",
-          "columnsFrom": [
-            "line_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["line_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7672,12 +7025,8 @@
           "name": "quiz_school_id_school_id_fk",
           "tableFrom": "quiz",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7813,12 +7162,8 @@
           "name": "quiz_attempt_school_id_school_id_fk",
           "tableFrom": "quiz_attempt",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7826,12 +7171,8 @@
           "name": "quiz_attempt_line_item_id_quiz_line_item_id_fk",
           "tableFrom": "quiz_attempt",
           "tableTo": "quiz",
-          "columnsFrom": [
-            "line_item_id"
-          ],
-          "columnsTo": [
-            "line_item_id"
-          ],
+          "columnsFrom": ["line_item_id"],
+          "columnsTo": ["line_item_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7839,12 +7180,8 @@
           "name": "quiz_attempt_student_id_person_id_fk",
           "tableFrom": "quiz_attempt",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7854,11 +7191,7 @@
         "quiz_attempt_line_item_id_student_id_place_unique": {
           "name": "quiz_attempt_line_item_id_student_id_place_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "line_item_id",
-            "student_id",
-            "place"
-          ]
+          "columns": ["line_item_id", "student_id", "place"]
         }
       },
       "policies": {},
@@ -7900,12 +7233,8 @@
           "name": "quiz_score_line_item_id_quiz_line_item_id_fk",
           "tableFrom": "quiz_score",
           "tableTo": "quiz",
-          "columnsFrom": [
-            "line_item_id"
-          ],
-          "columnsTo": [
-            "line_item_id"
-          ],
+          "columnsFrom": ["line_item_id"],
+          "columnsTo": ["line_item_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7913,12 +7242,8 @@
           "name": "quiz_score_student_id_person_id_fk",
           "tableFrom": "quiz_score",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7926,12 +7251,8 @@
           "name": "quiz_score_school_id_school_id_fk",
           "tableFrom": "quiz_score",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7939,10 +7260,7 @@
       "compositePrimaryKeys": {
         "quiz_score_line_item_id_student_id_pk": {
           "name": "quiz_score_line_item_id_student_id_pk",
-          "columns": [
-            "line_item_id",
-            "student_id"
-          ]
+          "columns": ["line_item_id", "student_id"]
         }
       },
       "uniqueConstraints": {},
@@ -8063,12 +7381,8 @@
           "name": "result_school_id_school_id_fk",
           "tableFrom": "result",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8076,12 +7390,8 @@
           "name": "result_line_item_id_line_item_id_fk",
           "tableFrom": "result",
           "tableTo": "line_item",
-          "columnsFrom": [
-            "line_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["line_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8089,12 +7399,8 @@
           "name": "result_student_id_person_id_fk",
           "tableFrom": "result",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8102,12 +7408,8 @@
           "name": "result_comment_by_person_id_fk",
           "tableFrom": "result",
           "tableTo": "person",
-          "columnsFrom": [
-            "comment_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["comment_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8117,10 +7419,7 @@
         "result_line_item_id_student_id_unique": {
           "name": "result_line_item_id_student_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "line_item_id",
-            "student_id"
-          ]
+          "columns": ["line_item_id", "student_id"]
         }
       },
       "policies": {},
@@ -8161,12 +7460,8 @@
           "name": "role_grant_role_id_staff_role_id_fk",
           "tableFrom": "role_grant",
           "tableTo": "staff_role",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["role_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8174,12 +7469,8 @@
           "name": "role_grant_person_id_person_id_fk",
           "tableFrom": "role_grant",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8187,10 +7478,7 @@
       "compositePrimaryKeys": {
         "role_grant_person_id_role_id_pk": {
           "name": "role_grant_person_id_role_id_pk",
-          "columns": [
-            "person_id",
-            "role_id"
-          ]
+          "columns": ["person_id", "role_id"]
         }
       },
       "uniqueConstraints": {},
@@ -8227,12 +7515,8 @@
           "name": "rubric_line_item_id_line_item_id_fk",
           "tableFrom": "rubric",
           "tableTo": "line_item",
-          "columnsFrom": [
-            "line_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["line_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8240,12 +7524,8 @@
           "name": "rubric_school_id_school_id_fk",
           "tableFrom": "rubric",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8291,12 +7571,8 @@
           "name": "rubric_picks_line_item_id_rubric_line_item_id_fk",
           "tableFrom": "rubric_picks",
           "tableTo": "rubric",
-          "columnsFrom": [
-            "line_item_id"
-          ],
-          "columnsTo": [
-            "line_item_id"
-          ],
+          "columnsFrom": ["line_item_id"],
+          "columnsTo": ["line_item_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8304,12 +7580,8 @@
           "name": "rubric_picks_student_id_person_id_fk",
           "tableFrom": "rubric_picks",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8317,12 +7589,8 @@
           "name": "rubric_picks_school_id_school_id_fk",
           "tableFrom": "rubric_picks",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8330,10 +7598,7 @@
       "compositePrimaryKeys": {
         "rubric_picks_line_item_id_student_id_pk": {
           "name": "rubric_picks_line_item_id_student_id_pk",
-          "columns": [
-            "line_item_id",
-            "student_id"
-          ]
+          "columns": ["line_item_id", "student_id"]
         }
       },
       "uniqueConstraints": {},
@@ -8596,12 +7861,8 @@
           "name": "section_school_id_school_id_fk",
           "tableFrom": "section",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8669,12 +7930,8 @@
           "name": "section_member_section_id_section_id_fk",
           "tableFrom": "section_member",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8682,12 +7939,8 @@
           "name": "section_member_person_id_person_id_fk",
           "tableFrom": "section_member",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8695,10 +7948,7 @@
       "compositePrimaryKeys": {
         "section_member_section_id_person_id_pk": {
           "name": "section_member_section_id_person_id_pk",
-          "columns": [
-            "section_id",
-            "person_id"
-          ]
+          "columns": ["section_id", "person_id"]
         }
       },
       "uniqueConstraints": {},
@@ -8783,12 +8033,8 @@
           "name": "staff_group_school_id_school_id_fk",
           "tableFrom": "staff_group",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8880,12 +8126,8 @@
           "name": "staff_link_school_id_school_id_fk",
           "tableFrom": "staff_link",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8893,12 +8135,8 @@
           "name": "staff_link_group_id_staff_group_id_fk",
           "tableFrom": "staff_link",
           "tableTo": "staff_group",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8906,12 +8144,8 @@
           "name": "staff_link_added_by_id_person_id_fk",
           "tableFrom": "staff_link",
           "tableTo": "person",
-          "columnsFrom": [
-            "added_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["added_by_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8945,12 +8179,8 @@
           "name": "staff_link_pin_link_id_staff_link_id_fk",
           "tableFrom": "staff_link_pin",
           "tableTo": "staff_link",
-          "columnsFrom": [
-            "link_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["link_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8958,12 +8188,8 @@
           "name": "staff_link_pin_person_id_person_id_fk",
           "tableFrom": "staff_link_pin",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8971,10 +8197,7 @@
       "compositePrimaryKeys": {
         "staff_link_pin_person_id_link_id_pk": {
           "name": "staff_link_pin_person_id_link_id_pk",
-          "columns": [
-            "person_id",
-            "link_id"
-          ]
+          "columns": ["person_id", "link_id"]
         }
       },
       "uniqueConstraints": {},
@@ -9057,12 +8280,8 @@
           "name": "staff_role_school_id_school_id_fk",
           "tableFrom": "staff_role",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9173,12 +8392,8 @@
           "name": "standard_school_id_school_id_fk",
           "tableFrom": "standard",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9186,12 +8401,8 @@
           "name": "standard_set_id_standard_set_id_fk",
           "tableFrom": "standard",
           "tableTo": "standard_set",
-          "columnsFrom": [
-            "set_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["set_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9199,12 +8410,8 @@
           "name": "standard_parent_id_standard_id_fk",
           "tableFrom": "standard",
           "tableTo": "standard",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9214,10 +8421,7 @@
         "standard_set_id_source_id_unique": {
           "name": "standard_set_id_source_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "set_id",
-            "source_id"
-          ]
+          "columns": ["set_id", "source_id"]
         }
       },
       "policies": {},
@@ -9290,12 +8494,8 @@
           "name": "standard_set_school_id_school_id_fk",
           "tableFrom": "standard_set",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9305,9 +8505,7 @@
         "standard_set_source_id_unique": {
           "name": "standard_set_source_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "source_id"
-          ]
+          "columns": ["source_id"]
         }
       },
       "policies": {},
@@ -9396,12 +8594,8 @@
           "name": "student_group_school_id_school_id_fk",
           "tableFrom": "student_group",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9409,12 +8603,8 @@
           "name": "student_group_owner_id_person_id_fk",
           "tableFrom": "student_group",
           "tableTo": "person",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9466,12 +8656,8 @@
           "name": "student_leaving_student_id_person_id_fk",
           "tableFrom": "student_leaving",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9479,12 +8665,8 @@
           "name": "student_leaving_school_id_school_id_fk",
           "tableFrom": "student_leaving",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9575,12 +8757,8 @@
           "name": "submission_school_id_school_id_fk",
           "tableFrom": "submission",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9588,12 +8766,8 @@
           "name": "submission_line_item_id_line_item_id_fk",
           "tableFrom": "submission",
           "tableTo": "line_item",
-          "columnsFrom": [
-            "line_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["line_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9601,12 +8775,8 @@
           "name": "submission_student_id_person_id_fk",
           "tableFrom": "submission",
           "tableTo": "person",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["student_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9614,10 +8784,7 @@
       "compositePrimaryKeys": {
         "submission_line_item_id_student_id_pk": {
           "name": "submission_line_item_id_student_id_pk",
-          "columns": [
-            "line_item_id",
-            "student_id"
-          ]
+          "columns": ["line_item_id", "student_id"]
         }
       },
       "uniqueConstraints": {},
@@ -9706,12 +8873,8 @@
           "name": "survey_school_id_school_id_fk",
           "tableFrom": "survey",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9719,12 +8882,8 @@
           "name": "survey_author_id_person_id_fk",
           "tableFrom": "survey",
           "tableTo": "person",
-          "columnsFrom": [
-            "author_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["author_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9781,12 +8940,8 @@
           "name": "survey_invite_survey_id_survey_id_fk",
           "tableFrom": "survey_invite",
           "tableTo": "survey",
-          "columnsFrom": [
-            "survey_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["survey_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -9794,12 +8949,8 @@
           "name": "survey_invite_person_id_person_id_fk",
           "tableFrom": "survey_invite",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9807,10 +8958,7 @@
       "compositePrimaryKeys": {
         "survey_invite_survey_id_person_id_pk": {
           "name": "survey_invite_survey_id_person_id_pk",
-          "columns": [
-            "survey_id",
-            "person_id"
-          ]
+          "columns": ["survey_id", "person_id"]
         }
       },
       "uniqueConstraints": {},
@@ -9875,12 +9023,8 @@
           "name": "survey_response_school_id_school_id_fk",
           "tableFrom": "survey_response",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9888,12 +9032,8 @@
           "name": "survey_response_survey_id_survey_id_fk",
           "tableFrom": "survey_response",
           "tableTo": "survey",
-          "columnsFrom": [
-            "survey_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["survey_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -9901,12 +9041,8 @@
           "name": "survey_response_person_id_person_id_fk",
           "tableFrom": "survey_response",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9946,12 +9082,8 @@
           "name": "syllabus_section_id_section_id_fk",
           "tableFrom": "syllabus",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9959,12 +9091,8 @@
           "name": "syllabus_school_id_school_id_fk",
           "tableFrom": "syllabus",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -10040,12 +9168,8 @@
           "name": "thread_participant_thread_id_message_thread_id_fk",
           "tableFrom": "thread_participant",
           "tableTo": "message_thread",
-          "columnsFrom": [
-            "thread_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["thread_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10053,12 +9177,8 @@
           "name": "thread_participant_person_id_person_id_fk",
           "tableFrom": "thread_participant",
           "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -10066,10 +9186,7 @@
       "compositePrimaryKeys": {
         "thread_participant_thread_id_person_id_pk": {
           "name": "thread_participant_thread_id_person_id_pk",
-          "columns": [
-            "thread_id",
-            "person_id"
-          ]
+          "columns": ["thread_id", "person_id"]
         }
       },
       "uniqueConstraints": {},
@@ -10161,12 +9278,8 @@
           "name": "unit_school_id_school_id_fk",
           "tableFrom": "unit",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10174,12 +9287,8 @@
           "name": "unit_section_id_section_id_fk",
           "tableFrom": "unit",
           "tableTo": "section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -10189,10 +9298,7 @@
         "unit_section_id_position_unique": {
           "name": "unit_section_id_position_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "section_id",
-            "position"
-          ]
+          "columns": ["section_id", "position"]
         }
       },
       "policies": {},
@@ -10292,12 +9398,8 @@
           "name": "webhook_delivery_school_id_school_id_fk",
           "tableFrom": "webhook_delivery",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10305,12 +9407,8 @@
           "name": "webhook_delivery_endpoint_id_webhook_endpoint_id_fk",
           "tableFrom": "webhook_delivery",
           "tableTo": "webhook_endpoint",
-          "columnsFrom": [
-            "endpoint_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["endpoint_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10391,12 +9489,8 @@
           "name": "webhook_endpoint_school_id_school_id_fk",
           "tableFrom": "webhook_endpoint",
           "tableTo": "school",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["school_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -10412,39 +9506,22 @@
     "public.admin_permission": {
       "name": "admin_permission",
       "schema": "public",
-      "values": [
-        "principal",
-        "office",
-        "billing"
-      ]
+      "values": ["principal", "office", "billing"]
     },
     "public.attendance_status": {
       "name": "attendance_status",
       "schema": "public",
-      "values": [
-        "present",
-        "absent",
-        "tardy",
-        "excused"
-      ]
+      "values": ["present", "absent", "tardy", "excused"]
     },
     "public.language": {
       "name": "language",
       "schema": "public",
-      "values": [
-        "en",
-        "ar"
-      ]
+      "values": ["en", "ar"]
     },
     "public.role": {
       "name": "role",
       "schema": "public",
-      "values": [
-        "parent",
-        "student",
-        "teacher",
-        "admin"
-      ]
+      "values": ["parent", "student", "teacher", "admin"]
     }
   },
   "schemas": {},

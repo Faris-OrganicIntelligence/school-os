@@ -34,9 +34,7 @@ export async function freeSteps(tx: SchoolDb, actorId: PersonId): Promise<NewNot
       s.done || !s.personId ? [] : [s.personId],
     );
   const held = (
-    await tx
-      .select({ id: p.id, ownerId: p.ownerId, steps: p.steps, stepUndo: p.stepUndo })
-      .from(p)
+    await tx.select({ id: p.id, ownerId: p.ownerId, steps: p.steps, stepUndo: p.stepUndo }).from(p)
   ).filter((row) => holders(row).length > 0);
   if (held.length === 0) return [];
   const ids = [...new Set(held.flatMap((row) => [row.ownerId, ...holders(row)]))];

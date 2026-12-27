@@ -11,18 +11,26 @@ import { EditForm } from "../components/project-forms.tsx";
 export function ProjectSheet({
   project: p,
   staff,
+  left,
   log,
+  meId,
+  today,
   editable,
   deletable,
   pending,
+  onAsk,
   onClose,
 }: {
   project?: Project | undefined;
   staff: Person[];
+  left: readonly string[];
   log: AuditEntry[];
+  meId: string;
+  today: string;
   editable: boolean;
   deletable: boolean;
   pending?: PendingMove | undefined;
+  onAsk: (move: PendingMove | undefined) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -36,16 +44,26 @@ export function ProjectSheet({
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-xl overflow-y-auto">
         {p &&
           (editing ? (
-            <EditForm key={p.id} project={p} staff={staff} onDone={() => setEditing(false)} />
+            <EditForm
+              key={p.id}
+              project={p}
+              staff={staff.filter((s) => !left.includes(s.id) || s.id === p.ownerId)}
+              onDone={() => setEditing(false)}
+            />
           ) : (
             <Details
               // A fresh view per project, so a half-typed comment never moves to another one.
               key={p.id}
               project={p}
               staff={staff}
+              left={left}
               log={log}
+              meId={meId}
+              today={today}
+              editable={editable}
               deletable={deletable}
               asking={editable && pending && pending.stage !== p.stage ? pending : undefined}
+              onAsk={onAsk}
               onClose={close}
             />
           ))}

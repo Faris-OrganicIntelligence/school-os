@@ -102,10 +102,12 @@ export function EditForm({
     dueOn: p.dueOn ?? "",
     labels: p.labels,
   });
+  // Whoever leads it now stays on it while they have a step to do.
+  const hasStep = p.steps.some((s) => !s.done && s.personId === p.ownerId);
   const losesIt =
     visibility === "people" &&
     !!me &&
-    ![form.ownerId, ...p.helperIds].includes(me.id) &&
+    ![form.ownerId, ...p.helperIds, ...(hasStep ? [p.ownerId] : [])].includes(me.id) &&
     !hasFullAccess(me);
   const people = staff.map((s) => ({ value: s.id, label: personName(s, i18n.language) }));
 
@@ -227,7 +229,7 @@ export function NewProjectSheet({
 }) {
   const { t } = useTranslation();
   const create = useCreateProject();
-  const empty = { title: "", description: "", nextStep: "", dueOn: "" };
+  const empty = { title: "", description: "", firstStep: "", dueOn: "" };
   const [form, setForm] = useState(empty);
   const [labels, setLabels] = useState<ProjectLabel[]>([]);
   const [visibility, setVisibility] = useState<ProjectVisibility>("staff");
@@ -285,14 +287,17 @@ export function NewProjectSheet({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="np-next">{t("projects.nextStep")}</FieldLabel>
+              <FieldLabel htmlFor="np-first">
+                {t("projects.askFirst")}{" "}
+                <span className="font-normal text-muted-foreground">{t("projects.optional")}</span>
+              </FieldLabel>
               <Input
-                id="np-next"
+                id="np-first"
                 maxLength={200}
-                value={form.nextStep}
-                onChange={set("nextStep")}
+                value={form.firstStep}
+                onChange={set("firstStep")}
               />
-              <FieldDescription>{t("projects.nextStepHelp")}</FieldDescription>
+              <FieldDescription>{t("projects.firstStepHelp")}</FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="np-due">{t("projects.dueLabel")}</FieldLabel>
