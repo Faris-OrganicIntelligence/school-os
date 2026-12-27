@@ -1,5 +1,5 @@
 {
-  "id": "12167397-9606-45cc-ae39-27a1a4214f12",
+  "id": "a7b34a1a-8c4e-4eca-af51-80f0ba473816",
   "prevId": "a84eed35-0cd8-4a02-a76a-3103d119ac80",
   "version": "7",
   "dialect": "postgresql",
@@ -6345,6 +6345,13 @@
           "notNull": true,
           "default": false
         },
+        "at_once": {
+          "name": "at_once",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "path": {
           "name": "path",
           "type": "text",
@@ -6621,6 +6628,12 @@
           "notNull": true,
           "default": true
         },
+        "quiet_hours": {
+          "name": "quiet_hours",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "disabled": {
           "name": "disabled",
           "type": "boolean",
@@ -6779,16 +6792,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "steps": {
-          "name": "steps",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "step_undo": {
-          "name": "step_undo",
-          "type": "jsonb",
+        "next_step": {
+          "name": "next_step",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -7742,6 +7748,19 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "quiet_hours": {
+          "name": "quiet_hours",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"kind\":\"off\"}'::jsonb"
+        },
+        "school_hours": {
+          "name": "school_hours",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "memo_settings": {
           "name": "memo_settings",

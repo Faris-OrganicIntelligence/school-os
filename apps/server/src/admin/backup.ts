@@ -488,7 +488,7 @@ export async function rebuild(
             where id = 'role-office' and name = 'Office' and 'managePeople' = any(abilities) and not 'setNoContact' = any(abilities)`,
       );
     }
-    // From before 0087: a project's next step line is its first step, as the migration makes it (issue 842).
+    // From before 0088: a project's next step line is its first step, as the migration makes it (issue 842).
     const projects = backupFile.tables["project"] ?? [];
     if (!opts.atBackupVersion && projects[0] && !("steps" in projects[0]))
       await tx.execute(
