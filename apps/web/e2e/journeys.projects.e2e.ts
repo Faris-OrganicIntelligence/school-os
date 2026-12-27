@@ -330,6 +330,37 @@ test("a step given to the office waits on their Home until it is ticked, and not
   await expect(row(teacher, step).getByRole("checkbox")).toBeChecked();
 });
 
+test("a teacher who sets a step's day keeps the name and person the principal gave it meanwhile", async ({
+  as,
+}) => {
+  const teacher = await as("staff-math");
+  const title = `Journey: two at once ${crypto.randomUUID()}`;
+  await start(teacher, title, "Book the hall");
+  await steps(teacher).getByLabel("Add a step").fill("Print the programs");
+  await steps(teacher).getByRole("button", { name: "Add step" }).click();
+  await expect(order(teacher)).toHaveCount(2);
+  await menu(teacher, "Print the programs", "Change");
+  const form = (page: Page) => steps(page).getByRole("list");
+  await expect(form(teacher).getByLabel("What has to happen?")).toBeFocused();
+
+  const principal = await as("staff-principal");
+  await list(principal);
+  await principal.getByRole("button", { name: title, exact: true }).click();
+  await menu(principal, "Print the programs", "Change");
+  await form(principal).getByLabel("What has to happen?").fill("Print the posters");
+  await form(principal).getByLabel("Who does it?").click();
+  await principal.getByRole("option", { name: "Dina Kamal" }).click();
+  await form(principal).getByRole("button", { name: "Save" }).click();
+  await expect(row(principal, "Print the posters")).toContainText("Dina Kamal");
+
+  // Another step ticked loads the principal's change behind the open form.
+  await row(teacher, "Book the hall").getByRole("checkbox").click();
+  await expect(teacher.getByRole("dialog").getByText("Helpers")).toBeVisible();
+  await form(teacher).getByLabel("By which day?").fill("2026-12-10");
+  await form(teacher).getByRole("button", { name: "Save" }).click();
+  await expect(row(teacher, "Print the posters")).toContainText("Dina Kamal · by tomorrow");
+});
+
 test("staff who aren't on a project read its steps but can't change them; the principal can", async ({
   as,
 }) => {

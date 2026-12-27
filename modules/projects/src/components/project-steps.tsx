@@ -76,7 +76,8 @@ export function ProjectSteps({
   const busy = calls.some((c) => c.isPending);
   const failed = calls.find((c) => c.isError);
   const [flash, setFlash] = useState<Flash>();
-  const [changingId, setChangingId] = useState<string>();
+  /** The step whose form is open, as it was then. */
+  const [changing, setChanging] = useState<ProjectStep>();
   const [added, setAdded] = useState(0);
   const undoButton = useRef<HTMLButtonElement>(null);
   const heading = useId();
@@ -277,7 +278,7 @@ export function ProjectSteps({
         {p.steps.length > 0 && (
           <ol className="flex flex-col divide-y rounded-xl border bg-card">
             {p.steps.map((s, i) =>
-              changingId === s.id && open ? (
+              changing?.id === s.id && open ? (
                 <li key={s.id} className="p-3">
                   <StepForm
                     step={s}
@@ -287,7 +288,7 @@ export function ProjectSteps({
                     busy={busy}
                     submit={t("projects.save")}
                     onCancel={() => {
-                      setChangingId(undefined);
+                      setChanging(undefined);
                       setFlash({ text: "", focus: { id: menuId(s.id) } });
                     }}
                     onSubmit={({ title, personId, dueOn }) =>
@@ -296,21 +297,22 @@ export function ProjectSteps({
                           {
                             id: p.id,
                             stepId: s.id,
-                            // Only what they changed, so a colleague's change meanwhile stays.
-                            ...(title !== s.title && { title }),
-                            ...(personId !== (s.personId ?? "") && {
+                            // Only what they changed since the form opened, so a colleague's change
+                            // meanwhile stays, also once it has loaded here.
+                            ...(title !== changing.title && { title }),
+                            ...(personId !== (changing.personId ?? "") && {
                               personId: personId ? PersonId.parse(personId) : null,
                             }),
-                            ...(dueOn !== (s.dueOn ?? "") && { dueOn: dueOn || null }),
+                            ...(dueOn !== (changing.dueOn ?? "") && { dueOn: dueOn || null }),
                           },
                           {
                             onSuccess: ({ undoId }) => {
-                              setChangingId(undefined);
+                              setChanging(undefined);
                               setFlash({
                                 // Nobody hears of a step that is done already.
                                 text: saved(
                                   t("projects.steps.changed"),
-                                  s.personId,
+                                  changing.personId,
                                   s.done ? undefined : personId,
                                 ),
                                 undoId,
@@ -353,7 +355,7 @@ export function ProjectSteps({
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem
                             onClick={() => {
-                              setChangingId(s.id);
+                              setChanging(s);
                               setFlash({ text: "", focus: { id: titleId(s.id) } });
                             }}
                           >
