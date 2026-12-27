@@ -118,7 +118,15 @@ export async function exclusive<T>(
       if (lost) throw lost;
       return result;
     } finally {
-      if (!lost) await client.query("select pg_advisory_unlock($1)", [lock]);
+      if (!lost) {
+        try {
+          await client.query("select pg_advisory_unlock($1)", [lock]);
+        } catch (error) {
+          // A connection failure can reject the in-flight query before it emits an error event.
+          lost = error instanceof Error ? error : new Error("Could not release the advisory lock");
+          throw error;
+        }
+      }
     }
   } finally {
     client.removeListener("error", remember);
