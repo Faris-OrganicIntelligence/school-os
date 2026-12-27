@@ -23,6 +23,27 @@ npx skills add t3dotgg/tstack --skill babysit-pr --skill modernize --skill leavi
 
 The rules in this repo win when a skill says something different.
 
+### See what a change can break
+
+Code relies on other code. Change one part, and a screen you never opened can stop working. [CodeGraph](https://github.com/colbymchenry/codegraph) maps those links on your own computer, so your agent can ask "who uses this?" before it edits. It is free and open source, and optional.
+
+```sh
+npm install -g @colbymchenry/codegraph
+codegraph telemetry off
+codegraph init --local-only --yes .
+```
+
+Then tell your agent:
+
+```text
+Before you change a shared function or component, run codegraph sync, then
+codegraph impact <name> -f <file>. Confirm the list with git grep. Match the
+affected files to screens in docs/agents/feature-map.md, and tell me which
+screens we must check.
+```
+
+The agent runs these commands itself, so you don't need an MCP server. (An MCP server is a small program that gives an agent extra tools.) One MCP server is worth adding when your agent guesses how a library works: [Context7](https://github.com/upstash/context7) gives it the current documentation. Set it up with `npx ctx7 setup --codex` or `npx ctx7 setup --claude`, and sign in when it asks.
+
 ## How to prompt
 
 Most of a good prompt is written before you type it. An agent does its best work when the project tells it the rules, the ticket tells it the goal, and one command tells it whether it is right. With those in place, a prompt of 20 words is enough. Without them, a long prompt still gets a guess.
@@ -95,6 +116,39 @@ Show me the output and the screenshots. If you could not run a check, write
 ```
 
 Look at the screenshots yourself. Would a busy teacher understand them?
+
+### A new feature: explain it and show it
+
+A change is a new feature when people can do or see something they could not before, whatever its title says. The owner decides whether the app gets it, from the pull request alone and without reading code. **A contributor's new feature merges only after the owner says yes.** Bug fixes and small improvements don't wait.
+
+Give this to your agent before it opens the pull request:
+
+```text
+This is a new feature. Start the pull request description with:
+
+## What it is
+What a person can do now that they could not do before. No code words.
+## Who has this problem
+Which person at the school, and what happens to them today without it.
+## Why add it
+Why it is worth having, the ticket it comes from, and what we left out.
+## Screens
+A screenshot of every screen this adds or changes, with the feature in use:
+phone and computer width, and one in Arabic. For a screen that already existed,
+show before and after. Write under each picture which screen it is and who sees it.
+## Checked
+What you did in the running app, as whom, and what happened. Write "not run"
+and why for anything you did not check.
+
+Find the screens in docs/agents/feature-map.md. Take the pictures from the
+running app on the fake school with:
+  pnpm verify:screen --route <path> --as <personId> --viewport phone --screenshot <file.png>
+Open the menu or dialog first when the feature is inside one. Look at each
+picture before you use it. Upload them with
+  gh pr create --body-file <file> --attach <file.png>
+or gh pr edit / gh pr comment with --attach, once per picture. Keep the
+picture files out of the commit.
+```
 
 ## 4. Get a cold review
 
