@@ -758,6 +758,7 @@ export function Composer({
           <Textarea
             id={fieldId}
             ref={area}
+            data-start={readdress && ""}
             dir="auto"
             aria-label={to}
             aria-describedby={fieldId + "-help"}

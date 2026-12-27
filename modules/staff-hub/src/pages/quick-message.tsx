@@ -84,6 +84,7 @@ function Who({ initial, choose }: { initial: PersonId[]; choose: (to: To) => voi
         <CommandInput
           // oxlint-disable-next-line jsx-a11y/no-autofocus -- the person just asked to write, and this is the first step
           autoFocus
+          data-start
           dir="auto"
           autoComplete="off"
           aria-label={t("who")}

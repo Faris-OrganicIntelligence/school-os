@@ -241,7 +241,7 @@ export function Modal({
 }: {
   title: string;
   description?: string;
-  /** What is inside takes the focus itself, also on a touch screen. */
+  /** Start in the field marked `data-start`, also on a touch screen, or on the dialog until there is one. */
   ownFocus?: boolean;
   close: () => void;
   children: ReactNode;
@@ -255,7 +255,7 @@ export function Modal({
       }}
     >
       <DialogContent
-        initialFocus={ownFocus ? "none" : "auto"}
+        initialFocus={ownFocus ? "[data-start]" : "auto"}
         className={cn(
           "max-h-[90dvh] min-w-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain p-5 sm:max-w-xl",
           // These forms have no responsive fields. Chromium 146 can skip the
