@@ -158,13 +158,21 @@ type Deps = {
 
 /** Does whatever is due, then tells the host. Fails when anything is wrong, after doing the rest. */
 export async function backupRun(deps: Deps) {
+  let started = false;
   try {
     // One run at a time, its notes and emails included. A second one stops with `busy`.
-    return await exclusive("backup-run", () => routine(deps), BACKUP_LOCK);
+    return await exclusive(
+      "backup-run",
+      (lockError) => {
+        started = true;
+        return routine(deps, lockError);
+      },
+      BACKUP_LOCK,
+    );
   } catch (error) {
-    if (error instanceof AdminError) throw error;
+    if (started || error instanceof AdminError) throw error;
     // The control database didn't answer, so nothing could run: the host must still hear of it.
-    return routine(deps, error);
+    return routine(deps, () => error);
   }
 }
 
@@ -176,7 +184,7 @@ async function routine(
     email = configuredEmail,
     hostEmail = config.HOST_EMAIL,
   }: Deps,
-  outage?: unknown,
+  lockError: () => unknown,
 ) {
   await mkdir(dir, { recursive: true });
   const iso = () => new Date(now()).toISOString();
@@ -266,6 +274,7 @@ async function routine(
   };
 
   await check("backup routine", async () => {
+    const outage = lockError();
     if (outage) throw outage;
     await work();
   });
@@ -281,6 +290,8 @@ async function routine(
   });
 
   state.ranAt = iso();
+  const lost = lockError();
+  if (lost) problems.set("backup routine", safeText(lost));
   state.problems = Object.fromEntries(problems);
   await tellHost(state, now(), email, hostEmail);
   await writeState(dir, state);

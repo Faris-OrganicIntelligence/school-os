@@ -178,6 +178,37 @@ describePostgres("backup routine on PostgreSQL", { timeout: 60_000 }, () => {
     expect(mails).toHaveLength(1);
   });
 
+  it("reports a lost lock connection during a run", async () => {
+    const store = folder(join(root, "store-lost-lock"));
+    const { BACKUP_LOCK } = await import("./context.ts");
+    await tested(Date.now(), "the off-server copy");
+    const disconnecting: Offsite = {
+      exists: () => store.exists(),
+      fetch: (...args) => store.fetch(...args),
+      async save(...args) {
+        await store.save(...args);
+        const { rows } = await index.controlDb.$client.query<{ ended: boolean }>(
+          `select pg_terminate_backend(pid, 5000) as ended from pg_locks
+            where locktype = 'advisory' and classid = 0 and objid = $1 and objsubid = 1
+              and database = (select oid from pg_database where datname = current_database())`,
+          [BACKUP_LOCK],
+        );
+        if (!rows.some((row) => row.ended)) throw new Error("Backup lock connection was missing");
+      },
+    };
+    await expect(go(Date.now(), disconnecting)).rejects.toMatchObject(unhealthy(/backup routine/));
+    expect(mails).toHaveLength(1);
+  });
+
+  it("does not repeat the routine or alert when state cannot be saved", async () => {
+    const store = folder(join(root, "store-unwritable-state"));
+    store.down = true;
+    await tested(Date.now(), "the off-server copy");
+    await mkdir(join(dir, "state", "backup-routine.json.partial"));
+    await expect(go(Date.now(), store)).rejects.toMatchObject({ code: expect.any(String) });
+    expect(mails).toHaveLength(1);
+  });
+
   it("tells the host once about a failed copy, keeps the local backup, and says when it is over", async () => {
     const store = folder(join(root, "store-2"));
     store.down = true;

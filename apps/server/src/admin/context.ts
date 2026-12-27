@@ -92,11 +92,16 @@ export const BACKUP_LOCK = 0x5c4002;
  */
 export async function exclusive<T>(
   command: string,
-  run: () => Promise<T>,
+  run: (lockError: () => Error | undefined) => Promise<T>,
   lock = SCHEMA_LOCK,
 ): Promise<T> {
   await ensureDatabase(CONTROL_DATABASE_URL);
   const client = await controlDb.$client.connect();
+  let lost: Error | undefined;
+  const remember = (error: Error) => {
+    lost = error;
+  };
+  client.on("error", remember);
   try {
     const { rows } = await client.query<{ ok: boolean }>("select pg_try_advisory_lock($1) as ok", [
       lock,
@@ -109,11 +114,14 @@ export async function exclusive<T>(
       );
     }
     try {
-      return await run();
+      const result = await run(() => lost);
+      if (lost) throw lost;
+      return result;
     } finally {
-      await client.query("select pg_advisory_unlock($1)", [lock]);
+      if (!lost) await client.query("select pg_advisory_unlock($1)", [lock]);
     }
   } finally {
-    client.release();
+    client.removeListener("error", remember);
+    client.release(lost);
   }
 }
