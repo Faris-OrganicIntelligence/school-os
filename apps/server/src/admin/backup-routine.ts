@@ -110,16 +110,19 @@ async function dropScratch() {
 }
 
 /** Loads each backup in `dir` into a scratch database and counts what arrived. Touches no school. */
-async function tryRestore(dir: string) {
+async function tryRestore(dir: string, requireLock: () => void) {
   const copies = createStorage({ FILE_STORAGE_DIR: join(dir, "files") });
   const newest = await newestIn(dir);
   if (!newest.size) throw new AdminError("restore_test_failed", "The copy holds no backup.", "");
   for (const { name, schoolId } of newest.values()) {
     const content = await readBackup(join(dir, name));
+    requireLock();
     const wrong: string[] = [];
     try {
       await dropScratch();
+      requireLock();
       await ensureDatabase(scratchDatabase());
+      requireLock();
       await rebuild(scratchDatabase(), content);
       const db = schoolDb(scratchDatabase());
       for (const [table, rows] of Object.entries(content.tables)) {
@@ -130,6 +133,7 @@ async function tryRestore(dir: string) {
           wrong.push(`${table} has ${counted[0]?.n} rows, not ${rows.length}`);
       }
     } finally {
+      requireLock();
       await dropScratch();
     }
     let lost = 0;
@@ -202,6 +206,10 @@ async function routine(
   const iso = () => new Date(now()).toISOString();
   const state: State = (await readState(dir)) ?? State.parse({ ranAt: iso() });
   const problems = new Map(Object.entries(state.problems));
+  const requireLock = () => {
+    const error = lockError();
+    if (error) throw error;
+  };
   /** Runs one check: its problem is whatever it throws, and passing clears the last one. */
   const check = async (name: string, run: () => Promise<void>) => {
     try {
@@ -216,12 +224,14 @@ async function routine(
 
   const work = async () => {
     const ids = await schoolIds();
+    requireLock();
     // A school that is gone can't clear its own problem.
     for (const name of problems.keys())
       if (name.startsWith("backup of ") && !ids.includes(name.slice(10))) problems.delete(name);
     const before = await newestIn(dir);
     let backedUp = true;
     for (const id of ids) {
+      requireLock();
       if (now() - (before.get(id)?.takenAt ?? 0) < DAY) {
         // Backed up by hand after a failure, perhaps.
         problems.delete(`backup of ${id}`);
@@ -235,10 +245,12 @@ async function routine(
     }
     // Old backups go only after every school has a new one, and never on an install with no schools
     // yet: a lost server's backups may be waiting there.
+    requireLock();
     if (ids.length && backedUp) await prune(dir, now());
 
     const newest = await newestIn(dir);
     const names = [...newest.values()].map((b) => b.name);
+    requireLock();
     if (offsite && names.length && names.join() !== state.copied.join())
       await check("copy off the server", async () => {
         if (state.copiedAt && !(await offsite.exists()))
@@ -253,6 +265,7 @@ async function routine(
       });
     if (!offsite) problems.delete("copy off the server");
 
+    requireLock();
     await testWhenDue(names);
   };
 
@@ -263,6 +276,7 @@ async function routine(
     if (cutOff) {
       problems.set("restore test", "The last restore test was cut off before it finished.");
       await dropScratch();
+      requireLock();
     }
     const last = state.testStartedAt ?? state.testedAt;
     const wait = problems.has("restore test") ? DAY : 7 * DAY;
@@ -271,13 +285,17 @@ async function routine(
     state.testStartedAt = iso();
     state.testedFrom = from;
     await writeState(dir, { ...state, problems: Object.fromEntries(problems) });
+    requireLock();
     const fetched = join(dir, ".restore-test");
     await check("restore test", async () => {
       try {
         await rm(fetched, { recursive: true, force: true });
+        requireLock();
         if (offsite) await offsite.fetch("latest", fetched);
-        await tryRestore(offsite ? fetched : dir);
+        requireLock();
+        await tryRestore(offsite ? fetched : dir, requireLock);
       } finally {
+        requireLock();
         await rm(fetched, { recursive: true, force: true });
       }
     });
@@ -286,8 +304,7 @@ async function routine(
   };
 
   await check("backup routine", async () => {
-    const outage = lockError();
-    if (outage) throw outage;
+    requireLock();
     await work();
   });
   await check("disk space", async () => {

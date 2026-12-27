@@ -191,10 +191,10 @@ describePostgres("backup routine on PostgreSQL", { timeout: 60_000 }, () => {
 
   it("reports a lost lock connection during a run", async () => {
     const store = folder(join(root, "store-lost-lock"));
-    await tested(Date.now(), "the off-server copy");
+    const fetch = vi.fn(store.fetch.bind(store));
     const disconnecting: Offsite = {
       exists: () => store.exists(),
-      fetch: (...args) => store.fetch(...args),
+      fetch,
       async save(...args) {
         await store.save(...args);
         await loseBackupLock();
@@ -202,6 +202,7 @@ describePostgres("backup routine on PostgreSQL", { timeout: 60_000 }, () => {
     };
     await expect(go(Date.now(), disconnecting)).rejects.toMatchObject(unhealthy(/backup routine/));
     expect(mails).toHaveLength(1);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("records a lost lock even during the final health ping", async () => {
