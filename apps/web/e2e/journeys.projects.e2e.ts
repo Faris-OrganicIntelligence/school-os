@@ -376,3 +376,74 @@ test("on an Arabic phone the office adds a step, ticks it and undoes that", asyn
   await back.click();
   await expect(step.getByRole("checkbox")).not.toBeChecked();
 });
+
+// The server answers with an error: the office is told so where they look, and loses nothing.
+for (const [device, options, words] of [
+  [
+    "a computer",
+    { language: "en" },
+    {
+      steps: "Steps",
+      addStep: "Add a step",
+      add: "Add step",
+      failed: "That wasn't saved. Please try again.",
+      needs: "Needs you",
+      retry: "Try again",
+    },
+  ],
+  [
+    "an Arabic phone",
+    { language: "ar", phone: true },
+    {
+      steps: "الخطوات",
+      addStep: "أضف خطوة",
+      add: "أضف الخطوة",
+      failed: "لم يُحفظ ذلك. حاول مرة أخرى.",
+      needs: "بانتظارك",
+      retry: "حاول مرة أخرى",
+    },
+  ],
+] as const)
+  test(`steps that can't be saved or read say so, on ${device}`, async ({ as }) => {
+    const page = await as("staff-office", { ...options, refused: 500 });
+    const breaks = (call: string) =>
+      page.route(`**/rpc/projects/${call}*`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    // Seeded: theirs, with one step that is late.
+    const link = "/projects?open=project-open-house-flyers";
+    const late = "Send the file to the printer";
+    await breaks("addStep");
+    await breaks("changeStep");
+    await open(page, link);
+    const dialog = page.getByRole("dialog");
+    const part = dialog.getByRole("region", { name: words.steps });
+    const said = dialog.getByRole("alert").filter({ hasText: words.failed });
+
+    const typed = part.getByLabel(words.addStep);
+    await typed.fill("Fold them");
+    await part.getByRole("button", { name: words.add }).click();
+    await expect(said).toBeInViewport({ ratio: 1 });
+    await expect(typed).toHaveValue("Fold them");
+
+    const box = part.getByRole("listitem").filter({ hasText: late }).getByRole("checkbox");
+    await box.click();
+    await expect(said).toBeInViewport({ ratio: 1 });
+    await expect(box).not.toBeChecked();
+
+    // The board itself can't be read, and then it can.
+    await breaks("list");
+    await page.goto(link);
+    const retry = page.getByRole("main").getByRole("button", { name: words.retry });
+    await expect(retry).toBeVisible();
+    await page.unroute("**/rpc/projects/list*");
+    await retry.click();
+    await expect(box).toBeVisible();
+
+    // Nor can what waits for them, on Home.
+    await breaks("needs");
+    await page.goto("/");
+    const needs = page.getByRole("region", { name: words.needs });
+    await expect(needs.getByRole("button", { name: words.retry })).toBeVisible();
+    await page.unroute("**/rpc/projects/needs*");
+    await needs.getByRole("button", { name: words.retry }).click();
+    await expect(needs.getByRole("link", { name: late })).toBeVisible();
+  });

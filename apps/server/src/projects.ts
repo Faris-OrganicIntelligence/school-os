@@ -207,7 +207,8 @@ async function saveSteps(
       })
       .where(eq(p.id, id))
       .returning();
-    if (after && !after.done && after.personId !== before?.personId)
+    // Also when a ticked step is open again: it may have been given to them while it was done.
+    if (after && !after.done && (before?.done || after.personId !== before?.personId))
       await tellStep(context, tx, project, after);
     return {
       result: { project: await shownTo(tx, me, mustExist(row)), undoId },
@@ -491,7 +492,7 @@ export const projects = {
       .where(
         and(
           // A project that waits for someone reminds nobody until it goes on.
-          eq(p.stage, "doing"),
+          inArray(p.stage, ["idea", "doing"]),
           sql`${p.steps} @> ${JSON.stringify([{ personId: me.id, done: false }])}::jsonb`,
           knowsProject(me, p.id),
         ),

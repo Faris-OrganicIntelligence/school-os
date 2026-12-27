@@ -185,7 +185,7 @@ export const projectsProcedures = {
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, CONFLICT: apiErrors.CONFLICT })
     .input(z.object({ id: z.string(), undoId: z.string() }))
     .output(Project),
-  /** The signed-in person's own steps for "Needs you": late or due by tomorrow, on projects going on. */
+  /** The signed-in person's own steps for "Needs you": late or due by tomorrow. None while the project waits for someone. */
   needs: api
     .route({
       method: "GET",

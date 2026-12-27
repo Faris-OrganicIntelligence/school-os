@@ -217,6 +217,16 @@ describePostgres("project steps on PostgreSQL", () => {
     const back = await teacher.projects.undoStep({ id, undoId: handed.undoId! });
     expect(back.helperIds).toEqual([DEMO.office]);
 
+    // Given while it is ticked, it tells them once there is something to do.
+    const stepId = stepOf(project, "Order the slime");
+    const hand = (change: { done?: boolean; personId?: PersonId }) =>
+      teacher.projects.changeStep({ id, stepId, ...change });
+    await hand({ done: true });
+    await hand({ personId: DEMO.principal });
+    expect(await inbox(principal, "Order the slime")).toEqual([]);
+    expect((await hand({ done: false })).project.helperIds).toContain(DEMO.principal);
+    expect(await inbox(principal, "Order the slime")).toHaveLength(1);
+
     // Only staff can be given one.
     for (const personId of [DEMO.parent, DEMO.student612])
       expect(await code(teacher.projects.addStep({ id, title: "x", personId }))).toBe(
@@ -266,6 +276,9 @@ describePostgres("project steps on PostgreSQL", () => {
     await teacher.projects.undoStep({ id, undoId: undoId! });
     expect(await read(id, office)).toBeUndefined();
     expect(await inbox(office, "Collect for the gift")).toEqual([]);
+    // Nor does it come back when the project is deleted.
+    await teacher.projects.delete({ id });
+    expect(await inbox(office, "Collect for the gift")).toEqual([]);
   });
 
   it("a step due by tomorrow, or late, needs its person until it is ticked", async () => {
@@ -284,6 +297,9 @@ describePostgres("project steps on PostgreSQL", () => {
     expect(await needs(teacher, id)).toEqual([["Teacher's", TOMORROW]]);
     // Someone else ticks it: it is gone for its person as well.
     await teacher.projects.changeStep({ id, stepId: stepOf(project, "Late"), done: true });
+    expect(await needs(office, id)).toEqual([["Tomorrow", TOMORROW]]);
+    // Only Waiting pauses them, not a project put back to Not started.
+    await teacher.projects.move({ id, stage: "idea" });
     expect(await needs(office, id)).toEqual([["Tomorrow", TOMORROW]]);
   });
 

@@ -105,19 +105,19 @@ export const INBOX_LIMIT = 200;
 
 /**
  * SQL: a notice of a message stands only while its recipient may read the conversation (issue 972), and
- * one about a project for only the people on it while they are on it (issue 842). Its path names the
- * conversation or project; IDs hold nothing that a path escapes.
+ * one about a project until it is deleted, or they are off one for only the people on it (issue 842).
+ * Its path names the conversation or project; IDs hold nothing that a path escapes.
  */
 const stillStands = sql`(${notice.path} is null or not starts_with(${notice.path}, ${THREAD_PATH}) or exists (
   select 1 from ${threadParticipant}
   join ${messageThread} on ${messageThread.id} = ${threadParticipant.threadId}
   where ${threadParticipant.personId} = ${notice.recipientId}
     and ${messageThread.id} = substr(${notice.path}, ${THREAD_PATH.length + 1}::int) and ${inConversation}
-)) and (${notice.path} is null or not starts_with(${notice.path}, ${PROJECT_PATH}) or not exists (
+)) and (${notice.path} is null or not starts_with(${notice.path}, ${PROJECT_PATH}) or exists (
   select 1 from ${project}
   where ${project.id} = substr(${notice.path}, ${PROJECT_PATH.length + 1}::int)
-    and ${project.visibility} = 'people' and ${project.ownerId} <> ${notice.recipientId}
-    and not ${project.helperIds} @> jsonb_build_array(${notice.recipientId})
+    and (${project.visibility} <> 'people' or ${project.ownerId} = ${notice.recipientId}
+      or ${project.helperIds} @> jsonb_build_array(${notice.recipientId}))
 ))`;
 
 /** A person's newest notices, newest first. Served as `core.inbox`. */

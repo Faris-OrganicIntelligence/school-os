@@ -122,9 +122,9 @@ export function ProjectSteps({
         {
           onSuccess: ({ undoId }) =>
             setFlash({
-              text: t(done ? "projects.steps.ticked" : "projects.steps.unticked", {
-                step: s.title,
-              }),
+              text: done
+                ? t("projects.steps.ticked", { step: s.title })
+                : saved(t("projects.steps.unticked", { step: s.title }), undefined, s.personId),
               undoId,
               ...(focus && { focus }),
             }),
@@ -150,7 +150,7 @@ export function ProjectSteps({
       ),
     );
   /** "Dana gets a notice", when a step went to someone else. */
-  const saved = (said: string, before: string | undefined, after: string) =>
+  const saved = (said: string, before: string | undefined, after: string | undefined) =>
     after && after !== meId && after !== before
       ? t("projects.steps.given", { said, name: who(after) })
       : said;
@@ -197,9 +197,19 @@ export function ProjectSteps({
       <div
         className={cn(
           "sticky top-2 z-10 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 shadow-xs",
-          !flash?.text && "sr-only",
+          !flash?.text && !failed && "sr-only",
         )}
       >
+        {/* Here, so a press far down a long list doesn't fail out of sight. */}
+        {failed && (
+          <ErrorText>
+            {t(
+              failed === undo && errorKind(undo.error) === "conflict"
+                ? "projects.steps.undoLate"
+                : "projects.notSaved",
+            )}
+          </ErrorText>
+        )}
         {flash?.text && <statusIcon.done aria-hidden="true" className="size-4 shrink-0" />}
         <output className="min-w-0 flex-1 wrap-break-word">{flash?.text}</output>
         {flash?.undoId && (
@@ -248,15 +258,6 @@ export function ProjectSteps({
           </Button>
         )}
       </div>
-      {failed && (
-        <ErrorText>
-          {t(
-            failed === undo && errorKind(undo.error) === "conflict"
-              ? "projects.steps.undoLate"
-              : "projects.notSaved",
-          )}
-        </ErrorText>
-      )}
       <section aria-labelledby={heading} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id={heading} className="font-heading font-bold">
@@ -301,7 +302,12 @@ export function ProjectSteps({
                             onSuccess: ({ undoId }) => {
                               setChangingId(undefined);
                               setFlash({
-                                text: saved(t("projects.steps.changed"), s.personId, personId),
+                                // Nobody hears of a step that is done already.
+                                text: saved(
+                                  t("projects.steps.changed"),
+                                  s.personId,
+                                  s.done ? undefined : personId,
+                                ),
                                 undoId,
                                 focus: undoId ? "undo" : { id: menuId(s.id) },
                               });
