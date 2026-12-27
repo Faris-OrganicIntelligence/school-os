@@ -259,7 +259,9 @@ async function routine(
             `The off-server storage is empty, but it held a copy on ${state.copiedAt}. Nothing was sent. If you emptied it on purpose, delete ${statePath(dir)} to start over.`,
             "",
           );
-        await offsite.save(dir, await filesOf(dir, names), config.BACKUP_KEEP_DAYS);
+        const files = await filesOf(dir, names);
+        requireLock();
+        await offsite.save(dir, files, config.BACKUP_KEEP_DAYS);
         state.copied = names;
         state.copiedAt = iso();
       });
@@ -271,11 +273,14 @@ async function routine(
 
   const testWhenDue = async (names: string[]) => {
     const from = offsite ? "the off-server copy" : "this server";
+    const fetched = join(dir, ".restore-test");
     if (!names.length || (offsite && !state.copiedAt)) return;
     const cutOff = state.testStartedAt !== undefined;
     if (cutOff) {
       problems.set("restore test", "The last restore test was cut off before it finished.");
       await dropScratch();
+      requireLock();
+      await rm(fetched, { recursive: true, force: true });
       requireLock();
     }
     const last = state.testStartedAt ?? state.testedAt;
@@ -286,7 +291,6 @@ async function routine(
     state.testedFrom = from;
     await writeState(dir, { ...state, problems: Object.fromEntries(problems) });
     requireLock();
-    const fetched = join(dir, ".restore-test");
     await check("restore test", async () => {
       try {
         await rm(fetched, { recursive: true, force: true });
@@ -299,6 +303,7 @@ async function routine(
         await rm(fetched, { recursive: true, force: true });
       }
     });
+    requireLock();
     state.testedAt = state.testStartedAt;
     state.testStartedAt = undefined;
   };
