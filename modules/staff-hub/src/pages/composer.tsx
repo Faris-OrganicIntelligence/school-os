@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { flushSync } from "react-dom";
 import {
@@ -65,6 +65,7 @@ import {
   People,
   matches,
   useHub,
+  useStart,
 } from "./parts.tsx";
 
 type Quote = NonNullable<HubSend["quote"]>;
@@ -218,12 +219,12 @@ export function Composer({
     }
     lastQuote.current = quote ?? null;
   }, [quote, change, onQuoted, lastQuote, area]);
-  const starting = useEffectEvent(() => {
-    if (!readdress) return;
-    area.current?.focus();
-    area.current?.setSelectionRange(v.body.length, v.body.length);
-  });
-  useEffect(() => starting(), []);
+  const starts = !!readdress;
+  useEffect(() => {
+    // The cursor goes after what is already written.
+    if (starts) area.current?.setSelectionRange(area.current.textLength, area.current.textLength);
+  }, [area, starts]);
+  useStart(area, starts);
   const suggested = hubTitle(v.body || v.poll?.question || v.files[0]?.name || "");
   const badMention = v.mentions.some((id) => !participants.includes(id));
   const empty = !v.body.trim() && !v.files.length && !v.poll;

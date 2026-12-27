@@ -1,12 +1,14 @@
 import {
   createContext,
   use,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon, XIcon } from "lucide-react";
@@ -231,6 +233,20 @@ export const touchSizes =
   "max-md:[&_:is(button,summary,select,[role=combobox],[role=menuitem],[role=option],[data-slot=input-group],input:not([type=checkbox],[type=radio],[type=range],[type=file])):not([role=checkbox],[role=switch],[data-small])]:min-h-11 max-md:[&_button:not([role=checkbox],[role=switch],[data-small])]:min-w-11 max-md:[&_summary]:content-center";
 export const smallTouch =
   "relative z-1 max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-4 max-md:after:-bottom-3.5";
+
+/**
+ * For the field marked `data-start`: takes the focus when it comes into a dialog that is already open.
+ * While the dialog opens, the focus is still on the button outside. The dialog moves it then, or it
+ * could not give it back on closing.
+ */
+export function useStart(field: RefObject<HTMLElement | null>, starts = true) {
+  useEffect(() => {
+    if (!starts) return;
+    const active = document.activeElement;
+    if (active === document.body || field.current?.closest("[role=dialog]")?.contains(active))
+      field.current?.focus();
+  }, [field, starts]);
+}
 
 export function Modal({
   title,

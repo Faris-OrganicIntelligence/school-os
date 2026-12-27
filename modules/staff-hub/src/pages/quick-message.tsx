@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { HashIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PersonId } from "@school-os/contract";
@@ -23,6 +23,7 @@ import {
   StaffOnly,
   matches,
   useHub,
+  useStart,
   useText,
 } from "./parts.tsx";
 
@@ -41,6 +42,8 @@ function Who({ initial, choose }: { initial: PersonId[]; choose: (to: To) => voi
   const [several, writeToSeveral] = useState(initial.length > 1);
   const [picked, pick] = useState(several ? initial : []);
   const [query, search] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useStart(input);
   const [limit, show] = useState(12);
   const only = /^\s*[#@]/u.exec(query)?.[0].trim();
   const words = query.replace(/^\s*[#@]/u, "");
@@ -82,8 +85,7 @@ function Who({ initial, choose }: { initial: PersonId[]; choose: (to: To) => voi
           {t("who")}
         </p>
         <CommandInput
-          // oxlint-disable-next-line jsx-a11y/no-autofocus -- the person just asked to write, and this is the first step
-          autoFocus
+          ref={input}
           data-start
           dir="auto"
           autoComplete="off"
