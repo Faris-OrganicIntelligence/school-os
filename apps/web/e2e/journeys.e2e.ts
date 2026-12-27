@@ -1949,8 +1949,8 @@ test.describe("Staff Hub", () => {
   async function compose(page: Page, audience: RegExp, query: string) {
     await button(page, "New message").click();
     const dialog = page.getByRole("dialog", { name: "New message" });
-    await dialog.getByRole("searchbox", { name: "To", exact: true }).fill(query);
-    await dialog.getByRole("button", { name: audience }).click();
+    await dialog.getByRole("combobox", { name: "Who?" }).fill(query);
+    await dialog.getByRole("option", { name: audience }).click();
     return dialog;
   }
 
@@ -2102,8 +2102,7 @@ test.describe("Staff Hub", () => {
     const modal = page.getByRole("dialog");
     const direct = async () => {
       await compose(page, /Sara Mansour/, "sara");
-      await button(page, "Start a private chat").click();
-      await expect(modal.locator("summary")).toContainText("2 people");
+      await expect(modal.locator("summary")).toHaveText("Only Sara Mansour will see this.");
     };
     await direct();
     await box(page, "Message").fill("Please check the canteen rota.");
@@ -2329,9 +2328,9 @@ test.describe("Staff Hub", () => {
     await grade.fill("4");
     await button(page, "New staff message").click();
     const composeDialog = page.getByRole("dialog", { name: "New staff message" });
-    await composeDialog.getByRole("searchbox", { name: "To", exact: true }).fill("grade 6");
-    await composeDialog.getByRole("button", { name: /^Grade 6 team/ }).click();
-    await expect(composeDialog).toContainText("6 people can read this");
+    await composeDialog.getByRole("combobox", { name: "Who?" }).fill("grade 6");
+    await composeDialog.getByRole("option", { name: /Grade 6 team/ }).click();
+    await expect(composeDialog).toContainText("All 6 people in Grade 6 team will see this.");
     await button(page, "Link this class · Math 7").click();
     const title = box(page, "Topic title (optional)");
     await expect(title).toHaveValue("Math 7");
@@ -2343,8 +2342,8 @@ test.describe("Staff Hub", () => {
     await expect(composeDialog).toContainText("Grade 6 team · Lunch duty");
     await expect(box(page, "Reply to Grade 6 team · Lunch duty")).toBeVisible();
     await button(page, "Change recipients").click();
-    await composeDialog.getByRole("searchbox", { name: "To", exact: true }).fill("grade 6");
-    await composeDialog.getByRole("button", { name: /^Grade 6 team/ }).click();
+    await composeDialog.getByRole("combobox", { name: "Who?" }).fill("grade 6");
+    await composeDialog.getByRole("option", { name: /Grade 6 team/ }).click();
     await expect(title).toHaveValue("Lunch duty");
     await title.fill("Math club tomorrow");
     await box(page, "Message").fill("Math club " + classPath);
@@ -2404,7 +2403,7 @@ test.describe("Staff Hub", () => {
   }) => {
     await start(page, "staff-math");
     await go(page, "/staff-hub");
-    await compose(page, /^Grade 6 team/, "grade 6");
+    await compose(page, /Grade 6 team/, "grade 6");
     await box(page, "Topic title (optional)").fill("Planning cover");
     const initial = "Confirm duty at the front desk.";
     const revised = "Confirm duty at the reception desk.";
@@ -2978,10 +2977,10 @@ test.describe("Staff Hub", () => {
       const composer = await compose(page, /All staff/, "All staff");
       const reach = await composer
         .locator("summary")
-        .filter({ hasText: /people can read/ })
+        .filter({ hasText: /will see this/ })
         .innerText();
       // The roster can grow during another journey. The author gets no self-alert.
-      const recipients = Number.parseInt(reach, 10) - 1;
+      const recipients = Number(/\d+/u.exec(reach)?.[0]) - 1;
       expect(recipients).toBeGreaterThan(1);
       await box(page, "Topic title (optional)").fill(subject);
       await box(page, "Message").fill(original + " @Ever");

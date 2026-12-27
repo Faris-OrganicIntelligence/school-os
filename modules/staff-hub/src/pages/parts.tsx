@@ -237,9 +237,12 @@ export function Modal({
   description,
   close,
   children,
+  ownFocus = false,
 }: {
   title: string;
   description?: string;
+  /** What is inside takes the focus itself, also on a touch screen. */
+  ownFocus?: boolean;
   close: () => void;
   children: ReactNode;
 }) {
@@ -252,6 +255,7 @@ export function Modal({
       }}
     >
       <DialogContent
+        initialFocus={ownFocus ? "none" : "auto"}
         className={cn(
           "max-h-[90dvh] min-w-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain p-5 sm:max-w-xl",
           // These forms have no responsive fields. Chromium 146 can skip the

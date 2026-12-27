@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { flushSync } from "react-dom";
 import {
   BracesIcon,
@@ -39,7 +40,7 @@ import { toast } from "@school-os/ui/components/toast";
 import { useIsMobile } from "@school-os/ui/hooks/use-mobile";
 import { isSendKey, useTouchKeyboard } from "@school-os/ui/lib/send-keys";
 import { cn } from "@school-os/ui/lib/utils";
-import { useComposerDraft } from "../draft.ts";
+import { useComposerDraft, type Moved } from "../draft.ts";
 import {
   useInbox,
   useRecords,
@@ -54,7 +55,17 @@ import { InsertLink } from "./insert-link.tsx";
 import { schoolLink } from "./rich-text.tsx";
 import { EmojiPicker } from "./emoji.tsx";
 import { PollEditor } from "./poll.tsx";
-import { Check, DateTime, Failure, Loading, Modal, People, matches, useHub } from "./parts.tsx";
+import {
+  Check,
+  DateTime,
+  Failure,
+  HistoryNote,
+  Loading,
+  Modal,
+  People,
+  matches,
+  useHub,
+} from "./parts.tsx";
 
 type Quote = NonNullable<HubSend["quote"]>;
 export type Destination = {
@@ -70,7 +81,9 @@ type ComposerProps = Destination & {
   quote?: Quote | null;
   /** Clear the parent's selection once the draft holds it: a remount must not replay it. */
   onQuoted?: () => void;
-  onOpen?: (id: string) => void;
+  /** A new message: it can go to someone else, or to an existing conversation, with what was typed. */
+  readdress?: (moved: Moved | undefined, topicId?: string) => void;
+  moved?: Moved | undefined;
   onEditLast?: () => void;
   confirmSent?: boolean;
   sectionId?: string | undefined;
@@ -118,7 +131,8 @@ export function Composer({
   channel,
   onSent,
   requestedTopic,
-  onOpen,
+  readdress,
+  moved,
   quote,
   onQuoted,
   onEditLast,
@@ -126,13 +140,19 @@ export function Composer({
   sectionId,
 }: ComposerProps) {
   const { d, t, name, people, scheduledTime, reach, channelName, matchPerson } = useHub();
+  const { i18n } = useTranslation();
   const fieldId = useId();
   const { enterToSend } = useMe();
   const touch = useTouchKeyboard();
   const phone = useIsMobile();
   const enterSends = enterToSend && !touch;
   const area = useRef<HTMLTextAreaElement>(null);
-  const draft = useComposerDraft(target, requestedTopic);
+  const draft = useComposerDraft(
+    target,
+    { ids: participants, canPublish: !!channel?.canPublish },
+    requestedTopic,
+    moved,
+  );
   const { draft: v, change } = draft;
   const quoteChanged = useTemporaryQuoteChanged(
     target,
@@ -198,6 +218,12 @@ export function Composer({
     }
     lastQuote.current = quote ?? null;
   }, [quote, change, onQuoted, lastQuote, area]);
+  const starting = useEffectEvent(() => {
+    if (!readdress) return;
+    area.current?.focus();
+    area.current?.setSelectionRange(v.body.length, v.body.length);
+  });
+  useEffect(() => starting(), []);
   const suggested = hubTitle(v.body || v.poll?.question || v.files[0]?.name || "");
   const badMention = v.mentions.some((id) => !participants.includes(id));
   const empty = !v.body.trim() && !v.files.length && !v.poll;
@@ -211,6 +237,8 @@ export function Composer({
     draft.conflict ||
     badMention ||
     send.isPending;
+  // An upload or a send on its way belongs to this destination.
+  const settled = !uploads.busy && !recording && !send.isPending;
   const submit = (confirmed = false) => {
     if (disabled) return;
     if (v.everyone && !v.silent && !confirmed) {
@@ -584,6 +612,22 @@ export function Composer({
         uploads.attach(e.dataTransfer.files);
       }}
     >
+      {readdress && (
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="text-muted-foreground">{t("to")}</span>
+          <bdi className="min-w-0 flex-1 basis-40 text-base font-semibold wrap-anywhere">
+            {label}
+          </bdi>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!settled}
+            onClick={() => readdress(draft.carry())}
+          >
+            {t("editAudience")}
+          </Button>
+        </div>
+      )}
       {target.kind === "channel" && (
         <>
           <Field>
@@ -597,11 +641,11 @@ export function Composer({
               onChange={(e) => change({ title: e.target.value })}
             />
           </Field>
-          {onOpen && (
+          {readdress && settled && (
             <SimilarTopics
               channelId={target.channelId}
               proposed={v.title || suggested}
-              onOpen={onOpen}
+              onOpen={(id) => readdress(draft.carry(), id)}
             />
           )}
         </>
@@ -826,6 +870,21 @@ export function Composer({
           </Button>
         )}
       </fieldset>
+      {readdress && (
+        <details className="text-sm">
+          <summary className="cursor-pointer py-1 wrap-anywhere text-muted-foreground hover:underline">
+            {channel
+              ? t("seenIn", { count: participants.length, name: channelName(channel.id) })
+              : t("seenBy", {
+                  people: new Intl.ListFormat(i18n.language).format(
+                    participants.filter((id) => id !== d.viewerId).map(name),
+                  ),
+                })}
+          </summary>
+          {channel && <HistoryNote channel={channel} />}
+          <People ids={participants} />
+        </details>
+      )}
       <p id={fieldId + "-help"} className={expanded ? "text-xs text-muted-foreground" : "sr-only"}>
         {t("mentionHelp")} {touch ? t("enterAddsLine") : enterSends ? t("newLine") : t("enterHelp")}
       </p>
@@ -838,7 +897,7 @@ export function Composer({
       {timing && <ErrorText>{t(timing)}</ErrorText>}
       {draft.conflict && (
         <div className="flex flex-wrap items-center gap-2">
-          <ErrorText>{t("draftChanged")}</ErrorText>
+          <ErrorText>{t(draft.waiting ? "draftWaiting" : "draftChanged")}</ErrorText>
           <Button onClick={() => draft.choose(true)}>{t("keepMine")}</Button>
           <Button variant="outline" onClick={() => draft.choose(false)}>
             {t("useOther")}
