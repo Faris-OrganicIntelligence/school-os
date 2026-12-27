@@ -74,7 +74,13 @@ export const isRegister = (path: string) =>
  * changed resend (`alreadySaved`) and the correction still follows.
  */
 function withoutCorrected(earlier: QueuedChange, later: QueuedChange): QueuedChange {
-  if (!isRegister(later.path) || earlier.path !== later.path || earlier.personId !== later.personId)
+  // A refusal and its queued copy can coexist until the batch refresh finishes.
+  if (
+    earlier.key === later.key ||
+    !isRegister(later.path) ||
+    earlier.path !== later.path ||
+    earlier.personId !== later.personId
+  )
     return earlier;
   const from = RegisterSave.safeParse(earlier.input).data;
   const to = RegisterSave.safeParse(later.input).data;
@@ -225,10 +231,15 @@ export function createOfflineQueue(options: {
     // Revocation invalidates quotes, filenames and the body too. Keep only the failure notice.
     const inaccessible =
       change.path === "staffHub.send" && (statusOf(error) === 403 || statusOf(error) === 404);
-    refusals.update((list) => [
-      ...list,
-      { change: inaccessible ? { ...change, input: null } : change, kind: errorKind(error) },
-    ]);
+    // A tab can close after recording the refusal and before removing the queued copy.
+    refusals.update((list) =>
+      isRegister(change.path) && list.some((r) => r.change.key === change.key)
+        ? list
+        : [
+            ...list,
+            { change: inaccessible ? { ...change, input: null } : change, kind: errorKind(error) },
+          ],
+    );
   };
 
   /**

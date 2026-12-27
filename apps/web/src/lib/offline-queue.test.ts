@@ -594,6 +594,77 @@ describe("offline queue", () => {
     expect(seen).toEqual([1]);
   });
 
+  it("keeps all refused register marks when another change is queued during refresh", async () => {
+    const input = {
+      sectionId: "math",
+      date: "2026-12-09",
+      entries: [
+        { studentId: "a", status: "absent" },
+        { studentId: "b", status: "present", byDefault: true },
+      ],
+    };
+    let online = false;
+    const refreshing = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const queue = owned({
+      storage: memory(),
+      send: ({ path }) => {
+        if (!online) return offline();
+        return path === "attendance.take" ? Promise.reject(answered(403)) : Promise.resolve();
+      },
+      onSent: () => {
+        refreshing.resolve();
+        return finish.promise;
+      },
+    });
+    await queue.call("attendance.take", input);
+    online = true;
+    const flushing = queue.flush();
+    await refreshing.promise;
+    try {
+      await queue.call("messaging.send", { clientId: "reply" });
+    } finally {
+      finish.resolve();
+      await flushing;
+    }
+    expect(queue.refused().map(({ change }) => change.input)).toEqual([input]);
+  });
+
+  it("shows one notice when a register is refused again after a tab closes during refresh", async () => {
+    const storage = memory();
+    const refreshing = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    let online = false;
+    const send = () => (online ? Promise.reject(answered(403)) : offline());
+    const queue = owned({
+      storage,
+      send,
+      lock: (run) => run(),
+      onSent: () => {
+        refreshing.resolve();
+        return finish.promise;
+      },
+    });
+    const input = {
+      sectionId: "math",
+      date: "2026-12-09",
+      entries: [{ studentId: "a", status: "present", byDefault: true }],
+    };
+    await queue.call("attendance.take", input);
+    online = true;
+    const flushing = queue.flush();
+    await refreshing.promise;
+    // The next tab can acquire the lock if the first tab closes before clearing the queue.
+    const reloaded = owned({ storage, send, lock: (run) => run() });
+    try {
+      await reloaded.flush();
+      expect(reloaded.refused().map(({ change }) => change.input)).toEqual([input]);
+    } finally {
+      finish.resolve();
+      await flushing;
+    }
+  });
+
   it("reloads the register in another tab once for a flush of several refusals", async () => {
     const storage = memory();
     const reloads: string[][] = [];
