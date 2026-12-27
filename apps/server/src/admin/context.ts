@@ -92,7 +92,7 @@ export const BACKUP_LOCK = 0x5c4002;
  */
 export async function exclusive<T>(
   command: string,
-  run: (lockError: () => Error | undefined) => Promise<T>,
+  run: (lockError: () => Error | undefined, checkLock: () => Promise<void>) => Promise<T>,
   lock = SCHEMA_LOCK,
 ): Promise<T> {
   await ensureDatabase(CONTROL_DATABASE_URL);
@@ -115,7 +115,18 @@ export async function exclusive<T>(
     }
     let result: T;
     try {
-      result = await run(() => lost);
+      result = await run(
+        () => lost,
+        async () => {
+          if (lost) throw lost;
+          try {
+            await client.query("select 1");
+          } catch (error) {
+            lost = error instanceof Error ? error : new Error("Could not check the advisory lock");
+            throw lost;
+          }
+        },
+      );
     } finally {
       if (!lost) {
         try {

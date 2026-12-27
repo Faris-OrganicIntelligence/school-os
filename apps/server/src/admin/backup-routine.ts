@@ -170,13 +170,17 @@ export async function backupRun(deps: Deps) {
     // One run at a time, its notes and emails included. A second one stops with `busy`.
     return await exclusive(
       "backup-run",
-      (readLockError) => {
+      (readLockError, checkLock) => {
         lockError = readLockError;
-        return routine(deps, () => {
-          const lost = readLockError();
-          if (lost) observedLoss = true;
-          return lost;
-        });
+        return routine(
+          deps,
+          () => {
+            const lost = readLockError();
+            if (lost) observedLoss = true;
+            return lost;
+          },
+          checkLock,
+        );
       },
       BACKUP_LOCK,
     );
@@ -203,6 +207,7 @@ async function routine(
     hostEmail = config.HOST_EMAIL,
   }: Deps,
   lockError: () => unknown,
+  checkLock?: () => Promise<void>,
 ) {
   await mkdir(dir, { recursive: true });
   const iso = () => new Date(now()).toISOString();
@@ -270,6 +275,8 @@ async function routine(
     if (!offsite) problems.delete("copy off the server");
 
     requireLock();
+    // Confirm the session survived the copy before touching shared restore resources.
+    await checkLock?.();
     await testWhenDue(names);
   };
 
