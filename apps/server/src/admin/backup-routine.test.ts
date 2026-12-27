@@ -191,7 +191,7 @@ describePostgres("backup routine on PostgreSQL", { timeout: 60_000 }, () => {
 
   it("reports a lost lock connection during a run", async () => {
     const store = folder(join(root, "store-lost-lock"));
-    const fetch = vi.fn(store.fetch.bind(store));
+    const fetch = vi.fn<Offsite["fetch"]>(store.fetch.bind(store));
     const disconnecting: Offsite = {
       exists: () => store.exists(),
       fetch,

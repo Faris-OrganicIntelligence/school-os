@@ -113,10 +113,9 @@ export async function exclusive<T>(
         `Wait for it to finish, then run school-os ${command} again.`,
       );
     }
+    let result: T;
     try {
-      const result = await run(() => lost);
-      if (lost) throw lost;
-      return result;
+      result = await run(() => lost);
     } finally {
       if (!lost) {
         try {
@@ -124,10 +123,11 @@ export async function exclusive<T>(
         } catch (error) {
           // A connection failure can reject the in-flight query before it emits an error event.
           lost = error instanceof Error ? error : new Error("Could not release the advisory lock");
-          throw error;
         }
       }
     }
+    if (lost) throw lost;
+    return result;
   } finally {
     client.removeListener("error", remember);
     client.release(lost);
