@@ -70,8 +70,12 @@ function Who({ initial, choose }: { initial: PersonId[]; choose: (to: To) => voi
         onLoadMore={() => {
           if (people.length > limit) show(limit + 24);
         }}
-        announcement={({ type, count }) =>
-          type === "results" ? (count ? root("palette.results", { count }) : t("noMatches")) : null
+        announcement={(change) =>
+          change.type !== "results"
+            ? null
+            : change.count
+              ? root("palette.results", { count: change.count })
+              : t("noMatches")
         }
       >
         <p aria-hidden className="px-1 font-medium">

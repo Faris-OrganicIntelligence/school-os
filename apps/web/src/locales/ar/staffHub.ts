@@ -226,6 +226,7 @@ export const staffHub = {
   discard: "تجاهل المسودة",
   resetSchedule: "إلغاء الجدولة",
   noteTyping: "{{people}} يكتب الآن…",
+  selectDirect: "بدء محادثة خاصة",
   edited: "معدّلة",
   sentBy: "أعاد توجيهها {{person}}",
   fromPerson: "من {{person}}",

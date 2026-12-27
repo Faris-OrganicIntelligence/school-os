@@ -217,6 +217,7 @@ export const staffHub = {
   discard: "Discard draft",
   resetSchedule: "Remove schedule",
   noteTyping: "{{people}} typing…",
+  selectDirect: "Start a private chat",
   edited: "Edited",
   sentBy: "Forwarded by {{person}}",
   fromPerson: "From {{person}}",
