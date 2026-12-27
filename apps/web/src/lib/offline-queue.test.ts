@@ -17,6 +17,13 @@ const memory = (): Storage => {
   };
 };
 const offline = () => Promise.reject(new TypeError("Failed to fetch"));
+const gate = () => {
+  let open = () => {};
+  const promise = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { promise, open };
+};
 /** An error the server answered with, as the oRPC client throws it. */
 const answered = (status: number) => Object.assign(new Error(`HTTP ${status}`), { status });
 /** A queue with teacher-1 signed in. */
@@ -604,8 +611,8 @@ describe("offline queue", () => {
       ],
     };
     let online = false;
-    const refreshing = Promise.withResolvers<void>();
-    const finish = Promise.withResolvers<void>();
+    const refreshing = gate();
+    const finish = gate();
     const queue = owned({
       storage: memory(),
       send: ({ path }) => {
@@ -613,7 +620,7 @@ describe("offline queue", () => {
         return path === "attendance.take" ? Promise.reject(answered(403)) : Promise.resolve();
       },
       onSent: () => {
-        refreshing.resolve();
+        refreshing.open();
         return finish.promise;
       },
     });
@@ -624,7 +631,7 @@ describe("offline queue", () => {
     try {
       await queue.call("messaging.send", { clientId: "reply" });
     } finally {
-      finish.resolve();
+      finish.open();
       await flushing;
     }
     expect(queue.refused().map(({ change }) => change.input)).toEqual([input]);
@@ -632,8 +639,8 @@ describe("offline queue", () => {
 
   it("shows one notice when a register is refused again after a tab closes during refresh", async () => {
     const storage = memory();
-    const refreshing = Promise.withResolvers<void>();
-    const finish = Promise.withResolvers<void>();
+    const refreshing = gate();
+    const finish = gate();
     let online = false;
     const send = () => (online ? Promise.reject(answered(403)) : offline());
     const queue = owned({
@@ -641,7 +648,7 @@ describe("offline queue", () => {
       send,
       lock: (run) => run(),
       onSent: () => {
-        refreshing.resolve();
+        refreshing.open();
         return finish.promise;
       },
     });
@@ -660,7 +667,7 @@ describe("offline queue", () => {
       await reloaded.flush();
       expect(reloaded.refused().map(({ change }) => change.input)).toEqual([input]);
     } finally {
-      finish.resolve();
+      finish.open();
       await flushing;
     }
   });
