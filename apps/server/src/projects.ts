@@ -169,7 +169,7 @@ async function saveSteps(
   const { db, viewer: me } = context;
   can.workOnProjects(me);
   const changedAt = await schoolNow(db);
-  return audit.change(db, async (tx) => {
+  return audit.change<{ project: Project; undoId?: string }>(db, async (tx) => {
     if (personId && !(await onStaff(tx, personId))) throw notStaff();
     const board = await lockedBoard(tx);
     const project = await openProject(tx, me, id);
