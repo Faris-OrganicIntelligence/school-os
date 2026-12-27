@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { saveWithDraft, useDraft, useDraftReceipt } from "@school-os/ui/lib/drafts";
 import { useTranslation } from "react-i18next";
-import type { AuditEntry, Person, Project } from "@school-os/contract";
+import type { AuditEntry, Person, PersonId, Project } from "@school-os/contract";
 import { ErrorText } from "@school-os/ui/components/error-text";
 import { Button } from "@school-os/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@school-os/ui/components/field";
@@ -34,7 +34,7 @@ export function Details({
   /** Those of `staff` who left the school. */
   left: readonly string[];
   log: AuditEntry[];
-  meId: string;
+  meId: PersonId;
   today: string;
   editable: boolean;
   deletable: boolean;
@@ -81,7 +81,10 @@ export function Details({
                 },
                 {
                   onSuccess: () => {
-                    if (!asking.stay) return onClose();
+                    if (!asking.stay) {
+                      onClose();
+                      return;
+                    }
                     onAsk(undefined);
                     setDetail("");
                     // The question is gone, so the keyboard goes to what the project shows next.

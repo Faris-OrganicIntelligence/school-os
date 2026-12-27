@@ -44,7 +44,6 @@ describePostgres("project steps on PostgreSQL", () => {
   const make = async (title: string, ...steps: string[]) => {
     let project = await teacher.projects.create({ title, ownerId: DEMO.teacher });
     for (const step of steps)
-      // oxlint-disable-next-line no-await-in-loop -- in this order
       ({ project } = await teacher.projects.addStep({
         id: project.id,
         title: step,
@@ -79,10 +78,8 @@ describePostgres("project steps on PostgreSQL", () => {
     };
     const after: Record<string, Project["steps"]> = {};
     for (const [name, change] of Object.entries(changes)) {
-      // oxlint-disable-next-line no-await-in-loop -- each starts from what the one before put back
       const { project, undoId } = await change();
       after[name] = project.steps;
-      // oxlint-disable-next-line no-await-in-loop -- as above
       const back = await teacher.projects.undoStep({ id, undoId: undoId! });
       expect({ name, steps: back.steps }).toEqual({ name, steps: start.steps });
     }
@@ -212,7 +209,6 @@ describePostgres("project steps on PostgreSQL", () => {
 
     // Only staff can be given one.
     for (const personId of [DEMO.parent, DEMO.student612])
-      // oxlint-disable-next-line no-await-in-loop -- one refusal at a time
       expect(await code(teacher.projects.addStep({ id, title: "x", personId }))).toBe(
         "BAD_REQUEST",
       );
@@ -325,9 +321,7 @@ describePostgres("project steps on PostgreSQL", () => {
       () => who.projects.undoStep({ id, undoId: undoId! }),
     ];
     for (const who of [office, as(DEMO.homeroomTeacher), as(DEMO.parent), as(DEMO.student612)])
-      for (const call of calls(who))
-        // oxlint-disable-next-line no-await-in-loop -- one refusal at a time
-        expect(await code(call())).toBe("FORBIDDEN");
+      for (const call of calls(who)) expect(await code(call())).toBe("FORBIDDEN");
     expect(await code(as(DEMO.parent).projects.needs())).toBe("FORBIDDEN");
     expect(titles(await read(id))).toEqual(["Pick the cover"]);
 
@@ -349,7 +343,6 @@ describePostgres("project steps on PostgreSQL", () => {
     const given = async (title: string) => {
       const { id } = await make(title);
       for (const step of [`${title} one`, `${title} two`, `${title} three`])
-        // oxlint-disable-next-line no-await-in-loop -- in this order
         await teacher.projects.addStep({ id, title: step, personId: leaver });
       const project = (await read(id))!;
       await teacher.projects.changeStep({

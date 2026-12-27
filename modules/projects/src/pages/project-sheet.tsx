@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AuditEntry, Person, Project } from "@school-os/contract";
+import type { AuditEntry, Person, PersonId, Project } from "@school-os/contract";
 import { Button } from "@school-os/ui/components/button";
 import { Dialog, DialogContent, DialogFooter } from "@school-os/ui/components/dialog";
 import type { PendingMove } from "../board.ts";
@@ -25,7 +25,7 @@ export function ProjectSheet({
   staff: Person[];
   left: readonly string[];
   log: AuditEntry[];
-  meId: string;
+  meId: PersonId;
   today: string;
   editable: boolean;
   deletable: boolean;

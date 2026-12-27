@@ -59,7 +59,7 @@ export function ProjectSteps({
   project: Project;
   staff: Person[];
   left: readonly string[];
-  meId: string;
+  meId: PersonId;
   today: string;
   editable: boolean;
   /** A question is open above, so its button is the main one. */
@@ -477,7 +477,7 @@ function StepForm({
   step?: ProjectStep;
   staff: Person[];
   left: readonly string[];
-  meId: string;
+  meId: PersonId;
   personId?: string;
   busy: boolean;
   submit: string;
