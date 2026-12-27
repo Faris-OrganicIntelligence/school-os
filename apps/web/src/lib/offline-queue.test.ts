@@ -637,6 +637,32 @@ describe("offline queue", () => {
     expect(queue.refused().map(({ change }) => change.input)).toEqual([input]);
   });
 
+  it("tells screens a register was refused before the refresh ends", async () => {
+    let online = false;
+    const refreshing = gate();
+    const finish = gate();
+    const queue = owned({
+      storage: memory(),
+      send: () => (online ? Promise.reject(answered(403)) : offline()),
+      onSent: () => {
+        refreshing.open();
+        return finish.promise;
+      },
+    });
+    await queue.call("attendance.take", {});
+    let told = 0;
+    queue.subscribe(() => (told = queue.refused().length));
+    online = true;
+    const flushing = queue.flush();
+    await refreshing.promise;
+    try {
+      expect(told).toBe(1);
+    } finally {
+      finish.open();
+      await flushing;
+    }
+  });
+
   it("shows one notice when a register is refused again after a tab closes during refresh", async () => {
     const storage = memory();
     const refreshing = gate();

@@ -320,8 +320,10 @@ export function createOfflineQueue(options: {
           if (!current) continue;
           refuse(current, error); // As it is now: a mark may have been corrected in flight.
           // Other tabs reload the register on removal, so remove these in one storage write.
-          if (isRegister(change.path)) completed.add(change.key);
-          else drop(change.key);
+          if (isRegister(change.path)) {
+            completed.add(change.key);
+            notify(); // The refresh can be slow, so show the refusal now.
+          } else drop(change.key);
           sent.push(change);
         }
       }
