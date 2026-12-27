@@ -1460,3 +1460,37 @@ for (const phone of [false, true])
     await expect(message).toBeFocused();
     await expect(dialog.getByText(/people in .* will see this\.$/)).toBeVisible();
   });
+
+test("a poll for one colleague never opens to everyone when the message goes to someone else (issue 750)", async ({
+  as,
+}) => {
+  const teacher = await as("staff-homeroom-1");
+  await open(teacher, "/staff-hub?channel=staff");
+  await button(teacher, "New topic").click();
+  const dialog = teacher.getByRole("dialog", { name: "New message" });
+  await dialog.getByRole("button", { name: "Create a poll" }).click();
+  const poll = teacher.getByRole("dialog", { name: "Create a poll" });
+  await poll.getByRole("textbox", { name: "Question" }).fill("Which day suits you?");
+  await poll.getByRole("textbox", { name: "Option 1" }).fill("Sunday");
+  await poll.getByRole("textbox", { name: "Option 2" }).fill("Monday");
+  await poll.getByRole("checkbox", { name: "Anonymous results" }).click();
+  await poll.getByRole("checkbox", { name: "Limit who can vote" }).click();
+  await poll.getByRole("searchbox", { name: "Find a colleague" }).fill("Sara Mansour");
+  await poll.getByRole("button", { name: /Sara Mansour/ }).click();
+  await poll.getByRole("button", { name: "Add poll" }).click();
+  const send = dialog.getByRole("button", { name: "Send", exact: true });
+  await expect(send).toBeEnabled();
+
+  await button(teacher, "Change recipients").click();
+  await dialog.getByRole("combobox", { name: "Who?" }).fill("@Dina Kamal");
+  await teacher.keyboard.press("Enter");
+  const warning = dialog.getByText(/^Some people who can vote won’t see this message/);
+  await expect(warning).toBeVisible();
+  await expect(send).toBeDisabled();
+  await dialog.getByRole("button", { name: "Edit poll" }).click();
+  const edit = teacher.getByRole("dialog", { name: "Edit poll" });
+  await edit.getByRole("checkbox", { name: "Limit who can vote" }).click();
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(warning).toHaveCount(0);
+  await expect(send).toBeEnabled();
+});

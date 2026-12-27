@@ -3154,7 +3154,7 @@ test.describe("Staff Hub", () => {
     await expect(button(page, "Channel members (1)")).toBeVisible();
     await button(page, "New topic").click();
     await expect(dialog.getByText(channel, { exact: true })).toBeVisible();
-    await expect(dialog).toContainText("Only you can read this");
+    await expect(dialog).toContainText(`Only you will see this in ${channel}.`);
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await go(page, old);
     await expect(heading(update)).toBeVisible();
@@ -4030,11 +4030,15 @@ test.describe("Staff Hub", () => {
     await go(page, "/staff-hub");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await button(page, "رسالة جديدة").press("Enter");
-    await page.getByRole("searchbox", { name: "إلى", exact: true }).fill("grade 6");
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: /Grade 6 team/ })
-      .press("Enter");
+    const who = page.getByRole("combobox", { name: "لمن؟" });
+    await expect(who).toBeFocused();
+    await expect(page.getByRole("group", { name: "القنوات · تراها المجموعة كلها" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "الأشخاص · يرونها هم فقط" })).toBeVisible();
+    await who.fill("grade 6");
+    await expect(page.getByRole("option", { name: /Grade 6 team/ })).toBeVisible();
+    await who.press("Enter");
+    await expect(box(page, "الرسالة")).toBeFocused();
+    await expect(page.getByRole("dialog")).toContainText("سيرى هذه الرسالة جميع الأشخاص في Grade 6");
     const subject = "مناوبة الغداء يوم الأربعاء";
     await box(page, "عنوان الموضوع (اختياري)").fill(subject);
     await box(page, "الرسالة").fill("من يستطيع تغطية المناوبة؟");

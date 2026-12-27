@@ -585,4 +585,5 @@ export const staffHub = {
   seenIn_other: "All {{count}} people in {{name}} will see this.",
   seenBy: "Only {{people}} will see this.",
   draftWaiting: "You already had an unsent message here. Which one do you want to keep?",
+  pollVoters: "Some people who can vote won’t see this message. Choose who can vote again.",
 };

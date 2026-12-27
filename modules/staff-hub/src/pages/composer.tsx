@@ -228,8 +228,19 @@ export function Composer({
   const badMention = v.mentions.some((id) => !participants.includes(id));
   const empty = !v.body.trim() && !v.files.length && !v.poll;
   const timing = hubScheduleError(v.scheduledAt, v.poll, d.now);
+  // The readers may have changed since the poll was made. The school would refuse it.
+  const voters = v.poll?.eligible.length ? v.poll.eligible : participants;
+  const min = d.policy.anonymousMinimum;
+  const badPoll = !v.poll
+    ? null
+    : voters.some((id) => !participants.includes(id))
+      ? t("pollVoters")
+      : v.poll.anonymous && voters.length < min
+        ? t("tooFewVoters", { min })
+        : null;
   const disabled =
     empty ||
+    !!badPoll ||
     !!timing ||
     uploads.busy ||
     recording ||
@@ -895,6 +906,14 @@ export function Composer({
       )}
       {badMention && <ErrorText>{t("changeBefore")}</ErrorText>}
       {timing && <ErrorText>{t(timing)}</ErrorText>}
+      {badPoll && (
+        <div className="flex flex-wrap items-center gap-2">
+          <ErrorText>{badPoll}</ErrorText>
+          <Button variant="outline" onClick={() => show("poll")}>
+            {t("editPoll")}
+          </Button>
+        </div>
+      )}
       {draft.conflict && (
         <div className="flex flex-wrap items-center gap-2">
           <ErrorText>{t(draft.waiting ? "draftWaiting" : "draftChanged")}</ErrorText>

@@ -155,7 +155,8 @@ export function dropDraftQuote(address: HubAddress) {
 export type Moved = { draft: Draft; from: { key: string; clientId: string } };
 type Readers = { ids: PersonId[]; canPublish: boolean };
 /** Keep what was typed. Drop only what the new readers can't take: a quote from another conversation,
- * and alerts or votes for people who won't see it. */
+ * and alerts for people who won't see it. A poll keeps its voters, because an empty list means everyone:
+ * the composer asks the writer to choose again. */
 export function readdressed(draft: Draft, audience: string, readers: Readers): Draft {
   const reads = (id: PersonId) => readers.ids.includes(id);
   return {
@@ -164,7 +165,6 @@ export function readdressed(draft: Draft, audience: string, readers: Readers): D
     quote: null,
     mentions: draft.mentions.filter(reads),
     everyone: draft.everyone && readers.canPublish,
-    poll: draft.poll && { ...draft.poll, eligible: draft.poll.eligible.filter(reads) },
     clientId: newRequestId(),
   };
 }
@@ -229,15 +229,20 @@ export function useComposerDraft(
   const [initial] = useState(() => (temporary ? "" : readDraft(deviceStorage(), key)));
   const arrives = !!moved && moved.from.key !== key;
   const [from, arrive] = useState(arrives ? moved.from : undefined);
-  const written = useRef(arrives ? "" : initial);
+  // Something else is saved here: an older draft, or one changed in another tab on the way back.
+  // The writer picks one, and neither is lost before that.
+  const [clash] = useState(
+    !!moved && !!initial && (arrives || decode(initial, "").clientId !== moved.from.clientId),
+  );
+  const written = useRef(clash ? "" : initial);
   const [draft, set] = useState(() =>
     arrives
       ? readdressed(moved.draft, audience, readers)
       : (moved?.draft ?? decode(initial, audience)),
   );
   const latest = useRef(draft);
-  // An older draft already waits here: the writer picks one, and neither is lost before that.
-  const [conflict, flag] = useState(arrives && !!initial);
+  const [arrived] = useState(draft.clientId);
+  const [conflict, flag] = useState(clash);
   const [volatile, warn] = useState(false);
   const restore = useCallback(() => {
     written.current = sessionOnly() ? "" : readDraft(deviceStorage(), key);
@@ -283,7 +288,7 @@ export function useComposerDraft(
     }
   }
   const settle = useEffectEvent(() => {
-    if (from && !conflict) save(latest.current);
+    if (moved && !conflict) save(latest.current);
   });
   useEffect(() => settle(), []);
   const change = (update: Partial<Draft> | ((v: Draft) => Partial<Draft>)) => {
@@ -311,8 +316,15 @@ export function useComposerDraft(
     waiting: conflict && !!from,
     choose,
     /** What was typed, to take to someone else. Nothing typed leaves the next draft alone. */
-    carry: (): Moved | undefined =>
-      encode(draft) ? { draft, from: from ?? { key, clientId: draft.clientId } } : undefined,
+    carry: (): Moved | undefined => {
+      if (!encode(draft)) return undefined;
+      // It never settled here, so it goes on as it came: still right for the place that has it.
+      if (from && moved)
+        return draft.clientId === arrived
+          ? moved
+          : { draft: { ...draft, audience: moved.draft.audience }, from };
+      return { draft, from: { key, clientId: draft.clientId } };
+    },
     volatile,
     temporary,
     changed: merged || draft.audience !== audience,
