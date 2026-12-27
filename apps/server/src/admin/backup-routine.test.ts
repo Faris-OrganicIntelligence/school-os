@@ -4,6 +4,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/pr
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PersonId } from "@school-os/contract";
+import { Client } from "pg";
 import * as z from "zod";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { describePostgres } from "../testing.ts";
@@ -203,6 +204,34 @@ describePostgres("backup routine on PostgreSQL", { timeout: 60_000 }, () => {
     await expect(go(Date.now(), disconnecting)).rejects.toMatchObject(unhealthy(/backup routine/));
     expect(mails).toHaveLength(1);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("reports a database restart in the middle of a backup", async () => {
+    // Holding a table keeps the backup's transaction open until every connection is dropped.
+    const holder = new Client(url(a));
+    await holder.connect();
+    try {
+      await holder.query("begin; lock table person in access exclusive mode");
+      const going = go(Date.now()).catch((error: unknown) => error);
+      await vi.waitFor(
+        async () => {
+          const { rows } = await holder.query(
+            "select 1 from pg_locks where relation = 'person'::regclass and not granted",
+          );
+          expect(rows).not.toEqual([]);
+        },
+        { timeout: 20_000 },
+      );
+      await holder.query(
+        `select pg_terminate_backend(pid, 5000) from pg_stat_activity
+          where datname = any($1) and pid <> pg_backend_pid()`,
+        [[index.CONTROL_DATABASE_URL, url(a)].map((u) => new URL(u).pathname.slice(1))],
+      );
+      expect(await going).toMatchObject(unhealthy(/backup routine/));
+    } finally {
+      await holder.end();
+    }
+    expect(mails).toHaveLength(1);
   });
 
   it("records a lost lock even during the final health ping", async () => {
