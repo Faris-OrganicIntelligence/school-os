@@ -158,19 +158,31 @@ type Deps = {
 
 /** Does whatever is due, then tells the host. Fails when anything is wrong, after doing the rest. */
 export async function backupRun(deps: Deps) {
-  let started = false;
+  let lockError: (() => Error | undefined) | undefined;
+  let observedLoss = false;
   try {
     // One run at a time, its notes and emails included. A second one stops with `busy`.
     return await exclusive(
       "backup-run",
-      (lockError) => {
-        started = true;
-        return routine(deps, lockError);
+      (readLockError) => {
+        lockError = readLockError;
+        return routine(deps, () => {
+          const lost = readLockError();
+          if (lost) observedLoss = true;
+          return lost;
+        });
       },
       BACKUP_LOCK,
     );
   } catch (error) {
-    if (started || error instanceof AdminError) throw error;
+    if (lockError) {
+      const lost = lockError();
+      if (!lost || observedLoss) throw error;
+      // The connection can fail while saving the report or sending a health ping.
+      // Record that failure without repeating any backup work.
+      return routine(deps, () => lost);
+    }
+    if (error instanceof AdminError) throw error;
     // The control database didn't answer, so nothing could run: the host must still hear of it.
     return routine(deps, () => error);
   }

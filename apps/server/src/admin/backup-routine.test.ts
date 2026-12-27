@@ -178,26 +178,53 @@ describePostgres("backup routine on PostgreSQL", { timeout: 60_000 }, () => {
     expect(mails).toHaveLength(1);
   });
 
+  const loseBackupLock = async () => {
+    const { BACKUP_LOCK } = await import("./context.ts");
+    const { rows } = await index.controlDb.$client.query<{ ended: boolean }>(
+      `select pg_terminate_backend(pid, 5000) as ended from pg_locks
+        where locktype = 'advisory' and classid = 0 and objid = $1 and objsubid = 1
+          and database = (select oid from pg_database where datname = current_database())`,
+      [BACKUP_LOCK],
+    );
+    expect(rows.some((row) => row.ended)).toBe(true);
+  };
+
   it("reports a lost lock connection during a run", async () => {
     const store = folder(join(root, "store-lost-lock"));
-    const { BACKUP_LOCK } = await import("./context.ts");
     await tested(Date.now(), "the off-server copy");
     const disconnecting: Offsite = {
       exists: () => store.exists(),
       fetch: (...args) => store.fetch(...args),
       async save(...args) {
         await store.save(...args);
-        const { rows } = await index.controlDb.$client.query<{ ended: boolean }>(
-          `select pg_terminate_backend(pid, 5000) as ended from pg_locks
-            where locktype = 'advisory' and classid = 0 and objid = $1 and objsubid = 1
-              and database = (select oid from pg_database where datname = current_database())`,
-          [BACKUP_LOCK],
-        );
-        if (!rows.some((row) => row.ended)) throw new Error("Backup lock connection was missing");
+        await loseBackupLock();
       },
     };
     await expect(go(Date.now(), disconnecting)).rejects.toMatchObject(unhealthy(/backup routine/));
     expect(mails).toHaveLength(1);
+  });
+
+  it("records a lost lock even during the final health ping", async () => {
+    const store = folder(join(root, "store-lost-lock-at-ping"));
+    const now = Date.now();
+    await tested(now, "the off-server copy");
+    const previous = config.BACKUP_PING_URL;
+    config.BACKUP_PING_URL = "https://ping.example.org";
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementationOnce(async () => {
+      await loseBackupLock();
+      return new Response();
+    });
+    try {
+      await expect(go(now, store)).rejects.toMatchObject(unhealthy(/backup routine/));
+      expect(mails).toHaveLength(1);
+      expect(store.snapshots).toHaveLength(1);
+      await expect(admin.backupStatus({ dir, now: () => now })).rejects.toMatchObject(
+        unhealthy(/backup routine/),
+      );
+    } finally {
+      fetch.mockRestore();
+      config.BACKUP_PING_URL = previous;
+    }
   });
 
   it("does not repeat the routine or alert when state cannot be saved", async () => {
