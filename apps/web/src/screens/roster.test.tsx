@@ -127,6 +127,24 @@ describeServer("grading one assignment", () => {
     expect(after[0]?.result?.score).toBe(7);
   });
 
+  it("says when no other work that is due waits for a score", async () => {
+    const { school, sectionId } = await teacherClass();
+    const { assignments } = school.client;
+    const waiting = (await assignments.list({ sectionId })).assignments.filter(
+      (a) => a.waiting > 0,
+    );
+    const ids = waiting.map((a) => a.assignment.lineItem.id);
+    for (const assignmentId of ids)
+      for (const { student, result } of (await assignments.queue({ assignmentId })).entries)
+        if (result?.score === null)
+          await assignments.grade({ assignmentId, studentId: student.id, score: 5 });
+    expect(ids).not.toEqual([]);
+    await renderApp(`/classes/${sectionId}/assignments/${ids[0]}`, school);
+
+    await findText("No other work that is due in this class is waiting for a score.");
+    expect(queryText("Next: ")).toBeFalsy();
+  });
+
   it("gives one student their own due date, and takes it back", async () => {
     const { school, sectionId, assignmentId } = await teacherClass();
     const { entries } = await school.client.assignments.queue({ assignmentId });

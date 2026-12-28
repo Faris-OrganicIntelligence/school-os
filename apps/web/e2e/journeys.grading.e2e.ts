@@ -295,14 +295,24 @@ test("work that comes in after a missing mark waits again, and an excused quiz s
     attempts: 1,
     accommodations: [],
   });
-  const student = await as(first.student.id);
-  await call(student, "POST", `/assignments/${quiz.id}/quiz/start`, {});
-  await call(student, "POST", `/assignments/${quiz.id}/quiz/attempts`, {
-    answers: [{ kind: "essay", text: "To save water." }],
-  });
+  const takeQuiz = async (e: Entry) => {
+    const student = await as(e.student.id);
+    await call(student, "POST", `/assignments/${quiz.id}/quiz/start`, {});
+    await call(student, "POST", `/assignments/${quiz.id}/quiz/attempts`, {
+      answers: [{ kind: "essay", text: "To save water." }],
+    });
+  };
+  await takeQuiz(first);
   await open(teacher, quiz.path);
   await markAs(first, "Excused");
   await expect(teacher.getByText(/· 1 of 1 graded$/)).toBeVisible();
   await expect(turnedIn).toContainText(["Excused"]);
   await expect(nothing).toHaveCount(quiz.entries.length - 1);
+  // The other way round: excused first, then taken all the same.
+  await nothing.filter({ hasText: second.student.givenName }).click();
+  await markAs(second, "Excused");
+  await takeQuiz(second);
+  await open(teacher, quiz.path);
+  await expect(turnedIn).toContainText(["Excused", "Excused"]);
+  await expect(nothing).toHaveCount(quiz.entries.length - 2);
 });
