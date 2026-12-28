@@ -47,7 +47,7 @@ import {
 import { Textarea } from "@school-os/ui/components/textarea";
 import { AttachmentList } from "@school-os/ui/components/work-attachments";
 import { saveWithDraft, useDraft } from "@school-os/ui/lib/drafts";
-import { personName, shortDate } from "@school-os/ui/lib/format";
+import { firstName, personName, shortDate } from "@school-os/ui/lib/format";
 import { useScreenCommand } from "@school-os/ui/lib/shortcuts";
 import { gradeCommands } from "../manifest.ts";
 import { cn } from "@school-os/ui/lib/utils";
@@ -654,11 +654,16 @@ function GradeForm({
     e.preventDefault();
     if (readOnly || marking) return;
     const value = score.trim() === "" ? null : Number(score);
-    if (value !== null && !(value >= 0)) return refuse("scoreNotAllowed");
+    if (value !== null && !(value >= 0)) {
+      refuse("scoreNotAllowed");
+      return;
+    }
     // Enter on an empty box would leave this work without a score.
     const undecided = !result || !isDecided(result);
-    if (undecided && value === null && mark === savedMark && comment === (result?.comment ?? ""))
-      return refuse("scoreNeeded");
+    if (undecided && value === null && mark === savedMark && comment === (result?.comment ?? "")) {
+      refuse("scoreNeeded");
+      return;
+    }
     onSaving();
     // Neither is set when the teacher has gone to another student before the answer.
     let mounted = false;
@@ -849,7 +854,7 @@ function GradeForm({
             />
             <FieldDescription id={ids.readers}>
               {t(posted ? "work.commentReaders" : "work.commentReadersLater", {
-                name: student.givenName,
+                name: firstName(student),
               })}
             </FieldDescription>
           </Field>

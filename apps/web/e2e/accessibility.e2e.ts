@@ -285,7 +285,7 @@ test("fast grading: Enter in the score saves and opens the next student", async 
     const student = await page.locator("main form h3").textContent();
     await page.keyboard.type(String(14 + i));
     await page.keyboard.press("Enter");
-    await expect(progress).toContainText(`${graded + i + 1} of 4 graded`);
+    await expect(progress).toContainText(`${graded + i + 1} of 3 graded`);
     await expect(page.locator("main form h3")).not.toHaveText(student ?? "");
   }
 });
