@@ -120,3 +120,39 @@ test("the sender picks the last day, and the school changes how long news stays"
   await open(teacher, "/");
   await expect(winter).toBeVisible();
 });
+
+test("a parent goes through older news a page at a time with the keyboard", async ({ as }) => {
+  const teacher = await as("staff-math");
+  const parent = await as("guardian-demo-1");
+  const headers = { origin: new URL(teacher.url()).origin };
+  const ids: string[] = [];
+  try {
+    // One more than a page beside the seeded ones, so the oldest needs the button.
+    for (let i = 1; i <= 30; i++) {
+      const answer = await teacher.request.post("/api/announcements", {
+        headers,
+        data: {
+          title: `Journey: older news ${i}`,
+          body: "Bring a pencil.",
+          audience: { scope: "section", sectionId: "section-49" },
+        },
+      });
+      expect(answer.ok(), await answer.text()).toBe(true);
+      const { id }: { id: string } = await answer.json();
+      ids.push(id);
+    }
+    await open(parent, "/news");
+    const rows = parent.getByRole("main").getByRole("listitem");
+    await expect(rows).toHaveCount(30);
+    await expect(parent.getByRole("button", { name: storm })).toHaveCount(0);
+    const older = parent.getByRole("button", { name: "Show older news" });
+    await older.focus();
+    await parent.keyboard.press("Enter");
+    await expect(parent.getByRole("button", { name: storm })).toBeVisible();
+    // The last page: the button is gone, and the first notice it brought has the focus.
+    await expect(older).toHaveCount(0);
+    await expect(rows.nth(30).getByRole("button")).toBeFocused();
+  } finally {
+    for (const id of ids) await teacher.request.delete(`/api/announcements/${id}`, { headers });
+  }
+});
