@@ -17,7 +17,7 @@ import { registersOf } from "./attendance.ts";
 import { addDays, wallTimeIn } from "./clock.ts";
 import { peopleById, sectionsFor } from "./core.ts";
 import { schoolSchema as t } from "./db/index.ts";
-import { studentGradesFor } from "./gradebook.ts";
+import { comesInHere, studentGradesFor } from "./gradebook.ts";
 import { groupMeetings } from "./groups.ts";
 import { threadsOf } from "./messaging.ts";
 import { directory } from "./staff-hub/access.ts";
@@ -27,13 +27,24 @@ const os = authed;
 
 export const home = {
   student: os.home.student.handler(async ({ context }) => {
-    const studentId = context.viewer.id;
-    const [todo, grades, announcements, events] = await Promise.all([
+    const { db, today, viewer } = context;
+    const studentId = viewer.id;
+    const nextWeek = addDays(today, 7);
+    const [found, grades, announcements, events] = await Promise.all([
       todoFor(context, { studentId }),
       studentGradesFor(context, { studentId }),
       announcementsFor(context, { studentId }),
-      eventsFor(context, context.today, addDays(context.today, 21), studentId),
+      eventsFor(context, today, nextWeek, studentId),
     ]);
+    const todo = found.filter(
+      (x) => x.state !== "done" && x.lineItem.dueAt.slice(0, 10) <= nextWeek,
+    );
+    const open = await comesInHere(
+      db,
+      viewer,
+      today,
+      todo.map((x) => ({ ...x.lineItem, submission: x.submission })),
+    );
     const recentGrades = grades
       .flatMap((g) =>
         g.recent.map((r) => ({
@@ -46,10 +57,10 @@ export const home = {
       .sort((a, b) => (b.result.gradedAt ?? "").localeCompare(a.result.gradedAt ?? ""))
       .slice(0, HOME_LIMITS.grades);
     return {
-      todo,
+      todo: todo.map((x) => ({ ...x, canTurnIn: open.has(x.lineItem.id) })),
       recentGrades,
       announcements: announcements.slice(0, HOME_LIMITS.announcements),
-      events: events.slice(0, HOME_LIMITS.events),
+      events: events.filter((e) => !e.workKind),
     };
   }),
 
