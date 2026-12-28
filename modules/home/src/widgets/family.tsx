@@ -17,11 +17,15 @@ type Family = {
   who: (studentIds: PersonId[]) => string;
 };
 
-/** "A, B and C", each kept apart so that an Arabic list reads in its own order. */
-export const listOf = (items: string[], language: string) =>
+/**
+ * "A, B and C" in the reader's order. Each is kept apart, and an Arabic list starts with a mark that
+ * says so: a <bdi> takes its direction from the first letter, which is Latin in a list of grades.
+ */
+export const listOf = (items: string[], i18n: { language: string; dir: () => string }) =>
   items.length === 1
     ? (items[0] ?? "")
-    : new Intl.ListFormat(language).format(items.map((i) => `\u2068${i}\u2069`));
+    : (i18n.dir() === "rtl" ? "\u200f" : "") +
+      new Intl.ListFormat(i18n.language).format(items.map((x) => `\u2068${x}\u2069`));
 
 const FamilyContext = createContext<Family | null>(null);
 
@@ -55,7 +59,7 @@ export function FamilyProvider({
       const names = students.filter((s) => ids.includes(s.id)).map(firstName);
       return names.length === 0 || (here.length > 1 && here.every((s) => ids.includes(s.id)))
         ? t("home.family.everyone")
-        : listOf(names, i18n.language);
+        : listOf(names, i18n);
     },
   };
   return <FamilyContext value={family}>{children}</FamilyContext>;

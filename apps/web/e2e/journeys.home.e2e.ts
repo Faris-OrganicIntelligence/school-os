@@ -209,6 +209,26 @@ test("a parent's Home fits a phone in Arabic, and shows a guardian only what the
     );
   expect(small).toEqual([]);
 
+  // Abdur-Rahman's grades, best first, read from right to left.
+  const line = main.getByRole("region", { name: "كيف حالهم" }).getByRole("listitem").nth(1);
+  const places = await line
+    .locator("bdi")
+    .filter({ hasText: "A" })
+    .first()
+    .evaluate((bdi) => {
+      const text = bdi.firstChild;
+      return Array.from((text?.textContent ?? "").matchAll(/[A-F]/g), ({ index }) => {
+        const range = document.createRange();
+        if (text) {
+          range.setStart(text, index);
+          range.setEnd(text, index + 1);
+        }
+        return range.getBoundingClientRect().left;
+      });
+    });
+  expect(places.length).toBeGreaterThan(2);
+  expect(places).toEqual(places.toSorted((a, b) => b - a));
+
   // Safiya's second home: a court order keeps her grades and work from Waleed.
   const waleed = await as("guardian-62");
   await open(waleed, "/");

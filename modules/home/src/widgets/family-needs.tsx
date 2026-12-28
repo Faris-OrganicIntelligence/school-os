@@ -120,7 +120,7 @@ export default function FamilyNeeds() {
         <bdi>
           {listOf(
             missing.map((m) => m.courseName),
-            i18n.language,
+            i18n,
           )}
         </bdi>
       ),

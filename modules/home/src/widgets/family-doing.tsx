@@ -24,7 +24,7 @@ export default function FamilyDoing() {
           ? t("grades.noneYet")
           : others.length === 0
             ? t("home.family.allGrades", { letter })
-            : listOf(work.letters, i18n.language)),
+            : listOf(work.letters, i18n)),
       missing > 0 && t("grades.missing", { count: missing }),
       absent > 0 && t("home.family.absent", { count: absent }),
       tardy > 0 && t("home.family.late", { count: tardy }),
