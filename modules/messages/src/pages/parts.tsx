@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@school-os/ui/components/select";
+import { firstName } from "@school-os/ui/lib/format";
 
 import { useMe, useSetEnterToSend } from "../hooks.ts";
 
@@ -66,7 +67,11 @@ export function BackLink() {
   );
 }
 
-export function PersonAvatar({ person }: { person: Person | undefined }) {
+export function PersonAvatar({
+  person,
+}: {
+  person: Pick<Person, "givenName" | "familyName"> | undefined;
+}) {
   return (
     <Avatar aria-hidden="true" className="size-9 bg-muted text-muted-foreground">
       <AvatarFallback>
@@ -91,25 +96,76 @@ export function useNameList() {
     new Intl.ListFormat(i18n.language).format(people.map(name));
 }
 
+const isStaff = (p: Person) => hasRole(p, "teacher") || hasRole(p, "admin");
+
+/** Does this person write here as a parent? Staff may, about their own child. */
+const isParent = ({ about }: ThreadWithPeople, p: Person) =>
+  about?.guardianIds.includes(p.id) || (hasRole(p, "parent") && !isStaff(p));
+
+/**
+ * Is the viewer the family in this conversation? Staff are when it is about their own child, unless
+ * they started it: whoever starts one comes first.
+ */
+export function useAsFamily() {
+  const me = useMe().person;
+  return ({ about, participants }: ThreadWithPeople) =>
+    !isStaff(me) || (!!about?.guardianIds.includes(me.id) && participants[0]?.id !== me.id);
+}
+
 /** For staff: what to say beside the name of a parent, such as "Parent · Amal Idris". */
 export function useWriterWords() {
   const { t } = useTranslation();
-  const name = usePersonName();
-  const me = useMe();
-  const staff = hasRole(me.person, "teacher") || hasRole(me.person, "admin");
-  return ({ about, participants }: ThreadWithPeople, ids: string[]) => {
-    if (!staff) return null;
-    if (about && ids.some((id) => about.guardianIds.some((g) => g === id)))
-      return t("messages.parentOf", { child: name(about) });
+  const nameList = useNameList();
+  const staff = isStaff(useMe().person);
+  return (thread: ThreadWithPeople, authorId: string) => {
+    const { about, participants } = thread;
+    const author = participants.find((p) => p.id === authorId);
+    if (!staff || !author || !isParent(thread, author)) return null;
     // A conversation that names no child still says a parent wrote it.
-    const parent = participants.some(
-      (p) =>
-        ids.includes(p.id) &&
-        hasRole(p, "parent") &&
-        !hasRole(p, "teacher") &&
-        !hasRole(p, "admin"),
-    );
-    return parent ? t("messages.parent") : null;
+    return about?.guardianIds.includes(author.id)
+      ? t("messages.parentOf", { child: nameList(about.children) })
+      : t("messages.parent");
+  };
+}
+
+/**
+ * What a conversation is called (issue 760). `lead` is every child it is about: first names for the
+ * family, full names for staff. `who` is the other side, for a row: the staff member for the family, the
+ * parents for staff. `everyone` is all a reply reaches now, for the open conversation (issue 972). One
+ * that names no child leads with the other side.
+ */
+export function useThreadNames() {
+  const { t, i18n } = useTranslation();
+  const meId = useMe().person.id;
+  const asFamily = useAsFamily();
+  const nameList = useNameList();
+  const names = (people: Person[]) => (people.length ? nameList(people) : t("messages.onlyYou"));
+  return (thread: ThreadWithPeople) => {
+    const family = asFamily(thread);
+    const notMe = thread.participants.filter((p) => p.id !== meId);
+    const others = notMe.filter((p) => thread.participantIds.includes(p.id));
+    // The staff member stays named after they leave: they wrote it.
+    const side = family ? notMe.slice(0, 1) : others;
+    const parents = !family && others.length > 0 && others.every((p) => isParent(thread, p));
+    const withRole = (text: string) => (parents ? `${t("messages.parent")} · ${text}` : text);
+    const children = thread.about?.children;
+    if (!children)
+      return {
+        lead: names(side),
+        who: parents ? t("messages.parent") : null,
+        everyone: parents
+          ? t("messages.parent")
+          : family && others.length > 1
+            ? names(others)
+            : null,
+      };
+    return {
+      lead: family
+        ? new Intl.ListFormat(i18n.language).format(children.map(firstName))
+        : nameList(children),
+      who: withRole(names(side)),
+      everyone: withRole(names(others)),
+    };
   };
 }
 

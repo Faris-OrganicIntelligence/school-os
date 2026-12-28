@@ -117,3 +117,152 @@ test("on a touch keyboard Enter adds a line, in Messages and in Staff Hub", asyn
   await staff.press("Enter");
   await expect(staff).toHaveValue("One\n");
 });
+
+/** Who waits for this person's reply, and one conversation wherever it is in the list. */
+const needs = (page: Page) => page.getByRole("list", { name: /^Needs a reply/ });
+const row = (page: Page, subject: string) =>
+  page.getByRole("main").getByRole("listitem").filter({ hasText: subject });
+const noReply = (within: Locator) => within.getByRole("button", { name: /^No reply needed/ });
+const undo = (page: Page) => page.getByRole("button", { name: "Undo" });
+
+/** The parent answers in the conversation, which their list calls by the child's first name. */
+async function answer(parent: Page, subject: string, text: string) {
+  await open(parent, "/inbox");
+  await parent.getByRole("link", { name: subject }).click();
+  await box(parent).fill(text);
+  await box(parent).press("Enter");
+  await expect(sent(parent, text)).toBeVisible();
+}
+
+test("a teacher sees which families wait, and clears one by replying or with No reply needed (issue 760)", async ({
+  as,
+}) => {
+  const subject = `Journey: who waits ${crypto.randomUUID().slice(0, 8)}`;
+  const teacher = await as("staff-math");
+  const parent = await as("guardian-demo-1");
+  await compose(teacher, subject);
+  // Theirs is the last word, so nobody waits.
+  await open(teacher, "/inbox");
+  await expect(row(teacher, subject)).toBeVisible();
+  await expect(needs(teacher).filter({ hasText: subject })).toHaveCount(0);
+
+  await answer(parent, subject, "Is it due Monday?");
+  await open(teacher, "/inbox");
+  const waiting = row(teacher, subject);
+  const group = needs(teacher).filter({ hasText: subject });
+  await expect(group).toBeVisible();
+  await expect(waiting.getByRole("link")).toHaveAccessibleName(
+    /^Abdur-Rahman Haddad-Al-Rashidi · Parent · .*Nadia.*Math 7/,
+  );
+  // The count is that of the rows under it, and those are as high as any other row.
+  await expect(async () => {
+    const count = await needs(teacher).getByRole("listitem").count();
+    await expect(teacher.getByRole("heading", { name: `Needs a reply ${count}` })).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass();
+  const other = teacher
+    .getByRole("list", { name: "Everything else" })
+    .getByRole("listitem")
+    .first();
+  const height = async (of: Locator) => Math.round((await of.boundingBox())?.height ?? 0);
+  // A line between rows is one pixel.
+  expect(Math.abs((await height(waiting)) - (await height(other)))).toBeLessThanOrEqual(1);
+
+  // Reading it leaves it there: no longer unread, still waiting.
+  await expect(waiting.getByRole("link")).toHaveAccessibleName(/Unread/);
+  await waiting.getByRole("link").click();
+  await expect(sent(teacher, "Is it due Monday?")).toBeVisible();
+  await expect(waiting.getByRole("link")).not.toHaveAccessibleName(/Unread/);
+  await expect(group).toBeVisible();
+
+  // Marked in the open conversation, and taken back there.
+  const article = teacher.getByRole("article");
+  await noReply(article).click();
+  await expect(article.getByText("Marked as no reply needed.")).toBeVisible();
+  await expect(group).toHaveCount(0);
+  await expect(undo(teacher)).toBeFocused();
+  await undo(teacher).press("Enter");
+  await expect(noReply(article)).toBeFocused();
+  await expect(group).toBeVisible();
+
+  // On the row: unseen until it is hovered or focused, and it all works from the keyboard.
+  await open(teacher, "/inbox");
+  await expect(group).toBeVisible();
+  await expect(noReply(waiting)).toHaveCSS("opacity", "0");
+  await waiting.hover();
+  await expect(noReply(waiting)).toHaveCSS("opacity", "1");
+  await teacher.mouse.move(0, 0);
+  await expect(noReply(waiting)).toHaveCSS("opacity", "0");
+  await waiting.getByRole("link").focus();
+  await teacher.keyboard.press("Tab");
+  await expect(noReply(waiting)).toBeFocused();
+  await expect(noReply(waiting)).toHaveCSS("opacity", "1");
+  await teacher.keyboard.press("Enter");
+  await expect(undo(teacher)).toBeFocused();
+  await expect(group).toHaveCount(0);
+  await teacher.keyboard.press("Enter");
+  await expect(waiting.getByRole("link")).toBeFocused();
+  await expect(group).toBeVisible();
+  await noReply(waiting).click();
+  await expect(group).toHaveCount(0);
+
+  // The family sees none of it: no group, no mark, no button.
+  await open(parent, "/inbox");
+  await expect(row(parent, subject)).toBeVisible();
+  await expect(parent.getByText(/needs a reply|no reply needed|waiting for your/i)).toHaveCount(0);
+
+  // They write again, so it is back, and a reply moves it out.
+  await answer(parent, subject, "One more thing");
+  await expect(parent.getByText(/no reply needed/i)).toHaveCount(0);
+  await open(teacher, "/inbox");
+  await expect(group).toBeVisible();
+  await waiting.getByRole("link").click();
+  await box(teacher).fill("Yes, Monday");
+  await box(teacher).press("Enter");
+  await expect(sent(teacher, "Yes, Monday")).toBeVisible();
+  await expect(group).toHaveCount(0);
+  await expect(noReply(article)).toHaveCount(0);
+});
+
+test("on a phone No reply needed always shows, within a row's two lines (issue 760)", async ({
+  as,
+}) => {
+  const subject = `Journey: phone waits ${crypto.randomUUID().slice(0, 8)}`;
+  await compose(await as("staff-math"), subject);
+  await answer(await as("guardian-demo-1"), subject, "Thanks, that answers it.");
+  for (const language of ["en", "ar"] as const) {
+    const teacher = await as("staff-math", { phone: true, language });
+    await open(teacher, "/inbox");
+    const waiting = row(teacher, subject);
+    const button = waiting.getByRole("button");
+    await expect(button).toHaveCSS("opacity", "1");
+    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect((await waiting.boundingBox())?.height).toBeLessThan(75);
+    if (language === "en") continue;
+    await button.tap();
+    await expect(teacher.getByRole("button", { name: "تراجع" })).toBeVisible();
+    await expect(waiting.getByRole("button")).toHaveCount(0);
+  }
+});
+
+test("a parent's list leads with each child and can show one child (issue 760)", async ({ as }) => {
+  const parent = await as("guardian-demo-1", { phone: true });
+  await open(parent, "/inbox");
+  const link = (name: RegExp) => parent.getByRole("main").getByRole("link", { name });
+  const [layla, maryam] = [link(/^Layla · Sara Mansour/), link(/^Maryam · /)];
+  await expect(layla.first()).toBeVisible();
+  await expect(maryam.first()).toBeVisible();
+  const child = parent.getByRole("group", { name: "Child" });
+  await child.getByRole("button", { name: "Layla" }).tap();
+  await expect(maryam).toHaveCount(0);
+  await expect(layla.first()).toBeVisible();
+  // The folders stay in reach, for that child.
+  await parent.getByRole("combobox", { name: "Show" }).tap();
+  await parent.getByRole("option", { name: "Archived" }).tap();
+  await expect(parent.getByText("Nothing here yet.")).toBeVisible();
+  await parent.getByRole("combobox", { name: "Show" }).tap();
+  await parent.getByRole("option", { name: "Inbox" }).tap();
+  await child.getByRole("button", { name: "All" }).tap();
+  await expect(maryam.first()).toBeVisible();
+});

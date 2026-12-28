@@ -7,7 +7,7 @@ import {
   MailIcon,
   StarIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorKind, hasRole, type MessageCursor, type ThreadWithPeople } from "@school-os/contract";
 import { Button } from "@school-os/ui/components/button";
@@ -20,7 +20,15 @@ import { useDraft } from "@school-os/ui/lib/drafts";
 import { addDays, clockTime, relativeDay, shortDate, time } from "@school-os/ui/lib/format";
 import { cn } from "@school-os/ui/lib/utils";
 import { useEarlier, useMe, usePendingReplies, useSend, useUpdateThread } from "../hooks.ts";
-import { EnterHint, useNameList, usePersonName, useEnterSends, useWriterWords } from "./parts.tsx";
+import {
+  EnterHint,
+  useAsFamily,
+  useEnterSends,
+  useNameList,
+  usePersonName,
+  useThreadNames,
+  useWriterWords,
+} from "./parts.tsx";
 
 /**
  * A chat: a top bar, the messages scrolling in the middle, and the reply box held at the bottom.
@@ -75,8 +83,7 @@ export function Conversation({
   // Staff learn that a reply doesn't reach someone, never why: they may have left (issue 789).
   const nameList = useNameList();
   const staff = hasRole(me.person, "teacher") || hasRole(me.person, "admin");
-  // Staff who write about their own child here are the family.
-  const asFamily = !staff || thread.about?.guardianIds.includes(meId);
+  const asFamily = useAsFamily()(thread);
   const gone = thread.participants.filter(
     (p) => p.id !== meId && !thread.participantIds.includes(p.id),
   );
@@ -90,10 +97,7 @@ export function Conversation({
     return p ? name(p) : "";
   };
   const writerWords = useWriterWords();
-  const whoOthers = writerWords(
-    thread,
-    others.map((p) => p.id),
-  );
+  const { lead, everyone } = useThreadNames()(thread);
   const dayLabel = (day: string) =>
     day === me.today || day === addDays(me.today, -1) ? relativeDay(day, me.today) : shortDate(day);
 
@@ -131,12 +135,12 @@ export function Conversation({
           </Link>
           <div className="flex min-w-0 flex-1 flex-col large-text:@max-[15em]:order-last large-text:@max-[15em]:basis-full large-text:@max-[15em]:*:whitespace-normal large-text:@max-[15em]:*:break-words">
             <h2 id="thread-title" dir="auto" className="truncate font-heading font-bold">
-              {thread.subject}
+              {lead}
             </h2>
             <p className="truncate text-sm text-muted-foreground">
-              {thread.sectionName && `${thread.sectionName} · `}
-              {others.length ? others.map(name).join(", ") : t("messages.onlyYou")}
-              {whoOthers && ` · ${whoOthers}`}
+              <bdi>{thread.subject}</bdi>
+              {everyone && ` · ${everyone}`}
+              {thread.sectionName && ` · ${thread.sectionName}`}
             </p>
           </div>
           {/* Same-size icon buttons, so they line up; each names itself on hover and focus. */}
@@ -216,7 +220,7 @@ export function Conversation({
             const newDay = prev?.sentAt.slice(0, 10) !== day;
             // A name only where the speaker changes; my own messages need none.
             const showName = !mine && (newDay || prev?.authorId !== m.authorId);
-            const who = showName && writerWords(thread, [m.authorId]);
+            const who = showName && writerWords(thread, m.authorId);
             return (
               <li
                 key={m.id}
@@ -296,6 +300,7 @@ export function Conversation({
       </div>
 
       {unreachable}
+      {!anchor && !overseen && <NoReplyNeeded thread={thread} />}
       {anchor ? (
         <Button
           variant="outline"
@@ -365,6 +370,61 @@ export function Conversation({
         </form>
       )}
     </article>
+  );
+}
+
+/**
+ * For the staff member in it, above the reply box while the family waits: marks the newest message as
+ * needing no reply (issue 760). Focus follows the button they press, which leaves, to the one it becomes.
+ */
+function NoReplyNeeded({ thread }: { thread: ThreadWithPeople }) {
+  const { t } = useTranslation();
+  const update = useUpdateThread();
+  const [marked, setMarked] = useState<string>();
+  const [restored, setRestored] = useState<string>();
+  const focus = useCallback((button: HTMLButtonElement | null) => button?.focus(), []);
+  const newest = thread.messages.at(-1)?.id;
+  if (!newest) return null;
+  const save = (noReplyTo: string | null, onSuccess: () => void) =>
+    update.mutate(
+      { threadId: thread.id, noReplyTo },
+      {
+        onSuccess,
+        onError: () => toast.add({ title: t("messages.notUpdated"), type: "error" }),
+      },
+    );
+  return (
+    <>
+      {thread.needsReply && (
+        <div className="border-t px-3 py-1.5">
+          <Button
+            ref={restored === newest ? focus : undefined}
+            variant="outline"
+            className="min-h-11 sm:min-h-8"
+            loading={update.isPending}
+            onClick={() => save(newest, () => setMarked(newest))}
+          >
+            {t("messages.noReplyNeeded")}
+          </Button>
+        </div>
+      )}
+      <output className="flex flex-wrap items-center gap-x-2 border-t px-3 py-1.5 text-sm empty:hidden">
+        {!thread.needsReply && marked === newest && (
+          <>
+            {t("messages.noReplyMarked")}
+            <Button
+              ref={focus}
+              variant="link"
+              className="min-h-11 px-1 sm:min-h-8"
+              loading={update.isPending}
+              onClick={() => save(null, () => setRestored(newest))}
+            >
+              {t("messages.undo")}
+            </Button>
+          </>
+        )}
+      </output>
+    </>
   );
 }
 
