@@ -499,7 +499,7 @@ Florida and scholarship reports. What each report must contain is in the roles n
 | Staff conversations | Write to a colleague or start a topic in a team channel. Staff can check who can read a conversation. Parents and students have no access to Staff Hub. | T, A | new | alpha | Working |
 | Needs you | Find mentions, direct messages and replies to topics you started. Reply or mark a message as needing no reply. | T, A | new | alpha | Working |
 | Staff polls | Ask colleagues to vote in a conversation. For an anonymous poll, totals appear only after voting closes and enough people vote. | T, A | new | alpha | Working |
-| Record a decision | Resolve a topic with the messages behind the decision. Staff can reopen it and check earlier decisions. | T, A | new | alpha | Working |
+| Record a decision | Resolve a conversation in one click, then note what was decided and the messages behind it. The school chooses who may resolve. Anyone who can post in the channel can reopen it and check earlier decisions. | T, A | new | alpha | Working |
 
 ### zulip
 

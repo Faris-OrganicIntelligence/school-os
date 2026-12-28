@@ -1092,8 +1092,16 @@ const changedBySend = [
 ] as const;
 export function useOrganise() {
   // A topic promoted to a channel changes the directory.
-  const { api, onSuccess } = useWrite(liveReads);
-  return useMutation(api.organise.mutationOptions({ onSuccess }));
+  const { api, client } = useWrite();
+  return useMutation(
+    api.organise.mutationOptions({
+      onSuccess: (_, { action }) => {
+        const shown = refresh(client, liveReads);
+        // Pending until the page shows it: the button for one is where the button for the other was.
+        return action.kind === "resolve" || action.kind === "reopen" ? shown : undefined;
+      },
+    }),
+  );
 }
 const instantActs = new Set<HubAction["kind"]>(["react", "save", "pin", "vote"]);
 const messageViews = [

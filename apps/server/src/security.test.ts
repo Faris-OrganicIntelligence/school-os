@@ -139,6 +139,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
         holidays: [],
         anonymousMinimum: 5,
         allowForward: false,
+        resolve: "managers",
       }),
     "staffHub.preferences": (c) => c.staffHub.preferences(hubDefaults),
     "staffHub.channel": (c) => c.staffHub.channel({ kind: "join", channelId: "staff", join: true }),
