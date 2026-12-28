@@ -630,7 +630,6 @@ describePostgres("communication on PostgreSQL", () => {
       const paged: string[] = [];
       let before: { id: string; publishedAt: string } | undefined;
       do {
-        // oxlint-disable-next-line no-await-in-loop -- each page starts where the last one ended
         const page = await parent.announcements.list({ before, limit: 2 });
         paged.push(...page.map((a) => a.id));
         before =
@@ -660,9 +659,7 @@ describePostgres("communication on PostgreSQL", () => {
     } finally {
       setNow(FAKE_SCHOOL_NOW);
       await principal.core.setNewsDays({ days: 14 });
-      for (const id of ids)
-        // oxlint-disable-next-line no-await-in-loop -- one shared school
-        await principal.announcements.delete({ id });
+      for (const id of ids) await principal.announcements.delete({ id });
     }
   });
 
