@@ -413,6 +413,10 @@ describePostgres("the states of a piece of work on PostgreSQL", () => {
     ).find((g) => g.section.id === id);
     const pages = [[grades?.percent, grades?.missingCount]];
     const agreed = [[shown, isMissing ? 1 : 0]];
+    // Turned in without a score, late or not, waits for one on the class's work list.
+    const given = book.results.find((r) => r.studentId === studentId)?.score ?? null;
+    pages.push([assignments[0]!.waiting]);
+    agreed.push([said.turnedIn === 1 && given === null ? 1 : 0]);
     // The class page is about today's grading period.
     if (period === "q2") {
       const page = await parent.gradebook.classPage({ studentId, sectionId: id });
@@ -506,6 +510,7 @@ describePostgres("the states of a piece of work on PostgreSQL", () => {
           ],
           toGrade: toGrade.find(isIt)?.waiting ?? 0,
           homeAgrees: home.grading.waiting === toGrade.reduce((n, g) => n + g.waiting, 0),
+          listWaiting: assignments[0]!.waiting,
           turnedIn: assignments[0]!.turnedIn,
           grid: workStatus(inGrid),
           gradingPage: workStatus(onPage),
@@ -541,7 +546,7 @@ describePostgres("the states of a piece of work on PostgreSQL", () => {
       const setDue = (dueAt: string | null) =>
         teacher.assignments.setDueDate({ assignmentId, studentId, dueAt });
       await setDue("2026-10-26T15:00:00");
-      expect((await everywhere()).toGrade).toBe(0);
+      expect(await everywhere()).toMatchObject({ toGrade: 0, listWaiting: 0 });
       await setDue(null);
       // The same mark again with a comment, as the grading page saves it.
       await grade({ score: null, comment: "Seen." });
@@ -560,6 +565,7 @@ describePostgres("the states of a piece of work on PostgreSQL", () => {
     const owed = {
       todo: [true, true],
       toGrade: 0,
+      listWaiting: 0,
       homeAgrees: true,
       turnedIn: 0,
       grid: "missing",
@@ -575,6 +581,7 @@ describePostgres("the states of a piece of work on PostgreSQL", () => {
       ...owed,
       todo: [false, false],
       toGrade: 1,
+      listWaiting: 1,
       turnedIn: 1,
       grid: "submitted",
       gradingPage: "submitted",
@@ -584,6 +591,7 @@ describePostgres("the states of a piece of work on PostgreSQL", () => {
     const scored = {
       ...waiting,
       toGrade: 0,
+      listWaiting: 0,
       grid: "graded",
       gradingPage: "graded",
       glance: [],

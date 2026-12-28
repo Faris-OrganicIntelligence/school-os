@@ -132,6 +132,8 @@ export {
   TURNED_IN,
   workStatus,
   weightedPercent,
+  isDecided,
+  isTurnedIn,
 } from "./grading.ts";
 export { countWords, plainText, wordCount } from "./discussions.ts";
 export { schoolLanguage } from "./languages.ts";

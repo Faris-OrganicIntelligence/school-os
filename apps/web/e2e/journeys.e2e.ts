@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { ThreadWithPeople } from "@school-os/contract";
+import { postScores } from "./people.ts";
 import { signIn } from "./sign-in.ts";
 import { slowFrames } from "./slow-frames.ts";
 
@@ -250,12 +251,9 @@ test("grade loop: held work, turned in, graded with a rubric, posted, seen by th
   await expect(criterion.getByRole("radio", { name: /^Clear/ })).toBeChecked();
   await expect(page.getByRole("spinbutton", { name: "Score" })).toHaveValue("10");
   await page.getByRole("button", { name: "Save and next" }).click();
-  // Saving moves on to the next student; the count shows this one was graded.
-  await expect(page.getByText(/· 1 of \d+ graded$/)).toBeVisible();
-  await page.getByRole("button", { name: "Post scores" }).click();
-  await expect(
-    page.getByText("Scores are posted. Students and parents can see them."),
-  ).toBeVisible();
+  // The only one who turned it in; the count shows this one was graded.
+  await expect(page.getByText(/· 1 of 1 graded$/)).toBeVisible();
+  await postScores(page);
 
   // Parent: now sees the score.
   await viewAs(page, parent);

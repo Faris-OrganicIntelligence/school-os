@@ -32,7 +32,7 @@ The seconds are for a person. The check holds the automated run to the same limi
 
 What the counts show today:
 
-- Grading is 2 clicks to reach the screen ("Show all", then the grading row on Home, which opens the oldest work), then 2 per student (score, "Save and next"; Ctrl+Enter also saves).
+- Grading is 2 clicks to reach the screen ("Show all", then the grading row on Home, which opens the oldest work), then 2 per student (score, "Save and next"; Enter in the score also saves).
 - Attendance starts everyone as present, so a class with no absences is 2 clicks.
 - The first run caught a real break: on the grading screen the "Saved for …" toast covered "Save and next", at 1280 px and partly at 320 px, so the next save could not be clicked. That toast is gone; the progress line ("2 of 4 graded") now announces each save to screen readers, and the screen moves to the next student.
 
