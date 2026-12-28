@@ -438,7 +438,6 @@ const EMPTY_FALLBACK_ALLOWED: Record<string, number> = {
   "modules/calendar/src/components/event-form.tsx": 1,
   "modules/calendar/src/pages/calendar.tsx": 3,
   "modules/discussions/src/components/new-discussion.tsx": 1,
-  "modules/gradebook/src/pages/grades.tsx": 1,
   "modules/home/src/pages/k5-home.tsx": 1,
   "modules/home/src/pages/office-home.tsx": 1,
   "modules/home/src/pages/parent-home.tsx": 2,

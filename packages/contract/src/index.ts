@@ -83,6 +83,7 @@ export type {
 export {
   commandsFor,
   mayInSomeClass,
+  worksInClasses,
   homeLayout,
   navFor,
   phonePlaces,

@@ -18,7 +18,7 @@ export function ClassPageWait({ query }: { query: ReturnType<typeof useClassPage
     <Page width="narrow">
       <PageHeader title={t("classes.notFound.title")} />
       <p role="alert">{t("classes.notFound.detail")}</p>
-      <Link to="/grades" className="underline underline-offset-4">
+      <Link to="/classes" className="underline underline-offset-4">
         {t("classes.notFound.back")}
       </Link>
     </Page>

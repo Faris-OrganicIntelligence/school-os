@@ -139,7 +139,7 @@ function ChildOverview({ child }: { child: Person & { left?: true | undefined } 
       detail: t("home.parent.missingWorkDetail"),
       action: {
         label: t("home.parent.seeGrades"),
-        link: { to: "/grades", search: { student: child.id } },
+        link: { to: "/classes", search: { student: child.id } },
       },
     });
   }

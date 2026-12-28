@@ -47,7 +47,7 @@ These are screens from the alpha. The school, the people and the grades are all 
     <td width="50%" valign="top">
       <b>Parents</b><br>
       See how each child is doing, and what would raise a grade.<br><br>
-      <a href="docs/images/screenshots/parent-grades.webp"><img src="docs/images/screenshots/parent-grades.webp" width="1440" height="900" alt="A parent's grades page with a button for each of three children, a grade for every class, a chart of one grade over time, and the work due next."></a>
+      <a href="docs/images/screenshots/parent-grades.webp"><img src="docs/images/screenshots/parent-grades.webp" width="1440" height="900" alt="A parent's Classes page with a button for each of three children, and one child's classes: the ones with missing work first, then the rest, each with its grade."></a>
     </td>
   </tr>
   <tr>

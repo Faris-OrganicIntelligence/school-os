@@ -28,7 +28,7 @@ export const roles = [
     demoPerson: "guardian-demo-1",
     line: "See how each child is doing, and what would raise a grade.",
     shot: { light: parentLight, dark: parentDark, phone: parentPhone },
-    alt: "A parent's grades page with a button for each of three children, a grade for every class, a chart of one grade over time, and the work due next.",
+    alt: "A parent's Classes page with a button for each of three children, and one child's classes: the ones with missing work first, then the rest, each with its grade.",
   },
   {
     id: "student",

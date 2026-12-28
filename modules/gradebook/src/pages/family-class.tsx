@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { hasRole, type ClassPage } from "@school-os/contract";
+import { errorKind, hasRole, type ClassPage } from "@school-os/contract";
 import { BookOpenIcon, CalculatorIcon, ChevronRightIcon, MessagesSquareIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,14 +12,18 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@school-os/ui/components/breadcrumb";
+import { TodoList } from "@school-os/module-home";
 import { IconTile } from "@school-os/ui/components/icon-tile";
+import { ListSkeleton } from "@school-os/ui/components/list-skeleton";
 import { Page, PageHeader, PageSection } from "@school-os/ui/components/page";
+import { QueryError } from "@school-os/ui/components/query-error";
 import { WorkKindIcon } from "@school-os/ui/components/work-kind";
 import { firstName, longDate, shortDate } from "@school-os/ui/lib/format";
 import { cn } from "@school-os/ui/lib/utils";
 
+import { GradeTrendChart } from "../charts.tsx";
 import { ClassPageWait, Grade } from "../class-grade.tsx";
-import { useClassPage, useMe } from "../hooks.ts";
+import { useClassPage, useGradeTrend, useMe, useTodo } from "../hooks.ts";
 
 const rowClass =
   "flex min-h-11 items-center gap-3 p-3 large-text:flex-wrap outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
@@ -41,7 +45,6 @@ export function FamilyClassPage({
   const query = useClassPage(studentId, sectionId);
   const own = hasRole(me.person, "student") && studentId === me.person.id;
   const child = own ? undefined : me.students.find((s) => s.id === studentId);
-  const back = { student: studentId };
   // Units and discussions are closed to a student who left (issue 925).
   const gone = me.students.find((s) => s.id === studentId)?.left;
   const data = query.data;
@@ -56,14 +59,13 @@ export function FamilyClassPage({
       <Breadcrumb aria-label={t("classes.breadcrumb")}>
         <BreadcrumbList>
           <BreadcrumbItem>
-            {/* shortcut: Classes is today's Grades page for families; point at /classes with issue 800. */}
             <BreadcrumbLink
               className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
               render={
                 staff ? (
                   <Link to="/classes/$sectionId/people" params={{ sectionId: section.id }} />
                 ) : (
-                  <Link to="/grades" search={{ ...back, class: section.id }} />
+                  <Link to="/classes" search={{ student: own ? undefined : studentId }} />
                 )
               }
             >
@@ -104,7 +106,10 @@ export function FamilyClassPage({
         </Link>
       </div>
       {data.missing.length > 0 && (
-        <PageSection title={t(left ? "classes.family.missing" : "classes.family.stillToTurnIn")}>
+        <PageSection
+          title={t(left ? "classes.family.missing" : "classes.family.stillToTurnIn")}
+          description={left ? undefined : t("classes.family.raiseFirst")}
+        >
           <ul className={rowsClass}>
             {data.missing.map(({ lineItem, turnIn, comment }) => (
               <WorkRow
@@ -135,6 +140,16 @@ export function FamilyClassPage({
             ))}
           </ul>
         </PageSection>
+      )}
+      {!left && (
+        <DueNext
+          sectionId={section.id}
+          studentId={studentId}
+          childId={own ? undefined : studentId}
+        />
+      )}
+      {data.percent !== null && (
+        <Trend sectionId={section.id} studentId={studentId} course={section.courseName} />
       )}
       <PageSection title={t("classes.family.scores")}>
         {data.scores.length === 0 ? (
@@ -202,6 +217,73 @@ export function FamilyClassPage({
         </PageSection>
       )}
     </Page>
+  );
+}
+
+/** What is due next in this class. Missing work has its own section above. */
+function DueNext({
+  sectionId,
+  studentId,
+  childId,
+}: {
+  sectionId: string;
+  studentId: string;
+  /** Set for a parent, so links keep the child. */
+  childId: string | undefined;
+}) {
+  const { t } = useTranslation();
+  const me = useMe();
+  const todo = useTodo(studentId);
+  const next = todo.data?.filter(
+    (x) => x.section.id === sectionId && x.result?.status !== "missing",
+  );
+  return (
+    <PageSection
+      title={t("classes.family.dueNext")}
+      description={next?.length ? t("classes.family.dueNextDetail") : undefined}
+    >
+      {!next ? (
+        todo.isError ? (
+          <QueryError kind={errorKind(todo.error)} onRetry={todo.refetch} />
+        ) : (
+          <ListSkeleton rows={2} />
+        )
+      ) : next.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("classes.family.nothingDue")}</p>
+      ) : (
+        <TodoList items={next} today={me.today} studentId={childId} />
+      )}
+    </PageSection>
+  );
+}
+
+/** How the grade moved over the quarter. */
+function Trend({
+  sectionId,
+  studentId,
+  course,
+}: {
+  sectionId: string;
+  studentId: string;
+  course: string;
+}) {
+  const { t } = useTranslation();
+  const trend = useGradeTrend(studentId);
+  const points = trend.data?.find((x) => x.sectionId === sectionId)?.points;
+  return (
+    <PageSection title={t("classes.family.trend")}>
+      {!trend.data ? (
+        trend.isError ? (
+          <QueryError kind={errorKind(trend.error)} onRetry={trend.refetch} />
+        ) : (
+          <ListSkeleton rows={2} />
+        )
+      ) : points && points.length > 1 ? (
+        <GradeTrendChart points={points} label={t("classes.grades.trendLabel", { course })} />
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("classes.grades.trendSoon")}</p>
+      )}
+    </PageSection>
   );
 }
 

@@ -76,8 +76,8 @@ export function StudentHome() {
                 {data.recentGrades.map(({ lineItem, result, counted, course, sectionId }) => (
                   <li key={result.id}>
                     <Link
-                      to="/grades"
-                      search={{ class: sectionId }}
+                      to="/classes/$sectionId/student/$studentId"
+                      params={{ sectionId, studentId: me.person.id }}
                       className="flex items-center gap-3 p-3 outline-none large-text:@max-[12em]:flex-wrap hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     >
                       <WorkKindIcon kind={lineItem.kind} />
