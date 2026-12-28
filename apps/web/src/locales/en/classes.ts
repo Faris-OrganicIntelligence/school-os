@@ -261,5 +261,39 @@ export const classes = {
     discussions: "Discussions",
     discussionsDetail: "Talk about the work with your class",
   },
+  workings: {
+    title: "How the grade is worked out",
+    detail: "What counts, and how much",
+    open: "{{average}}, how the average of {{student}} is worked out",
+    whatCounts: "What counts",
+    weighted:
+      "Each part has its own average: the points earned out of the points possible. The grade is those averages together, each counting for its share.",
+    pointsOnly:
+      "This class has no weights: the grade is all the points earned out of all the points possible.",
+    share: "{{all}} of the grade",
+    shareNow: "{{now}} of the grade for now, {{all}} once every part has scores",
+    noShare: "Doesn't count toward the grade",
+    points: "{{earned}} out of {{possible}} points",
+    noScores: "No scores yet.",
+    noScoresYet: "No scores yet. Until it has some, the others count for more.",
+    reason: {
+      dropped:
+        "The lowest scores here are left out, so “\u2068{{title}}\u2069” ({{score}} out of {{pointsPossible}}) doesn't count.",
+      late: "“\u2068{{title}}\u2069” was late, so it counts as {{score}} out of {{pointsPossible}} instead of {{beforePenalty}}.",
+      missing:
+        "“\u2068{{title}}\u2069” is missing, so it counts as {{score}} out of {{pointsPossible}}.",
+      excused: "“\u2068{{title}}\u2069” is excused, so it doesn't count.",
+      extraCredit:
+        "“\u2068{{title}}\u2069” has extra credit: it counts as {{score}} out of {{pointsPossible}}.",
+    },
+    teacherGives: "The teacher gives this grade. To know how it was decided, ask the teacher.",
+    finalGrade:
+      "The teacher typed in the final grade. The family sees that grade, but not what the scores come to.",
+    scoresCome: "The scores below come to {{average}}.",
+    held_one:
+      "{{count}} of these scores isn't shown to the family yet, so the grade they see may be different.",
+    held_other:
+      "{{count}} of these scores aren't shown to the family yet, so the grade they see may be different.",
+  },
   notInRole: "Your role doesn't include this part of the class.",
 };

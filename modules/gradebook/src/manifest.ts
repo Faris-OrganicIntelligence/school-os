@@ -10,6 +10,7 @@ export const manifest = {
   pages: [
     { path: "/grades" },
     { path: "/classes/$sectionId/student/$studentId", helpSlug: "see-grades" },
+    { path: "/classes/$sectionId/student/$studentId/grade", helpSlug: "see-grades" },
     { path: "/classes/$sectionId" },
     { path: "/classes/$sectionId/grades", helpSlug: "enter-grades" },
   ],

@@ -228,6 +228,11 @@ const screens: Record<string, Screen> = {
     viewer: parent,
     path: "/classes/section-55/student/student-demo-10",
   },
+  "how a grade is worked out": {
+    route: `${inClass}/student/$studentId/grade`,
+    viewer: parent,
+    path: "/classes/section-55/student/student-demo-10/grade",
+  },
   "student discussions": { route: "/discussions", viewer: student, path: "/discussions" },
   calendar: { route: "/calendar", viewer: teacher, path: "/calendar" },
   conferences: { route: "/conferences", viewer: parent, path: "/conferences" },
@@ -356,7 +361,14 @@ const largeText: Record<string, string[]> = {
   ],
   [principal]: ["/", "/calendar", "/memo", "/lunch/manage"],
   "staff-office": ["/", "/inbox", "/calendar"],
-  [parent]: ["/", "/inbox", "/calendar", "/grades", "/classes/section-55/student/student-demo-10"],
+  [parent]: [
+    "/",
+    "/inbox",
+    "/calendar",
+    "/grades",
+    "/classes/section-55/student/student-demo-10",
+    "/classes/section-55/student/student-demo-10/grade",
+  ],
   "student-demo-10": ["/", "/classes", "/calendar", "/grades", "/discussions"],
   "student-demo-k5": ["/"],
 };

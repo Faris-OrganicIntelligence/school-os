@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { errorKind, hasRole, type ClassPage } from "@school-os/contract";
-import { BookOpenIcon, ChevronRightIcon, MessagesSquareIcon } from "lucide-react";
+import { hasRole, type ClassPage } from "@school-os/contract";
+import { BookOpenIcon, CalculatorIcon, ChevronRightIcon, MessagesSquareIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@school-os/ui/components/badge";
@@ -12,14 +12,13 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@school-os/ui/components/breadcrumb";
-import { Card, CardContent } from "@school-os/ui/components/card";
 import { IconTile } from "@school-os/ui/components/icon-tile";
-import { ListSkeleton } from "@school-os/ui/components/list-skeleton";
 import { Page, PageHeader, PageSection } from "@school-os/ui/components/page";
-import { QueryError } from "@school-os/ui/components/query-error";
 import { WorkKindIcon } from "@school-os/ui/components/work-kind";
-import { firstName, longDate, percent, shortDate } from "@school-os/ui/lib/format";
+import { firstName, longDate, shortDate } from "@school-os/ui/lib/format";
+import { cn } from "@school-os/ui/lib/utils";
 
+import { ClassPageWait, Grade } from "../class-grade.tsx";
 import { useClassPage, useMe } from "../hooks.ts";
 
 const rowClass =
@@ -46,21 +45,7 @@ export function FamilyClassPage({
   // Units and discussions are closed to a student who left (issue 925).
   const gone = me.students.find((s) => s.id === studentId)?.left;
   const data = query.data;
-  if (!data) {
-    if (!query.isError) return <ListSkeleton rows={6} />;
-    const kind = errorKind(query.error);
-    return kind === "notFound" || kind === "forbidden" ? (
-      <Page width="narrow">
-        <PageHeader title={t("classes.notFound.title")} />
-        <p role="alert">{t("classes.notFound.detail")}</p>
-        <Link to="/grades" className="underline underline-offset-4">
-          {t("classes.notFound.back")}
-        </Link>
-      </Page>
-    ) : (
-      <QueryError kind={kind} onRetry={query.refetch} />
-    );
-  }
+  if (!data) return <ClassPageWait query={query} />;
   const { section } = data;
   const teacher = data.teacherNames.join(", ");
   // Staff reading one student's record: nothing here asks them to act for the student (issue 947).
@@ -106,7 +91,18 @@ export function FamilyClassPage({
               : t("classes.family.taughtBy", { teacher })
         }
       />
-      <Grade data={data} />
+      <div className="flex flex-col gap-3">
+        <Grade data={data} />
+        <Link
+          to="/classes/$sectionId/student/$studentId/grade"
+          params={{ sectionId: section.id, studentId }}
+          className={cn(rowClass, "rounded-xl border bg-card")}
+        >
+          <IconTile icon={CalculatorIcon} tone="quiet" />
+          <RowText name={t("classes.workings.title")} meta={t("classes.workings.detail")} />
+          <Arrow />
+        </Link>
+      </div>
       {data.missing.length > 0 && (
         <PageSection title={t(left ? "classes.family.missing" : "classes.family.stillToTurnIn")}>
           <ul className={rowsClass}>
@@ -206,35 +202,6 @@ export function FamilyClassPage({
         </PageSection>
       )}
     </Page>
-  );
-}
-
-/** The answer the person came for: the letter and percent, and a move of 5 points or more. */
-function Grade({ data }: { data: ClassPage }) {
-  const { t } = useTranslation();
-  const { percent: value, letter, change } = data;
-  return (
-    <Card>
-      <CardContent>
-        <section aria-label={t("classes.family.gradeLabel")} className="flex flex-col gap-2">
-          {value === null ? (
-            <p className="text-3xl font-semibold">{t("classes.family.notGraded")}</p>
-          ) : (
-            <p className="flex items-baseline gap-4 large-text:flex-wrap">
-              <span className="text-6xl font-semibold">{letter}</span>
-              <span className="text-3xl tabular-nums">{percent(value)}</span>
-            </p>
-          )}
-          {value !== null && change !== null && Math.abs(change) >= 5 && (
-            <p className="text-muted-foreground">
-              {t(change > 0 ? "classes.family.up" : "classes.family.down", {
-                count: Math.round(Math.abs(change)),
-              })}
-            </p>
-          )}
-        </section>
-      </CardContent>
-    </Card>
   );
 }
 
