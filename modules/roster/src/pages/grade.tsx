@@ -304,7 +304,7 @@ export function GradePage({
                     variant="outline"
                     size="sm"
                     aria-current={e === current || undefined}
-                    className="max-w-full aria-[current]:bg-muted aria-[current]:ring-2 aria-[current]:ring-primary"
+                    className="max-w-full large-text:h-auto large-text:min-h-7 large-text:flex-wrap large-text:justify-start aria-[current]:bg-muted aria-[current]:ring-2 aria-[current]:ring-primary"
                     onClick={() => open(e.student.id)}
                   >
                     <StudentName entry={e} />
@@ -427,7 +427,10 @@ export function GradePage({
 const StudentName = ({ entry: { student, left } }: { entry: QueueEntry }) => {
   const { t } = useTranslation();
   return (
-    <span className="min-w-0 truncate" dir="auto">
+    <span
+      className="min-w-0 truncate text-start large-text:min-w-24 large-text:whitespace-normal"
+      dir="auto"
+    >
       {student.familyName}, {student.givenName}
       {left && <span className="ms-1 text-muted-foreground">· {t("work.left")}</span>}
     </span>
