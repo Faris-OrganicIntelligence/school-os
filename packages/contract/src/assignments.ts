@@ -202,9 +202,6 @@ export const familyResult = (
 export const HANDS_IN_FROM_GRADE = 6;
 export const handsInOnline = (student: { gradeLevel?: number | null | undefined }) =>
   (student.gradeLevel ?? 0) >= HANDS_IN_FROM_GRADE;
-/** Work handed in here can still come in after its due date; for the rest, the teacher decides. */
-export const comesInHere = (mode: SubmissionMode | undefined) =>
-  mode === "online" || mode === "quiz" || mode === "discussion";
 
 /**
  * A result after a teacher's edit, the same in the gradebook grid and the grading queue: a score

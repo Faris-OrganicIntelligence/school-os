@@ -1,8 +1,6 @@
 // Each home screen in one request, built from the same reads as the screens they link to, so the
 // same permission checks apply (issue 445). Lists are cut to what the screen shows (HOME_LIMITS).
 import {
-  comesInHere,
-  handsInOnline,
   HOME_LIMITS,
   scoreAsCounted,
   usesStaffHub,
@@ -11,7 +9,7 @@ import {
 } from "@school-os/contract";
 import { hubPlain } from "@school-os/contract/staff-text";
 import { inArray } from "drizzle-orm";
-import { authed, isStaff, schoolWide, sectionIdsOf, type SignedIn } from "./access.ts";
+import { authed, isStaff, schoolWide, type SignedIn } from "./access.ts";
 import { announcementsFor } from "./announcements.ts";
 import { todoFor, toGradeFor } from "./assignments.ts";
 import { eventsFor } from "./calendar.ts";
@@ -19,7 +17,7 @@ import { registersOf } from "./attendance.ts";
 import { addDays, wallTimeIn } from "./clock.ts";
 import { peopleById, sectionsFor } from "./core.ts";
 import { schoolSchema as t } from "./db/index.ts";
-import { studentGradesFor } from "./gradebook.ts";
+import { comesInHere, studentGradesFor } from "./gradebook.ts";
 import { groupMeetings } from "./groups.ts";
 import { threadsOf } from "./messaging.ts";
 import { directory } from "./staff-hub/access.ts";
@@ -32,13 +30,21 @@ export const home = {
     const { db, today, viewer } = context;
     const studentId = viewer.id;
     const nextWeek = addDays(today, 7);
-    const [todo, classesNow, grades, announcements, events] = await Promise.all([
+    const [found, grades, announcements, events] = await Promise.all([
       todoFor(context, { studentId }),
-      sectionIdsOf(db, studentId, "student", today),
       studentGradesFor(context, { studentId }),
       announcementsFor(context, { studentId }),
       eventsFor(context, today, nextWeek, studentId),
     ]);
+    const todo = found.filter(
+      (x) => x.state !== "done" && x.lineItem.dueAt.slice(0, 10) <= nextWeek,
+    );
+    const open = await comesInHere(
+      db,
+      viewer,
+      today,
+      todo.map((x) => ({ ...x.lineItem, submission: x.submission })),
+    );
     const recentGrades = grades
       .flatMap((g) =>
         g.recent.map((r) => ({
@@ -51,14 +57,7 @@ export const home = {
       .sort((a, b) => (b.result.gradedAt ?? "").localeCompare(a.result.gradedAt ?? ""))
       .slice(0, HOME_LIMITS.grades);
     return {
-      todo: todo
-        .filter((x) => x.state !== "done" && x.lineItem.dueAt.slice(0, 10) <= nextWeek)
-        .map((x) => ({
-          ...x,
-          // The same rule as a class's page (gradebook.classPage).
-          canTurnIn:
-            handsInOnline(viewer) && classesNow.includes(x.section.id) && comesInHere(x.submission),
-        })),
+      todo: todo.map((x) => ({ ...x, canTurnIn: open.has(x.lineItem.id) })),
       recentGrades,
       announcements: announcements.slice(0, HOME_LIMITS.announcements),
       events: events.filter((e) => !e.workKind),
