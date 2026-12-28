@@ -134,10 +134,10 @@ export function Conversation({
             <ArrowLeftIcon aria-hidden="true" className="size-5 rtl:rotate-180" />
           </Link>
           <div className="flex min-w-0 flex-1 flex-col large-text:@max-[15em]:order-last large-text:@max-[15em]:basis-full large-text:@max-[15em]:*:whitespace-normal large-text:@max-[15em]:*:break-words">
-            <h2 id="thread-title" dir="auto" className="truncate font-heading font-bold">
+            <h2 id="thread-title" dir="auto" className="font-heading font-bold break-words">
               {lead}
             </h2>
-            <p className="truncate text-sm text-muted-foreground">
+            <p className="line-clamp-2 text-sm text-muted-foreground">
               <bdi>{thread.subject}</bdi>
               {everyone && ` · ${everyone}`}
               {thread.sectionName && ` · ${thread.sectionName}`}

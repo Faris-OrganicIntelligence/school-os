@@ -372,7 +372,7 @@ function ThreadRow({
   const last = th.messages.at(-1);
   // On hover and focus, and always where nothing hovers. Its label is also laid out, unseen, at the end of
   // the second line, so the message is cut short beside the button and never runs under it.
-  const label = "px-2.5 text-[0.8rem] font-medium whitespace-nowrap";
+  const label = "ps-1.5 text-[0.8rem] font-medium whitespace-nowrap";
   return (
     <li className="group/row relative">
       <Link
@@ -446,7 +446,7 @@ function ThreadRow({
           size="sm"
           className={cn(
             label,
-            "absolute end-3 bottom-2 large-text:static large-text:ms-auto large-text:flex [@media(hover:hover)]:not-group-focus-within/row:not-group-hover/row:opacity-0 [@media(hover:none)]:bottom-0 [@media(hover:none)]:h-11",
+            "absolute end-1 bottom-2 pe-2 large-text:static large-text:ms-auto large-text:flex [@media(hover:hover)]:not-group-focus-within/row:not-group-hover/row:opacity-0 [@media(hover:none)]:bottom-0 [@media(hover:none)]:h-11",
           )}
           aria-label={t("messages.noReplyTo", { name: lead })}
           onClick={() => onNoReply(last.id, lead)}

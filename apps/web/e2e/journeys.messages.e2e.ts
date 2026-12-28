@@ -239,7 +239,13 @@ test("on a phone No reply needed always shows, within a row's two lines (issue 7
     await expect(button).toHaveCSS("opacity", "1");
     expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     expect((await waiting.boundingBox())?.height).toBeLessThan(75);
-    if (language === "en") continue;
+    // Pressing the middle of the narrowest row opens it: the button isn't in the way.
+    if (language === "en") {
+      await teacher.setViewportSize({ width: 320, height: 640 });
+      await waiting.getByRole("link").tap();
+      await expect(sent(teacher, "Thanks, that answers it.")).toBeVisible();
+      continue;
+    }
     await button.tap();
     await expect(teacher.getByRole("button", { name: "تراجع" })).toBeVisible();
     await expect(waiting.getByRole("button")).toHaveCount(0);
@@ -251,18 +257,25 @@ test("a parent's list leads with each child and can show one child (issue 760)",
   await open(parent, "/inbox");
   const link = (name: RegExp) => parent.getByRole("main").getByRole("link", { name });
   const [layla, maryam] = [link(/^Layla · Sara Mansour/), link(/^Maryam · /)];
-  await expect(layla.first()).toBeVisible();
+  const show = async (name: string) => {
+    await parent.getByRole("group", { name: "Child" }).getByRole("button", { name }).tap();
+  };
+  const folder = async (name: string) => {
+    await parent.getByRole("combobox", { name: "Show" }).tap();
+    await parent.getByRole("option", { name, exact: true }).tap();
+  };
+  await show("Maryam");
   await expect(maryam.first()).toBeVisible();
-  const child = parent.getByRole("group", { name: "Child" });
-  await child.getByRole("button", { name: "Layla" }).tap();
+  await expect(layla).toHaveCount(0);
+  await show("Layla");
+  await expect(layla.first()).toBeVisible();
   await expect(maryam).toHaveCount(0);
-  await expect(layla.first()).toBeVisible();
   // The folders stay in reach, for that child.
-  await parent.getByRole("combobox", { name: "Show" }).tap();
-  await parent.getByRole("option", { name: "Archived" }).tap();
+  await folder("Archived");
   await expect(parent.getByText("Nothing here yet.")).toBeVisible();
-  await parent.getByRole("combobox", { name: "Show" }).tap();
-  await parent.getByRole("option", { name: "Inbox" }).tap();
-  await child.getByRole("button", { name: "All" }).tap();
-  await expect(maryam.first()).toBeVisible();
+  await folder("Starred");
+  await expect(layla.first()).toBeVisible();
+  await folder("Inbox");
+  await show("All");
+  await expect(link(/^Abdur-Rahman · /).first()).toBeVisible();
 });
