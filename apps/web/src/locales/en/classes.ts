@@ -287,7 +287,8 @@ export const classes = {
         "“\u2068{{title}}\u2069” has extra credit: it counts as {{score}} out of {{pointsPossible}}.",
     },
     teacherGives: "The teacher gives this grade. To know how it was decided, ask the teacher.",
-    finalGrade: "The teacher typed in the final grade. The family isn't told that it was typed in.",
+    finalGrade:
+      "The teacher typed in the final grade. The family sees that grade, but not what the scores come to.",
     scoresCome: "The scores below come to {{average}}.",
     held_one:
       "{{count}} of these scores isn't shown to the family yet, so the grade they see may be different.",
