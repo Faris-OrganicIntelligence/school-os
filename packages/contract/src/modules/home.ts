@@ -90,6 +90,36 @@ export const TeacherHomeData = z.object({
 });
 export type TeacherHomeData = z.infer<typeof TeacherHomeData>;
 
+/**
+ * The home screens a person can customize (issue 435). The fixed K–5 student home is not one of them:
+ * which students get it is the home module's choice, not a widget's.
+ */
+export const HomeKind = z.enum(["parent", "student", "teacher", "office"]);
+export type HomeKind = z.infer<typeof HomeKind>;
+
+/** How much one saved layout may hold: far more than any home has, and small enough to store. */
+export const HOME_LAYOUT_LIMITS = { ids: 100, idLength: 100 } as const;
+
+/** Widget ids, such as "attendance.summary". The server doesn't know them: `homeLayout` skips stale ones. */
+const WidgetIds = z
+  .array(
+    z
+      .string()
+      .max(HOME_LAYOUT_LIMITS.idLength)
+      .regex(/^[\w.:-]+$/),
+  )
+  .max(HOME_LAYOUT_LIMITS.ids);
+
+/** One person's changes to the default layout of one home (issue 438). */
+export const SavedHomeLayout = z.object({
+  order: WidgetIds.describe("Widget ids in the order the person chose."),
+  hidden: WidgetIds.describe("Hidden widgets that are shown by default. Ignored for pinned ones."),
+  added: WidgetIds.describe("Widgets the person added that are not shown by default."),
+});
+export type SavedHomeLayout = z.infer<typeof SavedHomeLayout>;
+
+const ByHome = z.object({ home: HomeKind });
+
 export const homeProcedures = {
   student: api
     .route({
@@ -106,4 +136,28 @@ export const homeProcedures = {
       summary: "What the signed-in teacher's home screen shows",
     })
     .output(TeacherHomeData),
+  layout: api
+    .route({
+      method: "GET",
+      path: "/me/home/layout/{home}",
+      summary: "The signed-in person's own changes to one of their home screens; null when none",
+    })
+    .input(ByHome)
+    .output(SavedHomeLayout.nullable()),
+  setLayout: api
+    .route({
+      method: "PUT",
+      path: "/me/home/layout/{home}",
+      summary: "Save the signed-in person's own changes to one of their home screens",
+    })
+    .input(ByHome.extend({ layout: SavedHomeLayout }))
+    .output(z.object({ ok: z.boolean() })),
+  resetLayout: api
+    .route({
+      method: "DELETE",
+      path: "/me/home/layout/{home}",
+      summary: "Put one of the signed-in person's home screens back to the default",
+    })
+    .input(ByHome)
+    .output(z.object({ ok: z.boolean() })),
 };

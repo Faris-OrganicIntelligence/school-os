@@ -1,4 +1,5 @@
 import type { SchoolHit } from "./modules/core.ts";
+import type { HomeKind, SavedHomeLayout } from "./modules/home.ts";
 import type { ParseKeys } from "i18next";
 import type { ComponentType, LazyExoticComponent } from "react";
 import { holds, sectionsHeld, type CLASS_ABILITIES } from "./abilities.ts";
@@ -112,12 +113,6 @@ export function phonePlaces<T extends { to: string }>(
   return { bar, more: items.filter((item) => !bar.some((b) => b.to === item.to)) };
 }
 
-/**
- * The home screens a person can customize (issue 435). The fixed K–5 student home is not one of them:
- * which students get it is the home module's choice, not a widget's.
- */
-export type HomeKind = "parent" | "student" | "teacher" | "office";
-
 /** A block on a home screen that a module supplies (issue 436). `home` only arranges them (ADR 0005). */
 export type ModuleWidget = {
   /** Stable and unique across modules, for example "attendance.summary". Saved layouts store it. */
@@ -138,16 +133,6 @@ export type ModuleWidget = {
   defaultShown: boolean;
   /** Lazy, so a hidden widget downloads no code (`React.lazy(() => import(...))`). */
   component: LazyExoticComponent<ComponentType>;
-};
-
-/** One person's changes to the default layout of one home (issue 438 stores it). */
-export type SavedHomeLayout = {
-  /** Widget ids in the order the person chose. */
-  order: readonly string[];
-  /** Hidden widgets that are shown by default. Ignored for pinned ones. */
-  hidden: readonly string[];
-  /** Widgets the person added that are not shown by default. */
-  added: readonly string[];
 };
 
 /** The widgets this person may use on this home, in default order. */

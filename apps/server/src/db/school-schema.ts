@@ -70,7 +70,9 @@ import {
   DEFAULT_NEWS_DAYS,
   DEFAULT_PRINT_SETTINGS,
   type PrintSettings,
+  type HomeKind,
   type QuietHours,
+  type SavedHomeLayout,
   type SchoolHours,
   type StandardCategories,
   type StandardSet,
@@ -717,6 +719,23 @@ export const authVerification = pgTable(
     ...createdUpdated,
   },
   (t) => [index().on(t.identifier)],
+);
+
+/** A person's own changes to one home screen (issue 438). No row: the default. Only they read or write it. */
+export const homeLayout = pgTable(
+  "home_layout",
+  {
+    personId: text("person_id")
+      .$type<PersonId>()
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    home: text().$type<HomeKind>().notNull(),
+    layout: jsonb().$type<SavedHomeLayout>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.home] })],
 );
 
 /** Development only: the people the View as switch offers, in order. Only the seed writes it. */
