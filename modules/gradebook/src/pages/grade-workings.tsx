@@ -116,8 +116,8 @@ function WhatCounts({ workings: { percent: total, parts } }: { workings: GradeWo
             <li key={id} className="flex flex-col gap-2 p-3">
               <div className="flex items-start gap-3 large-text:flex-wrap">
                 <div className="flex min-w-0 flex-1 flex-col large-text:min-w-24">
-                  <span className="font-medium break-words" dir="auto">
-                    {name}
+                  <span className="font-medium break-words">
+                    <bdi>{name}</bdi>
                   </span>
                   <span className="text-sm text-muted-foreground">
                     {share === 0
