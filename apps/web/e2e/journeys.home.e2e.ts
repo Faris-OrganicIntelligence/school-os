@@ -96,17 +96,13 @@ test("on a phone the main button stays at the bottom of the screen", async ({ as
   expect(gap).toBeLessThan(24);
 });
 
-// Student Home (issue 770), in a grade 8 class no other journey gives work to.
+// Student Home (issue 770), in Science 8, which no other journey gives work to.
 test("a student turns in missing work and today's work from Home, and sees only the next week", async ({
   as,
 }) => {
   const teacher = await as("staff-science");
-  const classes: {
-    section: { id: string; gradeLevel: number };
-    students: { student: { id: string } }[];
-  }[] = await (await teacher.request.get("/api/me/recipients")).json();
-  const { section, students } = classes.find((c) => c.section.gradeLevel === 8) ?? {};
-  const studentId = students?.[0]?.student.id ?? "no student";
+  const sectionId = "section-43"; // Science 8
+  const studentId = "student-20";
   const call = async (method: string, path: string, data?: object) => {
     const answer = await teacher.request.fetch(`/api${path}`, { method, ...(data && { data }) });
     expect(answer.status(), path).toBe(200);
@@ -114,11 +110,11 @@ test("a student turns in missing work and today's work from Home, and sees only 
   };
   const { categories }: { categories: { id: string }[] } = await call(
     "GET",
-    `/sections/${section?.id}/assignments`,
+    `/sections/${sectionId}/assignments`,
   );
   const setWork = async (title: string, dueAt: string, submission: string, missing = false) => {
     const { lineItem }: { lineItem: { id: string } } = await call("POST", "/assignments", {
-      sectionId: section?.id,
+      sectionId,
       categoryId: categories[0]?.id,
       title,
       kind: "homework",
