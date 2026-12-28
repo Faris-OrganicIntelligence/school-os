@@ -233,11 +233,16 @@ test("a teacher sees which families wait, and clears one by replying or with No 
   await expect(sent(teacher, "One more thing")).toBeVisible();
   await expect(group).toBeVisible();
   await expect(undo(teacher)).toHaveCount(0);
+  // Marked on the row and answered after all: the offer to undo goes away.
+  await waiting.hover();
+  await noReply(waiting).click();
+  await expect(undo(teacher)).toBeFocused();
   await box(teacher).fill("Yes, Monday");
   await box(teacher).press("Enter");
   await expect(sent(teacher, "Yes, Monday")).toBeVisible();
   await expect(group).toHaveCount(0);
   await expect(noReply(article)).toHaveCount(0);
+  await expect(undo(teacher)).toHaveCount(0);
 });
 
 test("on a phone No reply needed always shows, within a row's two lines (issue 760)", async ({

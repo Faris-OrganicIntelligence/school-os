@@ -93,8 +93,12 @@ export function InboxPage({
   const focus = useCallback((button: HTMLButtonElement | null) => button?.focus(), []);
   const searchBox = useRef<HTMLInputElement>(null);
   const rowOf = (id: string | undefined) => shown.find((th) => th.id === id);
-  // Once it needs a reply again, for a newer message or undone elsewhere, this Undo is old news.
-  if (undo && rowOf(undo.threadId)?.needsReply) setUndo(undefined);
+  // Undone elsewhere, or a newer message from either side: this Undo is old news.
+  const marked = rowOf(undo?.threadId);
+  if (undo && marked && (marked.needsReply || marked.messages.at(-1)?.id !== undo.messageId))
+    setUndo(undefined);
+  // Only a row that waits again takes the focus, and only now, never later while someone types.
+  if (restored && !rowOf(restored)?.needsReply) setRestored(undefined);
   const markNoReply = (id: string, noReplyTo: string | null, onSuccess: () => void) =>
     noReply.mutate(
       { threadId: id, noReplyTo },
@@ -292,7 +296,7 @@ export function InboxPage({
                           key={th.id}
                           thread={th}
                           selected={th.id === threadId}
-                          focused={th.id === restored && th.needsReply}
+                          focused={th.id === restored}
                           onFocused={() => setRestored(undefined)}
                           onNoReply={(messageId, name) =>
                             markNoReply(th.id, messageId, () =>
