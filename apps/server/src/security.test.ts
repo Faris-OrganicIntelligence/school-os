@@ -219,6 +219,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "core.setPrintSettings": (c) =>
       c.core.setPrintSettings({ paperSize: "a4", confidentialLine: false }),
     "core.setStaffAlerts": (c) => c.core.setStaffAlerts({ on: false }),
+    "core.setNewsDays": (c) => c.core.setNewsDays({ days: 30 }),
     "core.sections": (c) => c.core.sections({}),
     "core.roster": (c) => c.core.roster({ sectionId: A.section }),
     "core.departed": (c) => c.core.departed({ sectionId: A.section }),
@@ -1755,6 +1756,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       (c) => c.core.setPrintSettings({ paperSize: "a4", confidentialLine: false }),
     ],
     "core.setStaffAlerts": [nobody, (c) => c.core.setStaffAlerts({ on: false })],
+    "core.setNewsDays": [nobody, (c) => c.core.setNewsDays({ days: 30 })],
     "core.setHours": [nobody, (c) => c.core.setHours({ quietHours: { kind: "off" } })],
     "core.sections": [officeOnly, (c, f) => c.core.sections({ studentId: f.notTaught.student })],
     "core.roster": [officeOnly, (c, f) => c.core.roster({ sectionId: f.notTaught.id })],
@@ -2825,6 +2827,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "core.setHours": "not-logged",
     "core.setPrintSettings": "not-logged",
     "core.setStaffAlerts": "not-logged",
+    "core.setNewsDays": "not-logged",
     "core.sections": "read",
     "core.roster": "read",
     "core.departed": "read",

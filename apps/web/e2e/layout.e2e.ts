@@ -151,6 +151,7 @@ const screens: Record<string, Screen> = {
     viewer: student,
     path: (page) => firstHref(page, student, "/", "/work/"),
   },
+  "all news": { route: "/news", viewer: parent, path: "/news" },
   "weekly memo": { route: "/memo", viewer: principal, path: "/memo" },
   classes: { route: "/classes", viewer: teacher, path: "/classes" },
   students: { route: "/students", viewer: principal, path: "/students" },

@@ -198,7 +198,7 @@ function ChildOverview({ child }: { child: Person & { left?: true | undefined } 
         <div className="flex flex-col gap-8">
           <PageSection title={t("home.announcements")}>
             {announcements.data ? (
-              <AnnouncementList items={announcements.data} today={me.today} />
+              <AnnouncementList onHome items={announcements.data} today={me.today} />
             ) : announcements.isError ? (
               <QueryError kind={errorKind(announcements.error)} onRetry={announcements.refetch} />
             ) : (

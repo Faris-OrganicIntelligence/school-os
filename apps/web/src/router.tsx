@@ -29,6 +29,7 @@ const ProjectsPage = lazy(
   () => import("@school-os/module-projects/pages/projects.tsx"),
   "ProjectsPage",
 );
+const NewsPage = lazy(() => import("@school-os/module-home/pages/news.tsx"), "NewsPage");
 const MemoPage = lazy(() => import("@school-os/module-home/pages/memo.tsx"), "MemoPage");
 const HomePage = lazy(() => import("@school-os/module-home/pages/home.tsx"), "HomePage");
 const WorkPage = lazy(() => import("@school-os/module-home/pages/work.tsx"), "WorkPage");
@@ -146,6 +147,13 @@ const memoRoute = createRoute({
     const { week } = memoRoute.useSearch();
     return <MemoPage key={week} initialWeek={week} />;
   }),
+});
+
+// All the news a person was sent; Home links here (issue 771).
+const newsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/news",
+  component: NewsPage,
 });
 
 // The places a phone's bottom menu has no room for (issue 840).
@@ -547,6 +555,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   workRoute,
   memoRoute,
+  newsRoute,
   moreRoute,
   quietHoursRoute,
   classesRoute,

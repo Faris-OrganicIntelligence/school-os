@@ -33,7 +33,7 @@ export const home = {
     const [found, grades, announcements, events] = await Promise.all([
       todoFor(context, { studentId }),
       studentGradesFor(context, { studentId }),
-      announcementsFor(context, { studentId }),
+      announcementsFor(context, { studentId, onHome: true }),
       eventsFor(context, today, nextWeek, studentId),
     ]);
     const todo = found.filter(
