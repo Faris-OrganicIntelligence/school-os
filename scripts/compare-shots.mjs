@@ -54,7 +54,8 @@ function side(label, file, boxes) {
   if (!inside(view, whole))
     usage(`--crop is outside ${file} (${whole.width} by ${whole.height} pixels).`);
   const marks = boxes.map(area).map((box) => {
-    if (!inside(box, view)) usage(`the box ${Object.values(box)} is outside what ${file} shows.`);
+    if (!inside(box, view))
+      usage(`the box ${Object.values(box).join(",")} is outside what ${file} shows.`);
     return `<i style="left:${box.x - view.x}px;top:${box.y - view.y}px;width:${box.width}px;height:${box.height}px"></i>`;
   });
   return `<figure><figcaption>${label}</figcaption><div style="width:${view.width}px;height:${view.height}px">
