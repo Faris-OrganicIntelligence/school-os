@@ -28,11 +28,14 @@ export function GradeList({
             <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-secondary text-lg font-semibold text-secondary-foreground">
               {g.letter ?? "–"}
             </span>
-            <span className="flex min-w-0 flex-1 flex-col large-text:break-words large-text:@max-[12em]:basis-full large-text:@max-[12em]:*:whitespace-normal">
-              <span className="truncate font-medium">{g.section.courseName}</span>
-              <span className="truncate text-sm text-muted-foreground">
+            {/* Names wrap: cut short in Arabic, an English one loses its first letters. */}
+            <span className="flex min-w-0 flex-1 flex-col break-words large-text:@max-[12em]:basis-full">
+              <span className="font-medium">
+                <bdi>{g.section.courseName}</bdi>
+              </span>
+              <span className="text-sm text-muted-foreground">
                 {g.percent === null ? t("grades.noneYet") : percent(g.percent)} ·{" "}
-                {g.teacherNames.join(", ")}
+                <bdi>{g.teacherNames.join(", ")}</bdi>
               </span>
             </span>
             {g.missingCount > 0 && (

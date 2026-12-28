@@ -169,7 +169,7 @@ const classesRoute = createRoute({
   validateSearch: z.object({ student: id }),
   component: showing(
     { preload: () => Promise.all([ClassesPage.preload?.(), FamilyClassesPage.preload?.()]) },
-    function Classes() {
+    function Classes(): ReactNode {
       const { student } = classesRoute.useSearch();
       const me = useMe();
       // Staff see their own classes, and a child of theirs only when the address names one.
@@ -210,7 +210,7 @@ const gradesRoute = createRoute({
   path: "/grades",
   // Families' grades until issue 800. Old links and bookmarks open the same child and class.
   validateSearch: z.object({ student: id, class: id }),
-  component: function Grades() {
+  component: function Grades(): ReactNode {
     const search = gradesRoute.useSearch();
     const me = useMe();
     const student = me.students.find((s) => s.id === search.student) ?? me.students[0];
