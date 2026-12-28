@@ -221,6 +221,7 @@ const screens: Record<string, Screen> = {
     viewer: teacher,
     path: async (page) => `${await someClass(page)}/discussions`,
   },
+  "old grades address": { route: "/grades", viewer: parent, path: "/grades" },
   "family classes": { route: "/classes", viewer: parent, path: "/classes" },
   "parent units": { route: "/units", viewer: parent, path: "/units" },
   "family class page": {

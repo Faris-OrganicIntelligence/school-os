@@ -71,6 +71,11 @@ async function readClass(page: Page, who: { child?: string; size: "computer" | "
     counts.getByText(/Trade routes.* is missing, so it counts as 0 out of/),
   ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Its path leads to the class, and to the list of the same child's classes.
+  const list = who.child ? /\/classes\?student=student-demo-10$/ : /\/classes$/;
+  await main.getByRole("link", { name: "Classes" }).click();
+  await expect(page).toHaveURL(list);
+  await page.goBack();
   await main.getByRole("link", { name: "World History" }).click();
   await expect(page).toHaveURL(classPage);
 

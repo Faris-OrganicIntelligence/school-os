@@ -48,7 +48,7 @@ export function GradeWorkingsPage({
                 staff ? (
                   <Link to="/classes/$sectionId/grades" params={{ sectionId: section.id }} />
                 ) : (
-                  <Link to="/grades" search={{ student: studentId, class: section.id }} />
+                  <Link to="/classes" search={{ student: own ? undefined : studentId }} />
                 )
               }
             >
