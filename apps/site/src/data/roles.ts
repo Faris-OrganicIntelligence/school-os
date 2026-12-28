@@ -36,7 +36,7 @@ export const roles = [
     demoPerson: "student-demo-7",
     line: "See what is missing, what is due next and recent grades.",
     shot: { light: studentLight, dark: studentDark, phone: studentPhone },
-    alt: "A grade 7 student's home screen: 'Needs you' with missing work first, then the next week's work and events by day, then recent grades and announcements.",
+    alt: "A grade 7 student's home screen: 'Needs you' with missing work first, then the next week's work and events by day.",
   },
   {
     id: "principal",
