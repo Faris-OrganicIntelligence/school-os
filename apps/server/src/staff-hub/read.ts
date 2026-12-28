@@ -272,6 +272,9 @@ function describe(
     canReply: a.canReply,
     canManage: a.canManage,
     canModerate: a.canModerate,
+    canResolve: a.canResolve,
+    canReopen: a.canReopen,
+    canDecide: a.canDecide,
     resolvedAt: a.resolvedAt,
     resolvedBy: topic.resolvedBy,
     summary: topic.summary,
@@ -533,6 +536,7 @@ export async function activity(
       const a = audience(d, topic);
       return {
         title: topic.title,
+        resolved: a.resolvedAt !== null,
         decision: page[i]?.decision ?? null,
         channelId: topic.channelId,
         participants:
@@ -877,7 +881,8 @@ export const follows = (person: SQL, x: SQL, state: SQL) =>
  * Needs you (issue 748), one message of each conversation: an unanswered channel mention if there is
  * one, else the newest. A mention or direct message waits, read or
  * not, until the viewer writes after it or says no reply is needed. A reply in a conversation they
- * started waits only until read. The same visibility and history rules as the inbox. The front page
+ * started waits only until read. Nothing waits in a conversation someone resolved, until it is
+ * reopened (issue 753); one that closed by itself still waits. The same visibility and history rules as the inbox. The front page
  * and the teacher Home (issue 766) both show these.
  */
 export async function waiting(db: SchoolDb, d: HubDirectory) {
@@ -910,6 +915,7 @@ export async function waiting(db: SchoolDb, d: HubDirectory) {
           union select ${s.topicId} from ${s} where ${s.personId} = ${me} and ${s.keptSeqs} <> '{}'
           union select ${h.id} from ${h} where ${arrayContains(h.participants, [me])} or ${h.createdBy} = ${me})`,
         visible(d),
+        isNull(h.resolvedAt),
         ne(m.senderId, me),
         readableMessage(d),
         or(

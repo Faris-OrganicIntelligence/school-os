@@ -3471,10 +3471,9 @@ test.describe("Staff Hub", () => {
     await expect(retained).toHaveCount(0);
     await moderate("Unlock replies");
     await reappears();
-    await button(page, "Resolve").click();
-    await dialog.getByRole("button", { name: "Resolve", exact: true }).click();
+    await page.getByRole("button", { name: /^Resolve for everyone/ }).click();
     await expect(retained).toHaveCount(0);
-    await button(page, "Reopen").click();
+    await button(page, "Reopen and reply").click();
     await reappears();
     await colleague.unroute("**/rpc/staffHub/send");
     await colleague.reload();
@@ -3490,10 +3489,11 @@ test.describe("Staff Hub", () => {
     await expect(panel).toContainText("No messages waiting to send");
     await colleague.keyboard.press("Escape");
     const decision = "Keep the new gate closed until noon";
-    await button(page, "Resolve").click();
-    await box(page, "Summary (optional)").fill(decision);
-    await dialog.getByRole("button", { name: "Resolve", exact: true }).click();
-    await expect(button(page, "Reopen")).toBeVisible();
+    await page.getByRole("button", { name: /^Resolve for everyone/ }).click();
+    await button(page, "What was decided?").click();
+    await box(page, "What was decided?").fill(decision);
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(button(page, "Reopen and reply")).toBeVisible();
     await go(colleague, "/staff-hub");
     const search = colleague.getByRole("searchbox", { name: "Search messages" });
     await search.fill(source);
@@ -3981,14 +3981,16 @@ test.describe("Staff Hub", () => {
     await row.getByRole("button", { name: /South courtyard/ }).click();
     await row.getByRole("button", { name: "Change vote" }).click();
     await expect(row.getByRole("button", { name: /South courtyard.*1 vote$/ })).toBeVisible();
-    await button(page, "Resolve").click();
-    await box(page, "Summary (optional)").fill("Meet in the south courtyard.");
+    await button(page, "Resolve for everyone in All staff").click();
+    await button(page, "What was decided?").click();
+    await box(page, "What was decided?").fill("Meet in the south courtyard.");
+    await page.getByText(/^Choose the messages behind it/).click();
     await page.getByRole("checkbox", { name: /Where should we meet/ }).check();
-    await page.getByRole("dialog").getByRole("button", { name: "Resolve" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
     await page.getByText("Supporting messages (1)", { exact: true }).click();
     await page.getByRole("button", { name: /Message 1 · Where should we meet/ }).click();
     await expect(page.getByText("Where should we meet?", { exact: true }).first()).toBeVisible();
-    await expect(button(page, "Reopen")).toBeVisible();
+    await expect(button(page, "Reopen and reply")).toBeVisible();
     await expect(box(page, "Reply to " + subject)).toHaveCount(0);
     await button(page, "React").click();
     await button(page, "React with ✅").click();
@@ -3997,16 +3999,17 @@ test.describe("Staff Hub", () => {
       .getByRole("searchbox", { name: "Search messages" })
       .fill("Meet in the south courtyard");
     await page.getByRole("button", { name: /All staff · Choose a lunch meeting place/ }).click();
-    await button(page, "Reopen").click();
-    await expect(box(page, "Reply to " + subject)).toBeVisible();
-    await button(page, "Resolve").click();
-    await box(page, "Summary (optional)").fill("Meet in the dining hall instead.");
-    await page.getByRole("dialog").getByRole("button", { name: "Resolve" }).click();
+    await button(page, "Reopen and reply").click();
+    await expect(box(page, "Reply to " + subject)).toBeFocused();
+    await button(page, "Resolve for everyone in All staff").click();
+    await button(page, "What was decided?").click();
+    await box(page, "What was decided?").fill("Meet in the dining hall instead.");
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
     await expect(
       page.getByText("Meet in the dining hall instead.", { exact: true }).first(),
     ).toBeVisible();
-    // The resolve dialog keeps keyboard focus until it has finished closing.
-    await expect(button(page, "Reopen")).toBeFocused();
+    // The note's dialog keeps keyboard focus until it has finished closing.
+    await expect(button(page, "Edit what was decided")).toBeFocused();
     await page.keyboard.press("ControlOrMeta+k");
     const palette = page.getByRole("dialog", { name: "Search or jump to" });
     await expect(palette).toBeVisible();
