@@ -8,7 +8,7 @@ import {
   type HomeMessage,
 } from "@school-os/contract";
 import { hubPlain } from "@school-os/contract/staff-text";
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { authed, isStaff, schoolWide, type SignedIn } from "./access.ts";
 import { announcementsFor } from "./announcements.ts";
 import { todoFor, toGradeFor } from "./assignments.ts";
@@ -24,6 +24,7 @@ import { directory } from "./staff-hub/access.ts";
 import { PAGE, waiting } from "./staff-hub/read.ts";
 
 const os = authed;
+const saved = t.homeLayout;
 
 export const home = {
   student: os.home.student.handler(async ({ context }) => {
@@ -122,6 +123,32 @@ export const home = {
       },
       messages: [...(await familyMessages(context, threads)), ...mentions],
     };
+  }),
+
+  // A person's own layout (issue 438). No call takes a person: each reaches only the signed-in one's.
+  // The principal's view-only "View as" (#286) isn't built; it has to refuse these two writes too.
+  layout: os.home.layout.handler(async ({ context: { db, viewer }, input }) => {
+    const [row] = await db
+      .select({ layout: saved.layout })
+      .from(saved)
+      .where(and(eq(saved.personId, viewer.id), eq(saved.home, input.home)));
+    return row?.layout ?? null;
+  }),
+
+  setLayout: os.home.setLayout.handler(async ({ context: { db, viewer }, input }) => {
+    await db
+      .insert(saved)
+      .values({ personId: viewer.id, ...input })
+      .onConflictDoUpdate({
+        target: [saved.personId, saved.home],
+        set: { layout: input.layout, updatedAt: sql`now()` },
+      });
+    return { ok: true };
+  }),
+
+  resetLayout: os.home.resetLayout.handler(async ({ context: { db, viewer }, input }) => {
+    await db.delete(saved).where(and(eq(saved.personId, viewer.id), eq(saved.home, input.home)));
+    return { ok: true };
   }),
 };
 

@@ -136,6 +136,8 @@ const HARD_DELETE_ALLOWED = new Set([
   "closedGradingRules",
   "conferenceSlot",
   "staffLinkPin",
+  // How a person arranged their own Home, no school record; back to the default (issue 438).
+  "homeLayout",
   // An address of a file kept elsewhere, not a school record; removing it is redone by adding it again.
   "staffLink",
   // A cleared lunch order, and a menu option nobody ordered (issue 487).

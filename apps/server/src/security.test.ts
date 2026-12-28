@@ -431,6 +431,10 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       }),
     "home.student": (c) => c.home.student(),
     "home.teacher": (c) => c.home.teacher(),
+    "home.layout": (c) => c.home.layout({ home: "office" }),
+    "home.setLayout": (c) =>
+      c.home.setLayout({ home: "office", layout: { order: [], hidden: [], added: [] } }),
+    "home.resetLayout": (c) => c.home.resetLayout({ home: "office" }),
     "units.list": (c) => c.units.list({ sectionId: "any" }),
     "units.save": (c) => c.units.save({ sectionId: "any", title: "x", hidden: false, items: [] }),
     "units.move": (c) => c.units.move({ id: "any", direction: "up" }),
@@ -2248,6 +2252,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "incidents.reportClient": [everyone],
     "home.student": [{ ...officeOnly, student: "yes" }],
     "home.teacher": [everyone],
+    "home.layout": [everyone],
+    "home.setLayout": [everyone],
+    "home.resetLayout": [everyone],
     "units.list": [officeOnly, (c, f) => c.units.list({ sectionId: f.notTaught.id })],
     "units.save": [
       nobody,
@@ -2979,6 +2986,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "incidents.reportClient": "not-logged", // Holds nothing about a person.
     "home.student": "read",
     "home.teacher": "read",
+    "home.layout": "read",
+    "home.setLayout": "self",
+    "home.resetLayout": "self",
     "units.list": "read",
     "units.save": "not-logged", // Like creating an assignment.
     "units.move": "not-logged",
