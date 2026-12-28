@@ -321,6 +321,12 @@ describePostgres("closed grading periods on PostgreSQL", () => {
     const typed = await everywhere();
     expect(typed.shown).toEqual(Array(5).fill(91));
     expect(typed.workings).toEqual([66, undefined, undefined]);
+    // The family then sees the typed grade whatever is held, so no held score makes theirs differ.
+    await teacher.assignments.setPosted({ ...held, posted: false });
+    const both = await everywhere();
+    expect(both.shown).toEqual(Array(5).fill(91));
+    expect(both.pages[0]!.student?.heldScores).toBe(0);
+    await teacher.assignments.setPosted({ ...held, posted: true });
     // The same number as the scores hides nothing.
     await teacher.gradebook.setFinalGrade({ ...final, percent: 66 });
     await same(66);

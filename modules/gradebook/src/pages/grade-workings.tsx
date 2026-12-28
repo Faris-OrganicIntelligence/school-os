@@ -102,11 +102,12 @@ export function GradeWorkingsPage({
 
 function WhatCounts({ workings: { percent: total, parts } }: { workings: GradeWorkings }) {
   const { t } = useTranslation();
-  const weighted = parts.filter((p) => p.share > 0).length > 1;
   return (
     <PageSection
       title={t("classes.workings.whatCounts")}
-      description={t(weighted ? "classes.workings.weighted" : "classes.workings.pointsOnly")}
+      description={t(
+        parts.length > 1 ? "classes.workings.weighted" : "classes.workings.pointsOnly",
+      )}
     >
       <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
         {parts.map(({ id, name, share, shareNow, points, reasons }) => {

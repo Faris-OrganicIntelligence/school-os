@@ -216,7 +216,7 @@ export const ClassPage = z.object({
     .object({
       name: z.string(),
       lastDay: z.string().optional(),
-      /** Scores that count here and that the family can't see yet, so their grade may differ. */
+      /** Scores that count here and that the family can't see yet, so their grade may differ; 0 with a typed final grade. */
       heldScores: z.number().int(),
     })
     .optional(),

@@ -1404,7 +1404,10 @@ export const gradebook = {
         student: {
           name: `${who.givenName} ${who.familyName}`,
           ...(who.leftOn && who.leftOn <= context.today && { lastDay: lastDayOf(who.leftOn) }),
-          heldScores: shown.filter((r) => hidden.has(r.lineItemId) && counts(r)).length,
+          heldScores:
+            final === undefined
+              ? shown.filter((r) => hidden.has(r.lineItemId) && counts(r)).length
+              : 0,
         },
       }),
       teacherNames: section.teacherIds.flatMap((id) => {
