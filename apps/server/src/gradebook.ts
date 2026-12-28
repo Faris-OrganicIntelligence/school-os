@@ -20,6 +20,7 @@ import {
   type GradingRules,
   type GradingSettings,
   handInStatus,
+  comesInHere,
   handsInOnline,
   holds,
   isScheduled,
@@ -1428,7 +1429,7 @@ export const gradebook = {
             turnIn:
               workStatus(result) !== "missing"
                 ? ("handedIn" as const)
-                : inApp && (mode === "online" || mode === "quiz" || mode === "discussion")
+                : inApp && comesInHere(mode)
                   ? ("online" as const)
                   : ("teacher" as const),
             comment: commentOf(result),

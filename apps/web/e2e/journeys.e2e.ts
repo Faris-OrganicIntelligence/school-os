@@ -98,10 +98,10 @@ async function newAssignment(page: Page, title: string, kind?: { type: string; h
   return new URL(page.url()).pathname;
 }
 
-/** The student's To do link for `title`, from their home. */
+/** The student's link for work called `title`, from what waits or comes up on their Home. */
 async function openTodo(page: Page, title: string) {
   await page
-    .getByRole("region", { name: "To do" })
+    .getByRole("region", { name: /^(Needs you|Coming up)/ })
     .getByRole("link", { name: new RegExp(title) })
     .click();
   await expect(page).toHaveURL(/\/work\//);
@@ -4460,7 +4460,7 @@ test.describe("role isolation", () => {
   test("a K-5 student gets the simple home", async ({ page }) => {
     await start(page, "student-demo-k5");
     await expect(page.getByRole("heading", { name: /^Hi, Maryam!/ })).toBeVisible();
-    await expect(page.getByRole("region", { name: "To do" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: /^(Needs you|Coming up)/ })).toHaveCount(0);
   });
 
   for (const [language, group, dueSoon, anyDueSoon] of [

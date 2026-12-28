@@ -34,7 +34,8 @@ export function HomePage({
 }) {
   const { person } = useMe();
   if (announcementId) return <AnnouncementSource id={announcementId} />;
-  if (hasRole(person, "student")) return isK5(person) ? <K5Home /> : <StudentHome />;
+  if (hasRole(person, "student"))
+    return isK5(person) ? <K5Home /> : <StudentHome manifests={manifests} />;
   if (hasRole(person, "teacher")) return <TeacherHome manifests={manifests} />;
   // Staff who are also parents open to their work; their children are under Classes (issues 119, 800),
   // except a child of theirs who is away today, whom each staff Home shows (issue 769).

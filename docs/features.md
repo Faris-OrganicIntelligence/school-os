@@ -225,7 +225,7 @@ Modules are listed in the order the [roadmap](roadmap.md) proposes to build them
 | Attachments | The teacher attaches links and files. | T | Canvas, Classroom | pilot | Working |
 | Ways to hand in | Students upload a file, type text, send a link, hand in on paper, or nothing. | 612, T | Canvas, Classroom | pilot | Working |
 | Grade and comment | The teacher opens each piece of work, gives a score and a comment, and returns it. | T, 612 | Canvas, Classroom | pilot | Working |
-| Due soon list | Students see what is due, with missing work first. | 612 | Canvas, Classroom | pilot | Working |
+| Due soon list | Students see work due today and missing work first, then the next week by day. | 612 | Canvas, Classroom | pilot | Working |
 | Parent view of work | Parents see what is due and what is missing for each child. | P | Canvas (Classroom sends emails only) | pilot | Working |
 | Different due dates | A due date can differ for one section or one student. | T | Canvas | beta | Working |
 | Schedule and reuse | A teacher posts an assignment later, or reuses it in another class. | T | Canvas, Classroom | beta | Working |

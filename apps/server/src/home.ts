@@ -1,6 +1,8 @@
 // Each home screen in one request, built from the same reads as the screens they link to, so the
 // same permission checks apply (issue 445). Lists are cut to what the screen shows (HOME_LIMITS).
 import {
+  comesInHere,
+  handsInOnline,
   HOME_LIMITS,
   scoreAsCounted,
   usesStaffHub,
@@ -9,7 +11,7 @@ import {
 } from "@school-os/contract";
 import { hubPlain } from "@school-os/contract/staff-text";
 import { inArray } from "drizzle-orm";
-import { authed, isStaff, schoolWide, type SignedIn } from "./access.ts";
+import { authed, isStaff, schoolWide, sectionIdsOf, type SignedIn } from "./access.ts";
 import { announcementsFor } from "./announcements.ts";
 import { todoFor, toGradeFor } from "./assignments.ts";
 import { eventsFor } from "./calendar.ts";
@@ -27,12 +29,15 @@ const os = authed;
 
 export const home = {
   student: os.home.student.handler(async ({ context }) => {
-    const studentId = context.viewer.id;
-    const [todo, grades, announcements, events] = await Promise.all([
+    const { db, today, viewer } = context;
+    const studentId = viewer.id;
+    const nextWeek = addDays(today, 7);
+    const [todo, classesNow, grades, announcements, events] = await Promise.all([
       todoFor(context, { studentId }),
+      sectionIdsOf(db, studentId, "student", today),
       studentGradesFor(context, { studentId }),
       announcementsFor(context, { studentId }),
-      eventsFor(context, context.today, addDays(context.today, 21), studentId),
+      eventsFor(context, today, nextWeek, studentId),
     ]);
     const recentGrades = grades
       .flatMap((g) =>
@@ -46,10 +51,17 @@ export const home = {
       .sort((a, b) => (b.result.gradedAt ?? "").localeCompare(a.result.gradedAt ?? ""))
       .slice(0, HOME_LIMITS.grades);
     return {
-      todo,
+      todo: todo
+        .filter((x) => x.state !== "done" && x.lineItem.dueAt.slice(0, 10) <= nextWeek)
+        .map((x) => ({
+          ...x,
+          // The same rule as a class's page (gradebook.classPage).
+          canTurnIn:
+            handsInOnline(viewer) && classesNow.includes(x.section.id) && comesInHere(x.submission),
+        })),
       recentGrades,
       announcements: announcements.slice(0, HOME_LIMITS.announcements),
-      events: events.slice(0, HOME_LIMITS.events),
+      events: events.filter((e) => !e.workKind),
     };
   }),
 

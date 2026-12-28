@@ -9,10 +9,15 @@ import { LineItem, Result, ScoreAsCounted } from "./gradebook.ts";
 // One request per home screen, carrying only what the screen shows (issue 445).
 
 /** How many of each list a home screen shows; the server sends no more. */
-export const HOME_LIMITS = { grades: 5, announcements: 3, events: 4 } as const;
+export const HOME_LIMITS = { grades: 5, announcements: 3 } as const;
 
 export const StudentHomeData = z.object({
-  todo: z.array(TodoItem),
+  /** Missing work, and what is due from today to a week from now; none of it turned in. */
+  todo: z.array(
+    TodoItem.extend({
+      canTurnIn: z.boolean().describe("The student can still hand it in in the app."),
+    }),
+  ),
   /** The newest graded work across every class. */
   recentGrades: z.array(
     z.object({
@@ -24,7 +29,7 @@ export const StudentHomeData = z.object({
     }),
   ),
   announcements: z.array(AnnouncementCard),
-  /** The next three weeks. */
+  /** Today and the next week, without schoolwork: that is in `todo`. */
   events: z.array(CalendarEvent),
 });
 export type StudentHomeData = z.infer<typeof StudentHomeData>;

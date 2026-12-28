@@ -316,6 +316,12 @@ describePostgres("server on PostgreSQL", () => {
     const page = () => student.gradebook.classPage({ studentId, sectionId });
     const missing = (await page()).missing;
     expect(missing.map((m) => m.turnIn)).toContain("online");
+    // Home says the same about each piece (issue 770).
+    const onHome = async () =>
+      (await student.home.student()).todo.flatMap((x) =>
+        x.section.id === sectionId && x.state === "overdue" ? [x.canTurnIn] : [],
+      );
+    expect(await onHome()).toEqual(missing.map((m) => m.turnIn === "online"));
     const membership = and(
       eq(t.sectionMember.sectionId, sectionId),
       eq(t.sectionMember.personId, studentId),
@@ -326,6 +332,7 @@ describePostgres("server on PostgreSQL", () => {
       const left = (await page()).missing;
       expect(left).toHaveLength(missing.length);
       expect(left.map((m) => m.turnIn)).not.toContain("online");
+      expect(await onHome()).not.toContain(true);
     } finally {
       await db.update(t.sectionMember).set(seeded!).where(membership);
     }
@@ -393,7 +400,18 @@ describePostgres("server on PostgreSQL", () => {
     const student = server(DEMO.student612);
     const studentId = DEMO.student612;
     const home = await student.home.student();
-    expect(home.todo).toEqual(await student.assignments.todo({ studentId }));
+    const { today } = await student.core.me();
+    const { addDays } = await import("./clock.ts");
+    const nextWeek = addDays(today, 7);
+    const todo = await student.assignments.todo({ studentId });
+    const shown = todo.filter(
+      (x) => x.state !== "done" && x.lineItem.dueAt.slice(0, 10) <= nextWeek,
+    );
+    expect(shown.length).toBeLessThan(todo.filter((x) => x.state !== "done").length);
+    expect(home.todo.map(({ canTurnIn: _, ...x }) => x)).toEqual(shown);
+    // Today and the next week, all of it, without the schoolwork that is in `todo`.
+    const week = await student.calendar.events({ from: today, to: nextWeek, studentId });
+    expect(home.events).toEqual(week.filter((e) => !e.workKind));
     const announcements = await student.announcements.list({ studentId });
     expect(home.announcements).toEqual(announcements.slice(0, HOME_LIMITS.announcements));
     const recent = (await student.gradebook.studentGrades({ studentId })).flatMap((g) => g.recent);
