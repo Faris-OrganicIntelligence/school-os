@@ -9,7 +9,6 @@ import { ORPCError } from "@orpc/server";
 import {
   holds,
   meetsOn,
-  periodOn,
   runsGroup,
   StudentGroup,
   TAKE_WINDOW_DAYS,
@@ -36,7 +35,7 @@ import {
 import { absenceReasons, awayMark, reasonsBetween } from "./absence-reasons.ts";
 import * as audit from "./audit.ts";
 import { addDays, noSchoolDays, school } from "./clock.ts";
-import { toPerson } from "./core.ts";
+import { periodStart, toPerson } from "./core.ts";
 import { excluded, schoolSchema as t, type SchoolDb } from "./db/index.ts";
 import { callOffs, daysOff, leftToOffice, settingsOf, toGroup } from "./groups.ts";
 import { noticeText } from "./notice-text.ts";
@@ -346,12 +345,10 @@ const REGISTER_MAX_DAYS = 366;
 
 /** A student's daily marks in this grading period (attendance.forStudent, home.parent). */
 export async function attendanceOf(context: SignedIn, studentId: PersonId) {
-  const { db } = context;
+  const { db, today } = context;
   await can.seeStudent(context, studentId);
-  const today = context.today;
-  const periods = await db.select().from(t.gradingPeriod).orderBy(asc(t.gradingPeriod.startsOn));
-  // This grading period only, as the contract says; the last year when today is in none.
-  const from = periodOn(periods, today)?.startsOn ?? addDays(today, -365);
+  // This grading period only, as the contract says.
+  const from = await periodStart(db, today);
   const rows = await db
     .select()
     .from(m)

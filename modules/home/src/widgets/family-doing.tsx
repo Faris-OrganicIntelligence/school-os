@@ -1,6 +1,7 @@
 import type { HomeChild } from "@school-os/contract";
 import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon } from "lucide-react";
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { PageSection } from "@school-os/ui/components/page";
 import { firstName } from "@school-os/ui/lib/format";
@@ -30,8 +31,14 @@ export default function FamilyDoing() {
       excused > 0 && t("home.family.excused", { count: excused }),
       absent + tardy + excused === 0 && t("home.family.noneAway"),
     ]
-      .filter(Boolean)
-      .join(" · ");
+      .filter((part) => typeof part === "string")
+      .map((part, i) => (
+        // Each on its own, so a grade letter never pulls the next count over in Arabic.
+        <Fragment key={part}>
+          {i > 0 && " · "}
+          <bdi>{part}</bdi>
+        </Fragment>
+      ));
   };
   return (
     <PageSection title={t("home.family.doing")} description={t("home.thisQuarter")}>

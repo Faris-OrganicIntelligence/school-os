@@ -220,6 +220,17 @@ describePostgres("Home in one call", () => {
     });
     await parent.conferences.cancel({ slotId: slot.id });
     expect(await waiting()).toEqual([RAHMAN, DEMO.studentHigh]);
+    // Once it was held, the days of conferences still to come ask for no second one.
+    const { conferenceSlot } = index.schoolSchema;
+    await index.schoolDb(dbs.url("school")).insert(conferenceSlot).values({
+      id: "conference-held",
+      schoolId: slot.schoolId,
+      teacherId: slot.teacherId,
+      studentId: RAHMAN,
+      startsAt: "2026-12-08T13:00:00",
+      endsAt: "2026-12-08T13:15:00",
+    });
+    expect(await waiting()).toEqual([DEMO.studentHigh]);
   });
 
   it("leaves a child's work and grades out for a guardian who may not see them", async () => {

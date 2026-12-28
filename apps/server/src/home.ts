@@ -27,8 +27,8 @@ import { announcementsFor, reachedChildren } from "./announcements.ts";
 import { todoFor, toGradeFor } from "./assignments.ts";
 import { eventsFor } from "./calendar.ts";
 import { attendanceOf, registersOf } from "./attendance.ts";
-import { addDays, schoolNow, wallTimeIn } from "./clock.ts";
-import { visibleSlots } from "./conferences.ts";
+import { addDays, wallTimeIn } from "./clock.ts";
+import { conferencesToBook, visibleSlots } from "./conferences.ts";
 import { peopleById, sectionsFor } from "./core.ts";
 import { schoolSchema as t } from "./db/index.ts";
 import { studentGradesFor } from "./gradebook.ts";
@@ -68,20 +68,20 @@ export const home = {
   }),
 
   parent: os.home.parent.handler(async ({ context }): Promise<ParentHomeData> => {
-    const { db, today, viewer } = context;
+    const { today, viewer } = context;
     can.openParentHome(viewer);
     const nextWeek = addDays(today, 7);
     const links = (await factsOf(context)).children;
     const ids = links.map((c) => c.studentId);
-    const [children, reached, events, announcements, slots, now, threads] = await Promise.all([
+    const [children, reached, events, announcements, slots, threads] = await Promise.all([
       Promise.all(links.map((c) => childOnHome(context, c, nextWeek))),
       reachedChildren(context, ids),
       eventsFor(context, today, nextWeek),
       announcementsFor(context, {}),
       visibleSlots(context),
-      schoolNow(db),
       threadsOf(context),
     ]);
+    const toBook = await conferencesToBook(context, slots);
     const booked = new Map<string, PersonId>(
       slots.flatMap((s) =>
         s.booking ? [[`${CONFERENCE_EVENT}${s.id}`, s.booking.studentId] as const] : [],
@@ -103,11 +103,8 @@ export const home = {
     );
     return {
       children: children.map((c) => {
-        const mine = slots.filter((s) => s.studentIds.includes(c.studentId));
-        const open = mine.find((s) => !s.booking && s.startsAt > now);
-        return open && !mine.some((s) => s.booking?.studentId === c.studentId)
-          ? { ...c, conferencesFrom: open.startsAt }
-          : c;
+        const conferencesFrom = toBook.get(c.studentId);
+        return conferencesFrom ? { ...c, conferencesFrom } : c;
       }),
       messages: await messagesAbout(context, threads, ids),
       // Schoolwork is in each child's own list, on their own due date.
