@@ -131,8 +131,9 @@ export function useWriterWords() {
 /**
  * What a conversation is called (issue 760). `lead` is every child it is about: first names for the
  * family, full names for staff. `who` is the other side, for a row: the staff member for the family, the
- * parents for staff. `everyone` is all a reply reaches now, for the open conversation (issue 972). One
- * that names no child leads with the other side.
+ * parents for staff, after the `role` "Parent". `everyone` is all a reply reaches now, for the open
+ * conversation (issue 972). One that names no child leads with the other side. `writer` is the other
+ * parent when they wrote last, so a row never reads as if the staff member did.
  */
 export function useThreadNames() {
   const { t, i18n } = useTranslation();
@@ -147,24 +148,26 @@ export function useThreadNames() {
     // The staff member stays named after they leave: they wrote it.
     const side = family ? notMe.slice(0, 1) : others;
     const parents = !family && others.length > 0 && others.every((p) => isParent(thread, p));
-    const withRole = (text: string) => (parents ? `${t("messages.parent")} · ${text}` : text);
+    const role = parents ? t("messages.parent") : null;
+    const last = notMe.find((p) => p.id === thread.messages.at(-1)?.authorId);
+    const writer = family && last && last.id !== side[0]?.id ? firstName(last) : null;
     const children = thread.about?.children;
     if (!children)
       return {
         lead: names(side),
-        who: parents ? t("messages.parent") : null,
-        everyone: parents
-          ? t("messages.parent")
-          : family && others.length > 1
-            ? names(others)
-            : null,
+        role,
+        who: null,
+        everyone: family && others.length > 1 ? names(others) : null,
+        writer,
       };
     return {
       lead: family
         ? new Intl.ListFormat(i18n.language).format(children.map(firstName))
         : nameList(children),
-      who: withRole(names(side)),
-      everyone: withRole(names(others)),
+      role,
+      who: names(side),
+      everyone: names(others),
+      writer,
     };
   };
 }

@@ -206,6 +206,20 @@ test("a teacher sees which families wait, and clears one by replying or with No 
   await expect(group).toBeVisible();
   await noReply(waiting).click();
   await expect(group).toHaveCount(0);
+  // Undo with the row searched away: the focus goes to the search and stays there as they type on.
+  const search = teacher.getByRole("searchbox", { name: "Search messages" });
+  await search.fill("no such words");
+  await expect(teacher.getByText("Nothing matches your search.")).toBeVisible();
+  await undo(teacher).click();
+  await expect(search).toBeFocused();
+  await search.fill("");
+  await teacher.keyboard.type(subject.slice(0, 20));
+  await expect(group).toBeVisible();
+  await teacher.keyboard.type(subject.slice(20));
+  await expect(search).toHaveValue(subject);
+  await expect(group).toBeVisible();
+  await noReply(waiting).click();
+  await expect(undo(teacher)).toBeFocused();
 
   // The family sees none of it: no group, no mark, no button.
   await open(parent, "/inbox");
@@ -215,9 +229,10 @@ test("a teacher sees which families wait, and clears one by replying or with No 
   // They write again, so it is back, and a reply moves it out.
   await answer(parent, subject, "One more thing");
   await expect(parent.getByText(/no reply needed/i)).toHaveCount(0);
-  await open(teacher, "/inbox");
-  await expect(group).toBeVisible();
   await waiting.getByRole("link").click();
+  await expect(sent(teacher, "One more thing")).toBeVisible();
+  await expect(group).toBeVisible();
+  await expect(undo(teacher)).toHaveCount(0);
   await box(teacher).fill("Yes, Monday");
   await box(teacher).press("Enter");
   await expect(sent(teacher, "Yes, Monday")).toBeVisible();
@@ -246,6 +261,8 @@ test("on a phone No reply needed always shows, within a row's two lines (issue 7
       await expect(sent(teacher, "Thanks, that answers it.")).toBeVisible();
       continue;
     }
+    // An English subject on an Arabic page is cut at its end, not at its beginning.
+    await expect(waiting.getByText(subject, { exact: true })).toHaveCSS("direction", "ltr");
     await button.tap();
     await expect(teacher.getByRole("button", { name: "تراجع" })).toBeVisible();
     await expect(waiting.getByRole("button")).toHaveCount(0);
@@ -278,4 +295,11 @@ test("a parent's list leads with each child and can show one child (issue 760)",
   await folder("Inbox");
   await show("All");
   await expect(link(/^Abdur-Rahman · /).first()).toBeVisible();
+
+  // When the other parent wrote last, the row says so, not that the teacher did.
+  const father = await as("guardian-5");
+  await open(father, "/inbox");
+  await expect(row(father, "Missed homework this week")).toContainText(
+    /Omar.*Sara Mansour.*(Samira: |You: )/,
+  );
 });

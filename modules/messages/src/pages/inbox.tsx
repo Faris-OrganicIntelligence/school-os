@@ -9,7 +9,7 @@ import {
   type ThreadWithPeople,
 } from "@school-os/contract";
 import { InboxIcon, PencilIcon, SearchIcon, StarIcon } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@school-os/ui/components/badge";
 import { Button } from "@school-os/ui/components/button";
@@ -88,9 +88,13 @@ export function InboxPage({
   const filtered = !!phrase || !!sectionId || !!studentId || folder !== "inbox";
   // "No reply needed" leaves with its row, so the focus goes to Undo, and from Undo to the row again.
   const noReply = useUpdateThread();
-  const [undo, setUndo] = useState<{ threadId: string; name: string }>();
+  const [undo, setUndo] = useState<{ threadId: string; messageId: string; name: string }>();
   const [restored, setRestored] = useState<string>();
   const focus = useCallback((button: HTMLButtonElement | null) => button?.focus(), []);
+  const searchBox = useRef<HTMLInputElement>(null);
+  const rowOf = (id: string | undefined) => shown.find((th) => th.id === id);
+  // Once it needs a reply again, for a newer message or undone elsewhere, this Undo is old news.
+  if (undo && rowOf(undo.threadId)?.needsReply) setUndo(undefined);
   const markNoReply = (id: string, noReplyTo: string | null, onSuccess: () => void) =>
     noReply.mutate(
       { threadId: id, noReplyTo },
@@ -184,6 +188,7 @@ export function InboxPage({
               <SearchIcon aria-hidden="true" />
             </InputGroupAddon>
             <InputGroupInput
+              ref={searchBox}
               type="search"
               maxLength={200}
               aria-label={t("messages.search")}
@@ -198,16 +203,19 @@ export function InboxPage({
               <>
                 {t("messages.noReplyDone", { name: undo.name })}
                 <Button
-                  key={undo.threadId}
+                  key={undo.messageId}
                   ref={focus}
                   variant="link"
                   className="min-h-11 px-1 sm:min-h-8"
-                  onClick={() =>
+                  onClick={() => {
+                    // A search or a filter may leave the row out: then the focus goes to the search.
+                    const listed = !!rowOf(undo.threadId);
+                    if (!listed) searchBox.current?.focus();
                     markNoReply(undo.threadId, null, () => {
-                      setRestored(undo.threadId);
+                      if (listed) setRestored(undo.threadId);
                       setUndo(undefined);
-                    })
-                  }
+                    });
+                  }}
                 >
                   {t("messages.undo")}
                 </Button>
@@ -284,10 +292,12 @@ export function InboxPage({
                           key={th.id}
                           thread={th}
                           selected={th.id === threadId}
-                          focused={th.id === restored}
+                          focused={th.id === restored && th.needsReply}
                           onFocused={() => setRestored(undefined)}
                           onNoReply={(messageId, name) =>
-                            markNoReply(th.id, messageId, () => setUndo({ threadId: th.id, name }))
+                            markNoReply(th.id, messageId, () =>
+                              setUndo({ threadId: th.id, messageId, name }),
+                            )
                           }
                         />
                       ))}
@@ -368,11 +378,18 @@ function ThreadRow({
   const { t } = useTranslation();
   const me = useMe();
   const dates = useDates();
-  const { lead, who } = useThreadNames()(th);
+  const { lead, role, who, writer } = useThreadNames()(th);
   const last = th.messages.at(-1);
   // On hover and focus, and always where nothing hovers. Its label is also laid out, unseen, at the end of
   // the second line, so the message is cut short beside the button and never runs under it.
   const label = "ps-1.5 text-[0.8rem] font-medium whitespace-nowrap";
+  // Each text is cut short at its own end: in one line an English subject on an Arabic page would lose
+  // its beginning. What follows a name or a subject takes only the room that is left.
+  const line =
+    "flex min-w-0 flex-1 items-baseline gap-1 truncate large-text:@max-[12em]:inline large-text:@max-[12em]:whitespace-normal";
+  const clip = "min-w-0 overflow-hidden text-ellipsis";
+  const rest =
+    "flex min-w-0 flex-1 basis-0 items-baseline gap-1 overflow-hidden text-muted-foreground large-text:@max-[12em]:inline";
   return (
     <li className="group/row relative">
       <Link
@@ -395,9 +412,22 @@ function ThreadRow({
         />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm large-text:break-words large-text:@max-[12em]:basis-full">
           <div className="flex items-baseline gap-2 large-text:@max-[12em]:flex-wrap">
-            <span className="min-w-0 flex-1 truncate large-text:@max-[12em]:basis-full large-text:@max-[12em]:whitespace-normal">
-              <bdi className={cn("text-base", th.unread && "font-semibold")}>{lead}</bdi>
-              {who && <span className="text-muted-foreground"> · {who}</span>}
+            <span className={cn(line, "large-text:@max-[12em]:basis-full")}>
+              <span dir="auto" className={cn(clip, "text-base", th.unread && "font-semibold")}>
+                {lead}
+              </span>
+              {[role, who].map(
+                (text, n) =>
+                  text && (
+                    <span key={n} className={cn(rest, n === 0 && "shrink-0 flex-none")}>
+                      {" "}
+                      <span className="shrink-0">·</span>{" "}
+                      <span dir="auto" className={clip}>
+                        {text}
+                      </span>
+                    </span>
+                  ),
+              )}
             </span>
             {th.starred && (
               <StarIcon
@@ -412,18 +442,35 @@ function ThreadRow({
             )}
           </div>
           <div className="flex items-baseline">
-            <span className="min-w-0 flex-1 truncate text-muted-foreground large-text:@max-[12em]:whitespace-normal">
-              {th.sectionName && `${th.sectionName} · `}
-              {th.unread && <span className="sr-only">{t("messages.unread")}: </span>}
-              <bdi className={cn("text-foreground", th.unread && "font-semibold")}>
-                {th.subject}
-              </bdi>
-              {last && (
+            <span className={cn(line, "text-muted-foreground")}>
+              {th.sectionName && (
                 <>
-                  {" · "}
-                  {last.authorId === me.person.id && `${t("messages.youPrefix")} `}
-                  <bdi>{last.body}</bdi>
+                  <span dir="auto" className={cn(clip, "max-w-1/2 shrink-0")}>
+                    {th.sectionName}
+                  </span>{" "}
+                  <span>·</span>{" "}
                 </>
+              )}
+              {th.unread && <span className="sr-only">{t("messages.unread")}: </span>}
+              <span
+                dir="auto"
+                className={cn(clip, "text-foreground", th.unread && "font-semibold")}
+              >
+                {th.subject}
+              </span>
+              {last && (
+                <span className={rest}>
+                  {" "}
+                  <span className="shrink-0">·</span>{" "}
+                  {(last.authorId === me.person.id || writer) && (
+                    <span className="shrink-0">
+                      {writer ? <bdi>{writer}:</bdi> : t("messages.youPrefix")}{" "}
+                    </span>
+                  )}
+                  <span dir="auto" className={clip}>
+                    {last.body}
+                  </span>
+                </span>
               )}
             </span>
             {th.needsReply && (

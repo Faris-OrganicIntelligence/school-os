@@ -97,7 +97,7 @@ export function Conversation({
     return p ? name(p) : "";
   };
   const writerWords = useWriterWords();
-  const { lead, everyone } = useThreadNames()(thread);
+  const { lead, role, everyone } = useThreadNames()(thread);
   const dayLabel = (day: string) =>
     day === me.today || day === addDays(me.today, -1) ? relativeDay(day, me.today) : shortDate(day);
 
@@ -139,7 +139,13 @@ export function Conversation({
             </h2>
             <p className="line-clamp-2 text-sm text-muted-foreground">
               <bdi>{thread.subject}</bdi>
-              {everyone && ` · ${everyone}`}
+              {role && ` · ${role}`}
+              {everyone && (
+                <>
+                  {" · "}
+                  <bdi>{everyone}</bdi>
+                </>
+              )}
               {thread.sectionName && ` · ${thread.sectionName}`}
             </p>
           </div>
