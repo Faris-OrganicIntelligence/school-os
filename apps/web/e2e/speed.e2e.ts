@@ -101,7 +101,7 @@ flow("parent-week", "guardian-demo-1", async (page, act) => {
       .getByRole("group", { name: "Choose a child" })
       .getByRole("button", { name: /Abdur-Rahman/ }),
   );
-  const week = page.getByRole("region", { name: "Abdur-Rahman's work due soon" });
+  const week = page.getByRole("region", { name: "Coming up" });
   await expect(week.getByRole("link").first()).toBeVisible();
 });
 

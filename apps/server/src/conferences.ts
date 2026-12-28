@@ -99,7 +99,7 @@ const lock = (tx: Pick<SchoolDb, "execute">, key: string) =>
  * teacher, and as a parent the open slots of the teachers of the classes their children are in
  * today, plus their own children's bookings, never another family's.
  */
-async function visibleSlots(v: SignedIn, slotId?: string): Promise<ConferenceSlot[]> {
+export async function visibleSlots(v: SignedIn, slotId?: string): Promise<ConferenceSlot[]> {
   const { db, viewer: me, today } = v;
   const children = await childrenOf(db, me.id);
   const kids = children.map((k) => k.id);
