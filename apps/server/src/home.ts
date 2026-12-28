@@ -136,13 +136,12 @@ export const home = {
   }),
 
   setLayout: os.home.setLayout.handler(async ({ context: { db, viewer }, input }) => {
-    const { home, layout } = input;
     await db
       .insert(saved)
-      .values({ personId: viewer.id, home, layout })
+      .values({ personId: viewer.id, ...input })
       .onConflictDoUpdate({
         target: [saved.personId, saved.home],
-        set: { layout, updatedAt: sql`now()` },
+        set: { layout: input.layout, updatedAt: sql`now()` },
       });
     return { ok: true };
   }),

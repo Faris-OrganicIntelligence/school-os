@@ -179,8 +179,8 @@ describePostgres("teacher Home", () => {
       await expect(save(["a".repeat(idLength + 1)])).rejects.toMatchObject(refused);
       for (const bad of ["", "a b", "a\0"])
         await expect(save([bad])).rejects.toMatchObject(refused);
-      const k5 = { home: "k5" as "student" };
-      await expect(student.home.layout(k5)).rejects.toMatchObject(refused);
+      // @ts-expect-error -- not a home a person can change, so the server must refuse it
+      await expect(student.home.layout({ home: "k5" })).rejects.toMatchObject(refused);
       expect(await student.home.layout({ home: "student" })).toEqual(kept);
     });
   });
