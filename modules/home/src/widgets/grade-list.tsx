@@ -12,8 +12,8 @@ export function GradeList({
   studentId,
 }: {
   grades: ClassGrade[];
-  /** A parent's child, so the link opens that child's grades. */
-  studentId?: string | undefined;
+  /** Whose grades they are: each row opens this student's page for the class. */
+  studentId: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -21,8 +21,8 @@ export function GradeList({
       {grades.map((g) => (
         <li key={g.section.id}>
           <Link
-            to="/grades"
-            search={{ student: studentId, class: g.section.id }}
+            to="/classes/$sectionId/student/$studentId"
+            params={{ sectionId: g.section.id, studentId }}
             className="flex items-center gap-3 p-3 outline-none large-text:@max-[12em]:flex-wrap hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
             <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-secondary text-lg font-semibold text-secondary-foreground">

@@ -221,7 +221,7 @@ const screens: Record<string, Screen> = {
     viewer: teacher,
     path: async (page) => `${await someClass(page)}/discussions`,
   },
-  "parent grades": { route: "/grades", viewer: parent, path: "/grades" },
+  "family classes": { route: "/classes", viewer: parent, path: "/classes" },
   "parent units": { route: "/units", viewer: parent, path: "/units" },
   "family class page": {
     route: `${inClass}/student/$studentId`,
@@ -365,11 +365,11 @@ const largeText: Record<string, string[]> = {
     "/",
     "/inbox",
     "/calendar",
-    "/grades",
+    "/classes",
     "/classes/section-55/student/student-demo-10",
     "/classes/section-55/student/student-demo-10/grade",
   ],
-  "student-demo-10": ["/", "/classes", "/calendar", "/grades", "/discussions"],
+  "student-demo-10": ["/", "/classes", "/calendar", "/discussions"],
   "student-demo-k5": ["/"],
 };
 for (const [viewer, paths] of Object.entries(largeText)) {

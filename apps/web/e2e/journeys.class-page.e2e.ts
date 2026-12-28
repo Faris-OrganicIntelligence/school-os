@@ -11,16 +11,15 @@ import {
 } from "./import-files.ts";
 import { open, test, toast } from "./people.ts";
 
-// The class page for families (issue 799), from Grades, the way a student and a parent get there.
+// The class page for families (issue 799), from Classes, the way a student and a parent get there.
 // student-demo-10's World History has missing work and a teacher's comment in the seeded school.
 
 async function readClass(page: Page, who: { child?: string; size: "computer" | "phone" }) {
   if (who.size === "phone") await page.setViewportSize({ width: 360, height: 700 });
-  await open(page, "/grades");
+  await open(page, "/classes");
   const main = page.getByRole("main");
   if (who.child) await main.getByRole("button", { name: new RegExp(who.child) }).click();
   await main.getByRole("link", { name: /World History/ }).click();
-  await main.getByRole("link", { name: "Open class page" }).click();
 
   await expect(main.getByRole("heading", { level: 1, name: "World History" })).toBeVisible();
   await expect(main.getByRole("region", { name: "Grade", exact: true })).toContainText(
@@ -28,6 +27,8 @@ async function readClass(page: Page, who: { child?: string; size: "computer" | "
   );
   await expect(main.getByRole("heading", { level: 2 })).toHaveText([
     "Still to turn in",
+    "Due next",
+    "Grade over time",
     "Scores",
     "About this class",
   ]);
@@ -85,9 +86,15 @@ async function readClass(page: Page, who: { child?: string; size: "computer" | "
   }
   await expect(page).toHaveURL(classPage);
 
-  // The path leads back to Classes, to the same child and class.
+  // What raises the grade, then the grade over the quarter (issue 800).
+  await expect(missing).toContainText("Start here to raise this grade.");
+  await expect(
+    main.getByRole("img", { name: "Grade in World History over the quarter" }),
+  ).toBeVisible();
+
+  // The path leads back to Classes, to the same child.
   await main.getByRole("link", { name: "Classes" }).click();
-  await expect(page).toHaveURL(/\/grades\?student=student-demo-10&class=section-55/);
+  await expect(page).toHaveURL(who.child ? /\/classes\?student=student-demo-10$/ : /\/classes$/);
 }
 
 for (const size of ["computer", "phone"] as const) {
@@ -109,14 +116,13 @@ test("a class the student isn't in looks like no class at all (issue 799)", asyn
   await expect(page.getByRole("heading", { name: "Class not found" })).toBeVisible();
 });
 
-test("a grade that moved says so on the class page and in Grades (issue 799)", async ({ as }) => {
+test("a grade that moved says so on the class page (issue 799)", async ({ as }) => {
   const page = await as("student-demo-7");
-  await open(page, "/grades");
+  await open(page, "/classes");
   await page
     .getByRole("main")
-    .getByRole("link", { name: /English 7.*up/i })
+    .getByRole("link", { name: /English 7/ })
     .click();
-  await page.getByRole("link", { name: "Open class page" }).click();
   await expect(page.getByRole("region", { name: "Grade", exact: true })).toContainText(
     /Up \d+ points in two weeks/,
   );
@@ -197,8 +203,8 @@ test("a teacher opens how a grade is worked out from the gradebook, and the pare
     );
   };
   await explains(teacher);
-  await open(parent, `/grades?student=${layth?.student.id}`);
-  await parent.getByRole("link", { name: "Open class page" }).click();
+  await open(parent, `/classes?student=${layth?.student.id}`);
+  await parent.getByRole("main").getByRole("listitem").getByRole("link").click();
   await parent.getByRole("link", { name: /How the grade is worked out/ }).click();
   await explains(parent);
 

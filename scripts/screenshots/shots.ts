@@ -4,7 +4,7 @@
 const SCREENS = [
   { name: "teacher-home", route: "/", as: "staff-math" },
   { name: "teacher-gradebook", route: "/classes/section-36/grades", as: "staff-math" }, // Math 7
-  { name: "parent-grades", route: "/grades", as: "guardian-demo-1" },
+  { name: "parent-grades", route: "/classes", as: "guardian-demo-1" },
   { name: "student-home", route: "/", as: "student-demo-7" },
   { name: "principal-home", route: "/", as: "staff-principal" },
 ] as const;
