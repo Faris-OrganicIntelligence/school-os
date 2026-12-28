@@ -41,6 +41,8 @@ type Step =
   | [At, "handIn" | "missing" | "excused" | "hold"]
   /** Typed in the gradebook. */
   | [At, "score", number]
+  /** Marked excused with the score kept in its box. */
+  | [At, "excusedWith", number]
   /** A quiz's attempt, by its place. */
   | [At, "mark", number, number];
 type State = { steps: Step[]; open: Said; closed?: Said };
@@ -257,6 +259,17 @@ const QUIZ: Record<string, State> = {
     ],
     open: graded(9),
   },
+  // The score keeps the time of the attempt it was given for.
+  "typed score for one on time, excused, taken again late, then not excused": {
+    steps: [
+      ["onTime", "handIn"],
+      ["onTime", "score", 8],
+      ["onTime", "excusedWith", 8],
+      ["dayLate", "handIn"],
+      ["twoLate", "score", 8],
+    ],
+    open: graded(8),
+  },
   "excused, then taken and marked": {
     steps: [
       ["onTime", "excused"],
@@ -375,6 +388,9 @@ describePostgres("the states of a piece of work on PostgreSQL", () => {
           break;
         case "score":
           await type(step[2]);
+          break;
+        case "excusedWith":
+          await type(step[2], "excused");
           break;
         case "mark":
           await teacher.quizzes.mark({

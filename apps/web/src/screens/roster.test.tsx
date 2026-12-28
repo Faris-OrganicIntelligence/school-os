@@ -141,7 +141,7 @@ describeServer("grading one assignment", () => {
     expect(ids).not.toEqual([]);
     await renderApp(`/classes/${sectionId}/assignments/${ids[0]}`, school);
 
-    await findText("No other work that is due in this class is waiting for a score.");
+    await findText("No other turned-in work that is due in this class is waiting for a score.");
     expect(queryText("Next: ")).toBeFalsy();
   });
 

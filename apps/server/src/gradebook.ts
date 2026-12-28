@@ -825,10 +825,11 @@ export async function recordQuizScore(
   if (prev && !input.grader)
     await tx
       .update(t.result)
-      // Excused stays excused below, so the time is kept here: it says the quiz was taken.
+      // Excused stays excused below, so the time is kept here: it says the quiz was taken. A score keeps
+      // the time of the attempt it was given for.
       .set({
         handedInSince: true,
-        ...(prev.status === "excused" && { submittedAt: input.submittedAt }),
+        ...(prev.status === "excused" && prev.score === null && { submittedAt: input.submittedAt }),
       })
       .where(eq(t.result.id, prev.id));
   const typed = prev && prev.score !== null && prev.score !== input.placed;

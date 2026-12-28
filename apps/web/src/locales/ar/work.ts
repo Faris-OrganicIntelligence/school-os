@@ -77,7 +77,7 @@ export const work = {
   nextWork_few: "التالي: \u2068{{title}}\u2069 ({{count}} للتصحيح)",
   nextWork_many: "التالي: \u2068{{title}}\u2069 ({{count}} للتصحيح)",
   nextWork_other: "التالي: \u2068{{title}}\u2069 ({{count}} للتصحيح)",
-  noNextWork: "لا عمل آخر حان موعد تسليمه في هذا الصف ينتظر درجة.",
+  noNextWork: "لا عمل آخر سُلِّم وحان موعد تسليمه في هذا الصف ينتظر درجة.",
   noWork: "لم يُسلَّم شيء بعد.",
   noReply: "لا ردّ في النقاش بعد.",
   discussionNote: "أجب عنه في نقاش الصف",
