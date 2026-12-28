@@ -34,6 +34,10 @@ const FamilyClassPage = lazy(
   () => import("@school-os/module-gradebook/pages/family-class.tsx"),
   "FamilyClassPage",
 );
+const GradeWorkingsPage = lazy(
+  () => import("@school-os/module-gradebook/pages/grade-workings.tsx"),
+  "GradeWorkingsPage",
+);
 const GradesPage = lazy(() => import("@school-os/module-gradebook/pages/grades.tsx"), "GradesPage");
 const FamilyUnitsPage = lazy(
   () => import("@school-os/module-units/pages/family-units.tsx"),
@@ -198,6 +202,15 @@ const familyClassRoute = createRoute({
   component: showing(FamilyClassPage, function FamilyClass() {
     const { sectionId, studentId } = familyClassRoute.useParams();
     return <FamilyClassPage sectionId={sectionId} studentId={studentId} />;
+  }),
+});
+
+const gradeWorkingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/classes/$sectionId/student/$studentId/grade",
+  component: showing(GradeWorkingsPage, function GradeWorkings() {
+    const { sectionId, studentId } = gradeWorkingsRoute.useParams();
+    return <GradeWorkingsPage sectionId={sectionId} studentId={studentId} />;
   }),
 });
 
@@ -518,6 +531,7 @@ const routeTree = rootRoute.addChildren([
   groupAttendanceRoute,
   gradesRoute,
   familyClassRoute,
+  gradeWorkingsRoute,
   unitsRoute,
   studentDiscussionsRoute,
   importRoute,

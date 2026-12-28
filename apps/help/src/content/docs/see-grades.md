@@ -7,6 +7,7 @@ title: "How do I see my child's grades?"
 3. Look at each class. It shows the grade so far this quarter and any missing work.
 4. Tap a class to see its recent grades and how the grade changed. It also shows what to do to raise the grade.
 5. Tap **Open class page** to see one class on its own: the grade, what is still to turn in, and every score with the teacher's comments.
+6. On that page, tap **How the grade is worked out** to see what counts, how much, and your child's average in each part. It also says if a score was left out, late, missing, excused or extra credit.
 
 **No grades yet** means the teacher has not graded anything yet. It is not a zero.
 

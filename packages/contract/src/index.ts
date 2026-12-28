@@ -116,6 +116,7 @@ export {
   daysLate,
   gradeMove,
   gradeTrend,
+  gradeWorkings,
   handInStatus,
   letterFor,
   noRules,

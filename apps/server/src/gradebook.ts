@@ -8,12 +8,14 @@ import {
   classGlance,
   type ClassRules,
   ClosedGrades,
+  counts,
   daysLate,
   dueAtFor,
   familyResult,
   gradeChange,
   gradeMove,
   gradeTrend,
+  gradeWorkings,
   type GradeInput,
   type GradingRules,
   type GradingSettings,
@@ -1351,7 +1353,14 @@ export const gradebook = {
     const isPosted = (r: Result) => view.seesHeld || book.posted.has(r.lineItemId);
     const shown = results.filter(isPosted);
     const final = finals(sectionId, studentId);
-    const percent = final ?? weightedPercent(categories, lineItems, shown, rules, dueDates);
+    const workings = gradeWorkings(categories, lineItems, shown, rules, dueDates);
+    const percent = final ?? workings.percent;
+    // The work staff count and the family can't see yet: not posted, or shown from a later day.
+    const hidden = new Set(
+      lineItems
+        .filter((li) => !book.posted.has(li.id) || isScheduled(li, context.today))
+        .map((li) => li.id),
+    );
     const resultOfItem = new Map(results.map((r) => [r.lineItemId, r]));
     const work = lineItems.flatMap((li) => {
       const result = resultOfItem.get(li.id);
@@ -1395,6 +1404,7 @@ export const gradebook = {
         student: {
           name: `${who.givenName} ${who.familyName}`,
           ...(who.leftOn && who.leftOn <= context.today && { lastDay: lastDayOf(who.leftOn) }),
+          heldScores: shown.filter((r) => hidden.has(r.lineItemId) && counts(r)).length,
         },
       }),
       teacherNames: section.teacherIds.flatMap((id) => {
@@ -1404,6 +1414,8 @@ export const gradebook = {
       percent,
       letter: letterFor(percent, scale),
       change: gradeMove(forSection(book, sectionId), shown, final, context.today),
+      // A family isn't told that the teacher's grade replaced the calculated one (issue 203).
+      workings: view.seesHeld || percent === workings.percent ? workings : null,
       missing: work
         .filter((w) => w.result.status === "missing")
         .map(({ lineItem, result }) => {
