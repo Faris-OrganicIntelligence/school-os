@@ -37,7 +37,9 @@ export default function StudentGrades() {
               >
                 <WorkKindIcon kind={lineItem.kind} />
                 <span className="flex min-w-0 flex-1 flex-col wrap-anywhere large-text:@max-[12em]:basis-full">
-                  <bdi className="font-medium">{lineItem.title}</bdi>
+                  <span className="font-medium">
+                    <bdi>{lineItem.title}</bdi>
+                  </span>
                   <span className="text-sm text-muted-foreground">
                     {t(`work.kind.${lineItem.kind}`)} · <bdi>{course}</bdi> ·{" "}
                     {result.gradedAt && relativeDay(result.gradedAt, me.today)}

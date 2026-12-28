@@ -53,9 +53,10 @@ export default function StudentNeeds() {
       title: <bdi>{lineItem.title}</bdi>,
       detail: (
         <>
-          {t(`todo.state.${state}`)} · {t(`work.kind.${lineItem.kind}`)} ·{" "}
-          <bdi>{section.courseName}</bdi>
-          {missing && ` · ${t("classes.family.wasDue", { date: shortDate(lineItem.dueAt) })}`}
+          {t(`todo.state.${state}`)}
+          {missing &&
+            ` · ${t("classes.family.wasDue", { date: shortDate(lineItem.dueAt) })}`} ·{" "}
+          {t(`work.kind.${lineItem.kind}`)} · <bdi>{section.courseName}</bdi>
         </>
       ),
       note: missing
