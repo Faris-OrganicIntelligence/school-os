@@ -78,6 +78,8 @@ const isListed = (mode: SubmissionMode, { student, submission, result }: QueueEn
   mode === "none" ||
   (mode === "online" && !handsInOnline(student)) ||
   submission !== null ||
+  // A quiz leaves no submission, and an excused or missing mark covers its status.
+  Boolean(result?.submittedAt) ||
   (result !== null && isTurnedIn(result));
 
 /** What was typed and isn't saved yet. `failed` says why the last save of it didn't work. */
@@ -104,8 +106,11 @@ export function GradePage({
   const queue = useGradingQueue(assignmentId);
   const list = useAssignments(sectionId);
   const [place, setPlace] = useState<Place>({ id: undefined, round: 0, typed: {} });
-  // Scored here: a score saved offline isn't in the queue until it is sent.
-  const [scoredHere, setScoredHere] = useState<readonly string[]>([]);
+  // What each student's result was before a score or mark saved here. The queue still says that until an
+  // offline save is sent or its refresh works; once it says anything else, the queue is right.
+  const [savedOver, setSavedOver] = useState<Partial<Record<string, Pick<QueueEntry, "result">>>>(
+    {},
+  );
   // The work as it was when its form opened; each round starts the form again.
   const [editing, setEditing] = useState<{ work: OpenedWork; round: number } | null>(null);
   const [copying, setCopying] = useState(false);
@@ -130,7 +135,7 @@ export function GradePage({
   const listed = entries.filter((e) => isListed(mode, e));
   const others = entries.filter((e) => !isListed(mode, e));
   const decided = (e: QueueEntry) =>
-    (e.result !== null && isDecided(e.result)) || scoredHere.includes(e.student.id);
+    (e.result !== null && isDecided(e.result)) || savedOver[e.student.id]?.result === e.result;
   // Nobody waits for a student who left.
   const waits = (e: QueueEntry) => !e.left && !decided(e);
   const waiting = listed.filter(waits);
@@ -365,12 +370,11 @@ export function GradePage({
                   }
                   onSaving={() => setSavedFor(undefined)}
                   onSaved={(scored) => {
-                    const { id } = current.student;
                     setSavedFor(personName(current.student));
-                    setScoredHere((ids) => [
-                      ...ids.filter((x) => x !== id),
-                      ...(scored ? [id] : []),
-                    ]);
+                    setSavedOver((saved) => ({
+                      ...saved,
+                      [current.student.id]: scored ? { result: current.result } : undefined,
+                    }));
                   }}
                   onDone={() => openNextWaiting(current.student.id)}
                   onFailedAway={(sent) => {
@@ -458,10 +462,12 @@ function NextWork({ sectionId, assignmentId }: { sectionId: SectionId; assignmen
   const { today, school } = useMe();
   const list = useAssignments(sectionId);
   // Newest due first, so the oldest, the only ones that can be in a closed quarter, come last.
-  const work = (list.data?.assignments ?? [])
+  const work = list.data?.assignments
     .filter((a) => a.waiting > 0 && a.assignment.lineItem.id !== assignmentId)
     .toReversed();
-  const closed = useClosedGrades(sectionId, work[0]?.assignment.lineItem.gradingPeriodId);
+  const closed = useClosedGrades(sectionId, work?.[0]?.assignment.lineItem.gradingPeriodId);
+  if (!work)
+    return list.isError ? <QueryError kind={errorKind(list.error)} onRetry={list.refetch} /> : null;
   const next = work.find(
     (a) =>
       closed?.mayChange ||
@@ -481,7 +487,6 @@ function NextWork({ sectionId, assignmentId }: { sectionId: SectionId; assignmen
           {t("work.nextWork", { title: next.assignment.lineItem.title, count: next.waiting })}
         </Link>
       ) : (
-        list.isSuccess &&
         work.length === 0 && <p className="text-sm text-muted-foreground">{t("work.noNextWork")}</p>
       )}
     </>

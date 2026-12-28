@@ -77,7 +77,7 @@ export function PostScores({
         {/* "Post scores" is gone once they are posted. */}
         <DialogContent finalFocus={() => now.current}>
           <DialogHeader>
-            <DialogTitle>{t("work.postTitle")}</DialogTitle>
+            <DialogTitle className="pe-8 leading-snug">{t("work.postTitle")}</DialogTitle>
             <DialogDescription>{t("work.postNow", { count: marked })}</DialogDescription>
           </DialogHeader>
           {failed}

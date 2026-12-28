@@ -16,7 +16,7 @@ async function call(page: Page, method: string, path: string, data?: object) {
 }
 
 /** New homework in the teacher's Math 7, and its class list in the grading page's order. */
-async function newWork(teacher: Page, title: string, submission: "online" | "paper") {
+async function newWork(teacher: Page, title: string, submission: "online" | "paper" | "quiz") {
   const classes: {
     section: { id: string };
     students: { student: { id: string }; guardians: { id: string }[] }[];
@@ -32,7 +32,7 @@ async function newWork(teacher: Page, title: string, submission: "online" | "pap
     sectionId,
     categoryId: categories[0]?.id,
     title,
-    kind: "homework",
+    kind: submission === "quiz" ? "quiz" : "homework",
     description: "",
     dueAt: "2026-12-11T15:00:00",
     pointsPossible: 10,
@@ -241,4 +241,68 @@ test("before anyone turns it in there is nobody to grade, and paper work goes th
     await teacher.keyboard.press("Enter");
   }
   await expect(teacher.getByText("Every student is graded.")).toBeVisible();
+});
+
+test("work that comes in after a missing mark waits again, and an excused quiz still counts as taken", async ({
+  as,
+}) => {
+  const teacher = await as("staff-math", { refused: 500 });
+  const { form, score, turnedIn, nothing } = parts(teacher);
+  const markAs = async (e: Entry, mark: string) => {
+    await form(e).getByRole("combobox", { name: "Mark as" }).click();
+    await teacher.getByRole("option", { name: mark, exact: true }).click();
+    await form(e).getByRole("button", { name: "Save and next" }).click();
+    await expect(teacher.getByText(`Saved for ${nameOf(e)}`)).toBeVisible();
+  };
+
+  const work = await newWork(teacher, `Journey: came in late ${crypto.randomUUID()}`, "online");
+  const [first, second] = work.entries;
+  if (!first || !second) throw new Error("Math 7 needs two students");
+  const handIn = async (e: Entry) =>
+    call(await as(e.student.id), "PUT", `/assignments/${work.id}/submission`, {
+      assignmentId: work.id,
+      text: "3/4",
+      attachments: [],
+    });
+  await handIn(first);
+
+  // The class's work can't be read when this one is done: it says so, and trying again works.
+  const list = "**/rpc/assignments/list*";
+  await teacher.route(list, (route) => route.fulfill({ status: 500 }));
+  await open(teacher, work.path);
+  await score.fill("9");
+  await score.press("Enter");
+  await expect(teacher.getByText("Everything turned in is graded.")).toBeVisible();
+  const retry = teacher.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  await teacher.unroute(list);
+  await retry.click();
+  await expect(teacher.getByRole("link", { name: /^Next: / })).toBeVisible();
+
+  // The missing work comes in while the page is open; the next save reads it.
+  await nothing.filter({ hasText: second.student.givenName }).click();
+  await markAs(second, "Missing");
+  await handIn(second);
+  await turnedIn.first().click();
+  await score.fill("8");
+  await score.press("Enter");
+  await expect(teacher.getByText(/· 1 of 2 graded$/)).toBeVisible();
+  await expect(teacher.getByText("Everything turned in is graded.")).toHaveCount(0);
+
+  const quiz = await newWork(teacher, `Journey: excused quiz ${crypto.randomUUID()}`, "quiz");
+  await call(teacher, "PUT", `/assignments/${quiz.id}/quiz`, {
+    questions: [{ kind: "essay", id: "q1", prompt: "Why?", points: 10 }],
+    attempts: 1,
+    accommodations: [],
+  });
+  const student = await as(first.student.id);
+  await call(student, "POST", `/assignments/${quiz.id}/quiz/start`, {});
+  await call(student, "POST", `/assignments/${quiz.id}/quiz/attempts`, {
+    answers: [{ kind: "essay", text: "To save water." }],
+  });
+  await open(teacher, quiz.path);
+  await markAs(first, "Excused");
+  await expect(teacher.getByText(/· 1 of 1 graded$/)).toBeVisible();
+  await expect(turnedIn).toContainText(["Excused"]);
+  await expect(nothing).toHaveCount(quiz.entries.length - 1);
 });

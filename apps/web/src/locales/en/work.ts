@@ -73,7 +73,7 @@ export const work = {
   allGraded: "Every student is graded.",
   nextWork_one: "Next: \u2068{{title}}\u2069 ({{count}} to grade)",
   nextWork_other: "Next: \u2068{{title}}\u2069 ({{count}} to grade)",
-  noNextWork: "No other work in this class is waiting for a score.",
+  noNextWork: "No other turned-in work in this class is waiting for a score.",
   noWork: "Nothing turned in yet.",
   noReply: "No reply in the discussion yet.",
   discussionNote: "Answer it in the class discussion",
