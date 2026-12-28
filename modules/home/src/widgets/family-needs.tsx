@@ -11,7 +11,7 @@ import { cn } from "@school-os/ui/lib/utils";
 import { useMe } from "../hooks.ts";
 import { useAbsenceItem } from "./absence-item.tsx";
 import type { AttentionItem } from "./attention.tsx";
-import { About, useFamily } from "./family.tsx";
+import { About, listOf, useFamily } from "./family.tsx";
 import { NeedsYou, type NeedRow } from "./needs-you.tsx";
 
 /**
@@ -117,7 +117,12 @@ export default function FamilyNeeds() {
         </About>
       ),
       detail: (
-        <bdi>{new Intl.ListFormat(i18n.language).format(missing.map((m) => m.courseName))}</bdi>
+        <bdi>
+          {listOf(
+            missing.map((m) => m.courseName),
+            i18n.language,
+          )}
+        </bdi>
       ),
       link: {
         to: "/grades",

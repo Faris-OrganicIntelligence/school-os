@@ -80,6 +80,8 @@ export async function conferenceMeetings(
             allDay: false,
             audience: { scope: "school" as const },
             kind: "meeting" as const,
+            // For a parent, the child it is about, as a group's meeting says (issue 768).
+            ...(kids.includes(r.studentId) && { studentIds: [r.studentId] }),
           },
         ]
       : [],

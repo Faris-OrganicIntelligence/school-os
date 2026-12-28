@@ -1,5 +1,5 @@
 // Teacher Home (issue 766) and a parent's (issue 768), each in one call.
-import { CONFERENCE_EVENT, type ParentHomeData, type PersonId } from "@school-os/contract";
+import { CONFERENCE_EVENT, PersonId, type ParentHomeData } from "@school-os/contract";
 import { DEMO } from "@school-os/fake-data";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
@@ -220,8 +220,30 @@ describePostgres("Home in one call", () => {
     });
     await parent.conferences.cancel({ slotId: slot.id });
     expect(await waiting()).toEqual([RAHMAN, DEMO.studentHigh]);
-    // Once it was held, the days of conferences still to come ask for no second one.
+    // A child who has changed class keeps a booking with a teacher who no longer teaches them.
     const { conferenceSlot } = index.schoolSchema;
+    await index
+      .schoolDb(dbs.url("school"))
+      .insert(conferenceSlot)
+      .values({
+        id: "conference-old-teacher",
+        schoolId: slot.schoolId,
+        teacherId: PersonId.parse("staff-homeroom-3"),
+        studentId: DEMO.studentHigh,
+        startsAt: "2026-12-10T13:00:00",
+        endsAt: "2026-12-10T13:15:00",
+      });
+    expect((await parent.conferences.list()).some((s) => s.id === "conference-old-teacher")).toBe(
+      false,
+    );
+    expect(
+      (await parentHome()).events.find((e) => e.event.id.endsWith("conference-old-teacher")),
+    ).toMatchObject({ studentIds: [DEMO.studentHigh] });
+    await index
+      .schoolDb(dbs.url("school"))
+      .delete(conferenceSlot)
+      .where(eq(conferenceSlot.id, "conference-old-teacher"));
+    // Once it was held, the days of conferences still to come ask for no second one.
     await index.schoolDb(dbs.url("school")).insert(conferenceSlot).values({
       id: "conference-held",
       schoolId: slot.schoolId,

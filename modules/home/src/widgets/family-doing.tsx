@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { PageSection } from "@school-os/ui/components/page";
 import { firstName } from "@school-os/ui/lib/format";
 
-import { useFamily } from "./family.tsx";
+import { listOf, useFamily } from "./family.tsx";
 
 /**
  * "How they are doing": one line for each child, which opens their grades and attendance. A guardian
@@ -24,7 +24,7 @@ export default function FamilyDoing() {
           ? t("grades.noneYet")
           : others.length === 0
             ? t("home.family.allGrades", { letter })
-            : new Intl.ListFormat(i18n.language).format(work.letters)),
+            : listOf(work.letters, i18n.language)),
       missing > 0 && t("grades.missing", { count: missing }),
       absent > 0 && t("home.family.absent", { count: absent }),
       tardy > 0 && t("home.family.late", { count: tardy }),

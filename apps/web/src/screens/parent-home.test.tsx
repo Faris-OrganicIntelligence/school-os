@@ -40,7 +40,7 @@ describeServer("a parent's Home (issue 768)", () => {
     expect(new Set(rows.map((r) => r.getAttribute("data-kind")))).toEqual(
       new Set(["family", "missing", "conference"]),
     );
-    const named = /^(Maryam|Abdur-Rahman|Layla|Whole family|You)\b.* · /;
+    const named = /^\u2068?(Maryam|Abdur-Rahman|Layla|Whole family|You)\b.* · /;
     for (const section of ["Needs you", "Coming up"])
       for (const row of (await region(section)).querySelectorAll("li > a"))
         expect(row.textContent).toMatch(named);

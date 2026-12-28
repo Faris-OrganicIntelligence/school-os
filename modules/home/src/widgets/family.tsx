@@ -17,6 +17,12 @@ type Family = {
   who: (studentIds: PersonId[]) => string;
 };
 
+/** "A, B and C", each kept apart so that an Arabic list reads in its own order. */
+export const listOf = (items: string[], language: string) =>
+  items.length === 1
+    ? (items[0] ?? "")
+    : new Intl.ListFormat(language).format(items.map((i) => `\u2068${i}\u2069`));
+
 const FamilyContext = createContext<Family | null>(null);
 
 /** What the widgets of a parent's Home show: one answer from the server, and the child picked. */
@@ -49,7 +55,7 @@ export function FamilyProvider({
       const names = students.filter((s) => ids.includes(s.id)).map(firstName);
       return names.length === 0 || (here.length > 1 && here.every((s) => ids.includes(s.id)))
         ? t("home.family.everyone")
-        : new Intl.ListFormat(i18n.language).format(names);
+        : listOf(names, i18n.language);
     },
   };
   return <FamilyContext value={family}>{children}</FamilyContext>;

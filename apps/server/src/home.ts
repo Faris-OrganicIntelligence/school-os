@@ -1,7 +1,6 @@
 // Each home screen in one request, built from the same reads as the screens they link to, so the
 // same permission checks apply (issue 445). Lists are cut to what the screen shows (HOME_LIMITS).
 import {
-  CONFERENCE_EVENT,
   HOME_LIMITS,
   scoreAsCounted,
   usesStaffHub,
@@ -82,15 +81,6 @@ export const home = {
       threadsOf(context),
     ]);
     const toBook = await conferencesToBook(context, slots);
-    const booked = new Map<string, PersonId>(
-      slots.flatMap((s) =>
-        s.booking ? [[`${CONFERENCE_EVENT}${s.id}`, s.booking.studentId] as const] : [],
-      ),
-    );
-    const about = (e: (typeof events)[number]) => {
-      const child = booked.get(e.id);
-      return e.studentIds ?? (child ? [child] : e.ownerId ? [] : reached(e.audience));
-    };
     const news = announcements.map((announcement) => ({
       announcement,
       studentIds: reached(announcement.audience),
@@ -110,7 +100,10 @@ export const home = {
       // Schoolwork is in each child's own list, on their own due date.
       events: events
         .filter((e) => !e.workKind)
-        .map((event) => ({ event, studentIds: about(event) })),
+        .map((event) => ({
+          event,
+          studentIds: event.studentIds ?? (event.ownerId ? [] : reached(event.audience)),
+        })),
       news: news.filter(
         (n) =>
           newest.has(n) || (n.announcement.urgent && n.announcement.publishedAt.startsWith(today)),
