@@ -371,7 +371,9 @@ const organise = z.discriminatedUnion("kind", [
     summary: z.string().trim().max(500),
     receipts: z.array(receiptSource).max(10),
     resolvedAt: instant.describe("The resolution the note belongs to."),
-    previous: z.string().nullable().describe("The note the writer saw, null for none."),
+    previous: z
+      .object({ summary: z.string().nullable(), receipts: z.array(receiptSource) })
+      .describe("The note and supporting posts the writer saw."),
   }),
   z.object({
     kind: z.literal("reopen"),

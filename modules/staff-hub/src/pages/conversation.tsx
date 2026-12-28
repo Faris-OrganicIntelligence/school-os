@@ -225,8 +225,8 @@ function Discussion({
   const { mutate: mark, error: readError } = useTopicState();
   const settle = useOrganise();
   // Resolve, Undo and Reopen each leave the page when pressed. The focus goes to what takes their place,
-  // and until that is there the pressed one can't be pressed again.
-  const [next, focusNext] = useState<"undo" | "resolve" | "reply" | null>(null);
+  // or back to the pressed one if the school didn't save it.
+  const [next, focusNext] = useState<"undo" | "resolve" | "reopen" | "reply" | null>(null);
   const land = useCallback((el: HTMLElement | null) => {
     if (!el) return;
     (el.querySelector("textarea") ?? el).focus();
@@ -240,15 +240,17 @@ function Discussion({
     offerUndo(true);
     settle.mutate(
       { topicId: h.id, action: { kind: "resolve", summary: "" } },
-      { onError: () => focusNext(null) },
+      { onError: () => focusNext("resolve") },
     );
   };
   const reopen = (undo?: string) => {
     focusNext(undo ? "resolve" : "reply");
-    offerUndo(false);
     settle.mutate(
       { topicId: h.id, action: { kind: "reopen", undo } },
-      { onError: () => focusNext(null) },
+      {
+        onSuccess: () => offerUndo(false),
+        onError: () => focusNext(undo ? "undo" : "reopen"),
+      },
     );
   };
   const place = messageId ?? topicId;
@@ -423,7 +425,7 @@ function Discussion({
               variant="outline"
               title={t("resolveFor", { channel: channelName(c.id) })}
               aria-label={t("resolveFor", { channel: channelName(c.id) })}
-              disabled={next === "undo"}
+              disabled={settle.isPending && next === "undo"}
               onClick={resolve}
             >
               <CheckCheckIcon aria-hidden />
@@ -446,6 +448,7 @@ function Discussion({
               ref={next === "undo" ? land : undefined}
               variant="link"
               className="h-auto min-h-11 px-1 sm:min-h-8"
+              disabled={settle.isPending && next === "resolve"}
               onClick={() => reopen(h.resolvedAt ?? undefined)}
             >
               {t("undo")}
@@ -454,7 +457,12 @@ function Discussion({
         )}
       </output>
       {(h.resolvedAt || h.locked) && (
-        <div className={cn("flex flex-col gap-1 bg-muted py-2 text-sm", spacing)}>
+        <div
+          className={cn(
+            "flex max-h-[45dvh] shrink-0 flex-col gap-1 overflow-y-auto bg-muted py-2 text-sm",
+            spacing,
+          )}
+        >
           {h.locked && (
             <p className="flex items-center gap-2">
               <LockIcon aria-hidden className="size-4" />
@@ -470,7 +478,7 @@ function Discussion({
             </p>
           )}
           {h.summary && (
-            <p className="line-clamp-3 wrap-anywhere" dir="auto">
+            <p className="wrap-anywhere" dir="auto">
               {h.summary}
             </p>
           )}
@@ -687,7 +695,12 @@ function Discussion({
       ) : h.resolvedAt && h.canReopen ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-sm text-muted-foreground">
           {t("isResolved")}
-          <Button variant="outline" disabled={next === "reply"} onClick={() => reopen()}>
+          <Button
+            ref={next === "reopen" ? land : undefined}
+            variant="outline"
+            disabled={settle.isPending && next === "reply"}
+            onClick={() => reopen()}
+          >
             <RotateCcwIcon aria-hidden />
             {t(c?.canReply ? "reopenReply" : "reopen")}
           </Button>

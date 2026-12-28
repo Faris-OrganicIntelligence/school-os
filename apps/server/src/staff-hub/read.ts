@@ -652,7 +652,7 @@ export async function destinations(db: SchoolDb, d: HubDirectory, addresses: Hub
 
 /** A receipt points to a revision, never a copy of its text. Resolve the whole page together.
  * A split, edit, removal or lost membership must remove the link and the excerpt. */
-async function receiptLinks(db: SchoolDb, d: HubDirectory, refs: TopicRow["receipts"]) {
+export async function receiptLinks(db: SchoolDb, d: HubDirectory, refs: TopicRow["receipts"]) {
   const rows = refs.length
     ? await db
         .select({

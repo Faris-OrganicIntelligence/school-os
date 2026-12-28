@@ -1503,3 +1503,64 @@ for (const phone of [false, true])
     await expect(button(colleague, "Reopen and reply")).toHaveCount(0);
     await expect(button(colleague, "Reopen")).toHaveCount(0);
   });
+
+test("a press on Resolve, Undo or Reopen that isn't saved, or that a colleague answers first, can be pressed again (issue 753)", async ({
+  as,
+}) => {
+  const page = await as("staff-principal", { refused: 500 });
+  await open(page, "/staff-hub?channel=demo-math");
+  const { channels } = z
+    .object({ channels: z.array(z.object({ id: z.string(), audience: z.string() })) })
+    .parse(await call(page, "directory", {}));
+  const ask = "Journey 753: which set of rulers do we keep?";
+  const { topicId } = await send(
+    page,
+    "staff-principal",
+    {
+      kind: "channel",
+      channelId: "demo-math",
+      title: "",
+      audience: channels.find((c) => c.id === "demo-math")?.audience,
+    },
+    ask,
+  );
+  const organise = "**/rpc/staffHub/organise";
+  const fails = () => page.route(organise, (route) => route.fulfill({ status: 500 }));
+  const resolve = button(page, "Resolve for everyone in Math");
+  const undo = button(page, "Undo");
+  const reopen = button(page, "Reopen and reply");
+  await open(page, `/staff-hub?topic=${topicId}`);
+  for (const [pressed, then] of [
+    [resolve, undo],
+    [undo, resolve],
+    [resolve, undo],
+    [reopen, page.getByRole("textbox", { name: /^Reply/ })],
+  ] as const) {
+    await fails();
+    await pressed.press("Enter");
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible();
+    await expect(pressed).toBeEnabled();
+    await expect(pressed).toBeFocused();
+    await page.unroute(organise);
+    await pressed.press("Enter");
+    await expect(then).toBeFocused();
+  }
+
+  // A colleague reopens before the page has shown it as resolved.
+  let show = () => {};
+  const held = new Promise<void>((done) => {
+    show = done;
+  });
+  await page.route("**/rpc/staffHub/history", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const saved = page.waitForResponse(organise);
+  await resolve.click();
+  await saved;
+  await call(page, "organise", { topicId, action: { kind: "reopen" } });
+  show();
+  await expect(resolve).toBeEnabled();
+  await resolve.click();
+  await expect(undo).toBeFocused();
+});

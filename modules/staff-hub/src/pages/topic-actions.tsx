@@ -88,11 +88,12 @@ export function DecisionNote({
 }) {
   const { t, name, channelName } = useHub();
   // What the writer saw, so a note a colleague changes meanwhile is never replaced unseen.
-  const [previous] = useState(h.summary);
+  const [previous] = useState(() => ({
+    summary: h.summary,
+    receipts: saved.map(({ messageId, editedAt }) => ({ messageId, editedAt })),
+  }));
   const [summary, summarize] = useState(h.summary ?? "");
-  const [receipts, select] = useState(() =>
-    saved.map(({ messageId, editedAt }) => ({ messageId, editedAt })),
-  );
+  const [receipts, select] = useState(previous.receipts);
   const action = useOrganise();
   const choices = [
     ...saved

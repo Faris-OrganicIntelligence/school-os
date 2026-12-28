@@ -27,7 +27,7 @@ import {
   type TopicRow,
 } from "./access.ts";
 import { announceTyping, changed, changedChannel } from "./live.ts";
-import { answered, follows } from "./read.ts";
+import { answered, follows, receiptLinks } from "./read.ts";
 import { directMembers, readThrough } from "./send.ts";
 
 const { hubChannel: ch, hubTopic: h, hubMessage: m, hubState: s } = t;
@@ -219,12 +219,21 @@ export async function organise(c: SignedIn, d: HubDirectory, id: string, a: HubO
       });
       break;
     }
-    case "decide":
+    case "decide": {
       // A note written for a resolution since reopened, or over one the writer never saw, is refused.
-      if (topic.resolvedAt !== a.resolvedAt || topic.summary !== a.previous) conflict();
+      // Compare the sources they could see: one that was edited or removed since is not a colleague's change.
+      const links = await receiptLinks(db, d, topic.receipts);
+      const key = (rows: TopicRow["receipts"]) => rows.map((r) => r.messageId).join();
+      if (
+        topic.resolvedAt !== a.resolvedAt ||
+        topic.summary !== a.previous.summary ||
+        key(links(id, topic.receipts)) !== key(a.previous.receipts)
+      )
+        conflict();
       await checkReceipts(db, id, a.receipts);
       await update({ summary: a.summary || null, receipts: a.receipts });
       break;
+    }
     case "reopen":
       if (!rights.resolvedAt) conflict();
       if (a.undo) {

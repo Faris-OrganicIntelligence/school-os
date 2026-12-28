@@ -2066,8 +2066,23 @@ describePostgres("Staff Hub on PostgreSQL", () => {
       await imran.organise({ topicId, action: { kind: "resolve", summary: "" } });
       const resolvedAt = (await imran.history({ topicId })).topic.resolvedAt!;
       const note = (summary: string, previous: string | null) =>
-        ({ kind: "decide", summary, receipts, resolvedAt, previous }) as const;
-      await imran.organise({ topicId, action: note("The hall", null) });
+        ({
+          kind: "decide",
+          summary,
+          receipts,
+          resolvedAt,
+          previous: { summary: previous, receipts: previous === null ? [] : receipts },
+        }) as const;
+      // Supporting messages alone are a change too: a note begun before them doesn't wipe them.
+      await sara.organise({ topicId, action: note("", null) });
+      await refused(
+        imran.organise({ topicId, action: { ...note("Room 4", null), receipts: [] } }),
+        "CONFLICT",
+      );
+      await imran.organise({
+        topicId,
+        action: { ...note("The hall", null), previous: { summary: null, receipts } },
+      });
       expect(await sara.history({ topicId })).toMatchObject({
         topic: { summary: "The hall", resolvedBy: imranId, resolvedAt },
         receipts: [{ messageId: sent.messageId, excerpt: "Hall or library?" }],
@@ -2092,6 +2107,20 @@ describePostgres("Staff Hub on PostgreSQL", () => {
         }),
         "CONFLICT",
       );
+      // A source removed since is not a colleague's change, so the note can still be corrected.
+      await head.act({
+        messageId: sent.messageId!,
+        action: { kind: "delete", reason: "Asked in the wrong place" },
+      });
+      await imran.organise({
+        topicId,
+        action: {
+          ...note("The gym", "The library"),
+          receipts: [],
+          previous: { summary: "The library", receipts: [] },
+        },
+      });
+      expect((await sara.history({ topicId })).topic.summary).toBe("The gym");
       await imran.organise({ topicId, action: { kind: "reopen" } });
       await refused(imran.organise({ topicId, action: note("Too late", null) }));
       await sara.organise({ topicId, action: { kind: "resolve", summary: "" } });
