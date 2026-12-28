@@ -233,11 +233,22 @@ test("a teacher sees which families wait, and clears one by replying or with No 
   await expect(sent(teacher, "One more thing")).toBeVisible();
   await expect(group).toBeVisible();
   await expect(undo(teacher)).toHaveCount(0);
-  // Marked on the row and answered after all: the offer to undo goes away.
+  // Marked on the row and answered after all: a slow save leaves the focus where they type, and the
+  // offer to undo goes away with the reply.
+  let save = () => {};
+  const saved = new Promise<void>((resolve) => (save = resolve));
+  await teacher.route("**/rpc/messaging/update", async (route) => {
+    await saved;
+    await route.continue();
+  });
   await waiting.hover();
   await noReply(waiting).click();
-  await expect(undo(teacher)).toBeFocused();
-  await box(teacher).fill("Yes, Monday");
+  await box(teacher).click();
+  await teacher.keyboard.type("Yes, ");
+  save();
+  await expect(undo(teacher)).toBeVisible();
+  await teacher.keyboard.type("Monday");
+  await expect(box(teacher)).toHaveValue("Yes, Monday");
   await box(teacher).press("Enter");
   await expect(sent(teacher, "Yes, Monday")).toBeVisible();
   await expect(group).toHaveCount(0);

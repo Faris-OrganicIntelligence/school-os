@@ -9,7 +9,7 @@ import {
   type ThreadWithPeople,
 } from "@school-os/contract";
 import { InboxIcon, PencilIcon, SearchIcon, StarIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@school-os/ui/components/badge";
 import { Button } from "@school-os/ui/components/button";
@@ -32,7 +32,14 @@ import { useMe, useRecipients, useThread, useThreads, useUpdateThread } from "..
 import { Compose, GroupCompose } from "./compose.tsx";
 import { Conversation } from "./conversation.tsx";
 import { Oversee } from "./oversee.tsx";
-import { BackLink, LabeledSelect, PersonAvatar, useDates, useThreadNames } from "./parts.tsx";
+import {
+  BackLink,
+  focusIfLost,
+  LabeledSelect,
+  PersonAvatar,
+  useDates,
+  useThreadNames,
+} from "./parts.tsx";
 
 /**
  * Conversations between families and staff, only those the viewer is in (docs/privacy.md).
@@ -84,13 +91,18 @@ export function InboxPage({
         ).values(),
       ]
     : [];
-  const waiting = threads.data?.pages[0]?.needsReply ?? 0;
+  // They come first, so the rows are the count, unless more follow. A message can arrive between the
+  // server's count and its rows.
+  const loaded = shown.filter((th) => th.needsReply).length;
+  const waiting =
+    threads.hasNextPage && shown.at(-1)?.needsReply
+      ? Math.max(loaded, threads.data?.pages[0]?.needsReply ?? 0)
+      : loaded;
   const filtered = !!phrase || !!sectionId || !!studentId || folder !== "inbox";
   // "No reply needed" leaves with its row, so the focus goes to Undo, and from Undo to the row again.
   const noReply = useUpdateThread();
   const [undo, setUndo] = useState<{ threadId: string; messageId: string; name: string }>();
   const [restored, setRestored] = useState<string>();
-  const focus = useCallback((button: HTMLButtonElement | null) => button?.focus(), []);
   const searchBox = useRef<HTMLInputElement>(null);
   const rowOf = (id: string | undefined) => shown.find((th) => th.id === id);
   // Undone elsewhere, or a newer message from either side: this Undo is old news.
@@ -208,7 +220,7 @@ export function InboxPage({
                 {t("messages.noReplyDone", { name: undo.name })}
                 <Button
                   key={undo.messageId}
-                  ref={focus}
+                  ref={focusIfLost}
                   variant="link"
                   className="min-h-11 px-1 sm:min-h-8"
                   onClick={() => {
@@ -401,7 +413,7 @@ function ThreadRow({
           focused
             ? (link: HTMLAnchorElement | null) => {
                 if (!link) return;
-                link.focus();
+                focusIfLost(link);
                 onFocused();
               }
             : undefined

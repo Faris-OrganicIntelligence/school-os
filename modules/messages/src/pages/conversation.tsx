@@ -7,7 +7,7 @@ import {
   MailIcon,
   StarIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorKind, hasRole, type MessageCursor, type ThreadWithPeople } from "@school-os/contract";
 import { Button } from "@school-os/ui/components/button";
@@ -22,6 +22,7 @@ import { cn } from "@school-os/ui/lib/utils";
 import { useEarlier, useMe, usePendingReplies, useSend, useUpdateThread } from "../hooks.ts";
 import {
   EnterHint,
+  focusIfLost,
   useAsFamily,
   useEnterSends,
   useNameList,
@@ -388,7 +389,6 @@ function NoReplyNeeded({ thread }: { thread: ThreadWithPeople }) {
   const update = useUpdateThread();
   const [marked, setMarked] = useState<string>();
   const [restored, setRestored] = useState<string>();
-  const focus = useCallback((button: HTMLButtonElement | null) => button?.focus(), []);
   const newest = thread.messages.at(-1)?.id;
   if (!newest) return null;
   const save = (noReplyTo: string | null, onSuccess: () => void) =>
@@ -404,7 +404,7 @@ function NoReplyNeeded({ thread }: { thread: ThreadWithPeople }) {
       {thread.needsReply && (
         <div className="border-t px-3 py-1.5">
           <Button
-            ref={restored === newest ? focus : undefined}
+            ref={restored === newest ? focusIfLost : undefined}
             variant="outline"
             className="min-h-11 sm:min-h-8"
             loading={update.isPending}
@@ -419,7 +419,7 @@ function NoReplyNeeded({ thread }: { thread: ThreadWithPeople }) {
           <>
             {t("messages.noReplyMarked")}
             <Button
-              ref={focus}
+              ref={focusIfLost}
               variant="link"
               className="min-h-11 px-1 sm:min-h-8"
               loading={update.isPending}

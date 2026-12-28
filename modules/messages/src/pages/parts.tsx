@@ -17,6 +17,14 @@ import { firstName } from "@school-os/ui/lib/format";
 
 import { useMe, useSetEnterToSend } from "../hooks.ts";
 
+/**
+ * A `ref` that takes the focus its control's predecessor left behind. Never from where the person has
+ * gone since: after a slow save that is a reply they are typing.
+ */
+export function focusIfLost(element: HTMLElement | null) {
+  if (document.activeElement === document.body) element?.focus();
+}
+
 /** Whether Enter alone sends here: the person's choice, never on a touch keyboard. */
 export function useEnterSends() {
   const touch = useTouchKeyboard();
