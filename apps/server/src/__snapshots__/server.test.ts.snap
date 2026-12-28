@@ -55737,6 +55737,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
@@ -55954,6 +55955,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
@@ -56046,6 +56048,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
@@ -56270,6 +56273,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
@@ -58542,6 +58546,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
@@ -58724,6 +58729,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
@@ -60731,6 +60737,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
@@ -61276,6 +61283,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
@@ -61776,6 +61784,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
@@ -62007,6 +62016,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
@@ -62877,6 +62887,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",

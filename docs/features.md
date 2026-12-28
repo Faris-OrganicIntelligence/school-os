@@ -291,6 +291,7 @@ No unrestricted peer messaging. See the [communications plan](communications/REA
 | Feature | What it does | Roles | Found in | Stage | Status |
 |---|---|---|---|---|---|
 | Announcements | Staff post a notice to a class, a grade or the whole school, with an email copy. This replaces a separate mass-email tool. | all | Canvas, School Pro, Classroom | pilot | Working |
+| News leaves Home | News leaves Home 14 days after it was posted; the school can change the number of days, and the sender can pick a last day instead. "See all news" on Home lists everything the person was sent (#771). | all | new | pilot | Working |
 | Draft and schedule | Staff save a draft or choose when a notice goes out. | T, A | Classroom | beta | Planned |
 | Read tracking | The sender sees who has read a notice. | T, A | Classroom (paid) | beta | Planned |
 | Staff announcements | Notices only staff see: all staff or one of the school's staff groups (#492). Teachers see them on Home; the sender sees who has read one and reminds only the rest (#470). Who may post to all staff or to a staff group is a permission the school grants. | T, A | new | beta | Working |

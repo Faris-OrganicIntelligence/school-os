@@ -7,7 +7,7 @@ export const manifest = {
   id: "home",
   name: "Home",
   roles: ["parent", "student", "teacher", "admin"],
-  pages: [{ path: "/" }, { path: "/memo" }],
+  pages: [{ path: "/" }, { path: "/memo" }, { path: "/news" }],
   nav: [
     {
       to: "/",

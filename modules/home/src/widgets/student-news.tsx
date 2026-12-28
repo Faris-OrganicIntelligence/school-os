@@ -15,7 +15,7 @@ export default function StudentNews() {
   return (
     <PageSection title={t("home.announcements")}>
       {data ? (
-        <AnnouncementList quiet items={data.announcements} today={today} />
+        <AnnouncementList quiet onHome items={data.announcements} today={today} />
       ) : isError ? (
         <QueryError kind={errorKind(error)} onRetry={refetch} />
       ) : (
