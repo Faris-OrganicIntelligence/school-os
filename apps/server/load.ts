@@ -73,17 +73,17 @@ await admin.query(`drop database if exists "${SCHOOL_DB}_control" with (force)`)
 const seedTarget = `
   import { seed } from "./src/db/seed.ts";
   import { closeAll } from "./src/db/index.ts";
-  const [hostname, databaseUrl, schoolId] = process.argv.slice(1);
-  await seed({ hostname, databaseUrl, ...(schoolId && { schoolId }) });
+  const [schoolId] = process.argv.slice(1);
+  await seed(schoolId ? { schoolId } : undefined);
   await closeAll();
 `;
 async function seedSchool({ name, host, id }: (typeof targets)[number]) {
   await admin.query(`drop database if exists "${name}" with (force)`);
-  const seeded = spawnSync(
-    process.execPath,
-    ["--input-type=module", "-e", seedTarget, host, dbUrl(name), id ?? ""],
-    { cwd: serverDir, env, stdio: ["ignore", "ignore", "inherit"] },
-  );
+  const seeded = spawnSync(process.execPath, ["--input-type=module", "-e", seedTarget, id ?? ""], {
+    cwd: serverDir,
+    env: { ...env, SEED_HOSTNAME: host, SEED_DATABASE_URL: dbUrl(name) },
+    stdio: ["ignore", "ignore", "inherit"],
+  });
   if (seeded.status !== 0)
     throw new Error(`load: couldn't seed ${name}. Is PostgreSQL up? Run pnpm db:up.`);
   const client = new Client({ connectionString: dbUrl(name), application_name: HARNESS });
@@ -408,7 +408,12 @@ const burst = await scenario("classroom burst", async (server) => {
   const classrooms: { url: string; cookies: string[] }[] = [];
   for (const target of targets) {
     const url = targetAt(server, target);
-    const cookies = await Promise.all(burstStudents.map((id) => signIn(url, id, false)));
+    // A failed sign-in ends setup only after the other sign-ins have finished being counted.
+    const signedIn = await Promise.allSettled(burstStudents.map((id) => signIn(url, id, false)));
+    const cookies = signedIn.map((result) => {
+      if (result.status === "rejected") throw result.reason;
+      return result.value;
+    });
     classrooms.push({ url, cookies });
   }
   return async () => {
