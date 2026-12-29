@@ -60,7 +60,10 @@ export const toast = (page: Page, text: string | RegExp) =>
 
 /**
  * Waits until a toast is gone, so the next one with the same words is a new one. Not through `toast`:
- * the region loses its role while its last toast still slides away (issue 998).
+ * the region loses its role while its last toast still slides away (issue 998). A toast stays 5 seconds,
+ * the server tests' whole limit for a check, so this has the journeys' 20.
  */
 export const toastGone = (page: Page, text: string | RegExp) =>
-  expect(page.locator('[data-slot="toast"]').filter({ hasText: text })).toHaveCount(0);
+  expect(page.locator('[data-slot="toast"]').filter({ hasText: text })).toHaveCount(0, {
+    timeout: 20_000,
+  });
