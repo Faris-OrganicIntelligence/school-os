@@ -671,6 +671,28 @@ function OneGroup({ groupId }: { groupId: string }) {
             </Button>
           )}
         </section>
+        {/* Above everything the families' names change when they come: a late answer never moves it from
+            under a finger (issue 998). It waits for the register, whose button can move it. */}
+        {data.attendance && (group.ownerId === me.person.id || manages) && (
+          <label className="flex min-h-6 items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={group.takesAttendance}
+              disabled={setAttendance.isPending || register.isLoading}
+              onChange={(e) =>
+                setAttendance.mutate(
+                  { id: group.id, on: e.target.checked },
+                  {
+                    onError: (error) =>
+                      toast.add({ title: t(`errors.${errorKind(error)}`), type: "error" }),
+                  },
+                )
+              }
+            />
+            {t("groups.takesAttendance")}
+          </label>
+        )}
         {register.isError && !register.data && loadError(register)}
         {families.isError && !families.data && loadError(families)}
         {families.data?.some && (
@@ -747,26 +769,6 @@ function OneGroup({ groupId }: { groupId: string }) {
             </p>
           )}
         </section>
-        {data.attendance && (group.ownerId === me.person.id || manages) && (
-          <label className="flex min-h-6 items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={group.takesAttendance}
-              disabled={setAttendance.isPending}
-              onChange={(e) =>
-                setAttendance.mutate(
-                  { id: group.id, on: e.target.checked },
-                  {
-                    onError: (error) =>
-                      toast.add({ title: t(`errors.${errorKind(error)}`), type: "error" }),
-                  },
-                )
-              }
-            />
-            {t("groups.takesAttendance")}
-          </label>
-        )}
         {callingOff && (
           <CallOffDialog
             group={group}

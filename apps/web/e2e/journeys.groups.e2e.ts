@@ -462,19 +462,20 @@ test("a group's owner turns its attendance on and both who run it take the regis
   await deleteGroup(principal, group);
 });
 
-// Issue 998: the row that writes to families came late and pushed the switch away under a finger.
+// Issue 998: the families' names came late, wrapped on a phone and pushed the switch away under a finger.
 test("a group's attendance switch stays put while the page is still loading", async ({ as }) => {
   const group = own("chess");
   const principal = await as("staff-principal");
-  const owner = await as("staff-quran"); // Sheikh Idris Diallo
+  const owner = await as("staff-math", { phone: true });
   await allowAttendance(principal);
   await openGroups(principal);
   const form = await newGroup(principal);
   await form.getByLabel("Name", { exact: true }).fill(group);
   await form.getByRole("radio", { name: "Activity", exact: true }).check();
-  await form.getByLabel("Owner").selectOption({ label: "Sheikh Idris Diallo" });
+  await form.getByLabel("Owner").selectOption("staff-math");
   await make(principal, form, group);
-  await addStudents(principal, group, ["Fatima Bakr"]);
+  const names = ["Abdur-Rahman Haddad-Al-Rashidi", "Daniel Ibrahimovic", "Huda Zaman"];
+  await addStudents(principal, group, names);
 
   let answer = () => {};
   const families = new Promise<void>((resolve) => {

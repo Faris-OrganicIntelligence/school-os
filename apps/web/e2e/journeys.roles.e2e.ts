@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { holdSave } from "./hold-save.ts";
 import { open, test, toast } from "./people.ts";
 
 // Roles and permissions (issue 595). The staff used here hold no extra role in the fake school and
@@ -157,7 +158,22 @@ test("a teaching assistant opens only the classes the principal chose, and none 
     name: "Change Teaching assistant for Hana Saleh",
   });
   await changing.getByRole("checkbox", { name: /^US Government/ }).uncheck();
-  await changing.getByRole("button", { name: "Save", exact: true }).click();
+  // Closed and opened again while it saves: the late answer says "Saved" and leaves what is ticked since.
+  await expect(toast(principal, /^Saved\. Hana Saleh/)).toHaveCount(0);
+  const save = await holdSave(principal, "core/giveRole");
+  try {
+    await changing.getByRole("button", { name: "Save", exact: true }).click();
+    expect(await save.saved).toBe(200);
+    await principal.keyboard.press("Escape");
+    await expect(changing).toHaveCount(0);
+    await change.click();
+    await changing.getByRole("checkbox", { name: /^English 11–12/ }).check();
+  } finally {
+    save.release();
+  }
+  await expect(toast(principal, /^Saved\. Hana Saleh/)).toBeVisible();
+  await expect(changing.getByRole("checkbox", { name: /^English 11–12/ })).toBeChecked();
+  await changing.getByRole("button", { name: "Cancel" }).click();
   await expect(changing).toHaveCount(0);
   await expectClass(assistant, ...government, false);
   await expectClass(assistant, ...chemistry, true);
