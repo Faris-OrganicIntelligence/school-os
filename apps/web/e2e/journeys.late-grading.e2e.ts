@@ -36,6 +36,7 @@ test("late work goes on the teacher's grading list until scored (issue 1059) @st
   );
   await importAll(office, "Class lists", csv(CLASS_LIST, `${fileId},${f.id(1)}`));
   const teacher = await as(teacherId);
+  const classWork = () => call(teacher, "assignments/list", { sectionId });
   const sections = z.array(
     z.object({
       section: z.object({ id: z.string() }),
@@ -50,7 +51,7 @@ test("late work goes on the teacher's grading list until scored (issue 1059) @st
   const student = await as(member.student.id);
   const { categories } = z
     .object({ categories: z.array(z.object({ id: z.string() })) })
-    .parse(await call(teacher, "assignments/list", { sectionId }));
+    .parse(await classWork());
   const [category] = categories;
   if (!category) throw new Error("The grading class has no category");
   const title = "Late drawing";
@@ -77,6 +78,7 @@ test("late work goes on the teacher's grading list until scored (issue 1059) @st
   await open(teacher, "/");
   const need = teacher.getByRole("link", { name: /1 piece of work to grade/ });
   await expect(need).toContainText(title);
+  expect(await classWork()).toMatchObject({ assignments: [{ waiting: 1 }] });
   await need.click();
   await expect(teacher.getByRole("main").getByRole("heading", { name: title })).toBeVisible();
   await open(teacher, `/classes/${sectionId}/assignments`);
@@ -87,6 +89,7 @@ test("late work goes on the teacher's grading list until scored (issue 1059) @st
   await cell.fill("8");
   await cell.press("Tab");
   await expect.poll(async () => await call(teacher, "assignments/toGrade")).toEqual([]);
+  expect(await classWork()).toMatchObject({ assignments: [{ waiting: 0 }] });
   await open(teacher, "/");
   await expect(need).toHaveCount(0);
 });
