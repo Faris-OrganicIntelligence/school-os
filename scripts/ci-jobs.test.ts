@@ -8,7 +8,8 @@ import { JOBS, jobsFor, problems } from "./ci-jobs.ts";
 const app = JOBS.filter((job) => job !== "site");
 
 it.each<[string[], readonly string[]]>([
-  [["docs/privacy.md", "README.md"], []],
+  [["docs/privacy.md", "CONTRIBUTING.md"], []],
+  [["docs/privacy.md", "README.md"], ["test"]],
   // Docs that a check or the website reads.
   [["docs/agents/feature-map.md"], JOBS],
   [["docs/usability.md"], JOBS],
@@ -18,6 +19,7 @@ it.each<[string[], readonly string[]]>([
   [["scripts/ticket/main.ts", ".github/workflows/deploy-site.yml"], ["test"]],
   [[".github/workflows/ci.yml"], JOBS],
   [["scripts/ci-jobs.ts"], JOBS],
+  [["scripts/cold-review/cold-review.ts"], JOBS],
   [["apps/site/src/pages/index.astro"], ["test", "site"]],
   [["apps/site/package.json"], JOBS],
   [["apps/web/e2e/journeys.home.e2e.ts"], ["test", "e2e"]],
@@ -34,6 +36,24 @@ it.each<[string[], readonly string[]]>([
   [[], JOBS],
 ])("%j needs %j", (paths, jobs) => {
   expect(jobsFor(paths)).toEqual(jobs);
+});
+
+it("runs a job for every doc that code reads", () => {
+  const root = resolve(import.meta.dirname, "..");
+  const read = execFileSync("git", ["ls-files", "*.ts", "*.tsx", "*.mjs", "*.astro"], { cwd: root })
+    .toString()
+    .split("\n")
+    .filter((file) => file !== "" && !file.startsWith("prototypes/"))
+    .flatMap((file) =>
+      Array.from(
+        readFileSync(resolve(root, file), "utf8").matchAll(
+          /(?:readFileSync\(|^import )[^\n]*?["'](?:\.\.?\/)*((?:docs\/[\w/.-]+|[A-Z]+)\.\w+)["'?]/gm,
+        ),
+        (match) => match[1] ?? "",
+      ),
+    );
+  expect(read).toEqual(expect.arrayContaining(["README.md", "docs/usability.md"]));
+  expect(read.filter((path) => jobsFor([path]).length === 0)).toEqual([]);
 });
 
 it("knows every job in ci.yml, and each one asks it", () => {

@@ -9,13 +9,18 @@ type Job = (typeof JOBS)[number];
 
 const allBut = (...skipped: Job[]) => JOBS.filter((job) => !skipped.includes(job));
 
-/** First match wins. Leave a job out only when it cannot read the file; a path not listed here runs them all. */
+/**
+ * First match wins. Leave a job out only when it cannot read the file. A path not listed here needs no job
+ * when it is plain docs, and all of them otherwise.
+ */
 const RULES: [RegExp, readonly Job[]][] = [
+  // scripts/screenshots/shots.test.ts checks the pictures it shows.
+  [/^README\.md$/, ["test"]],
   // Vitest files and snapshots: no build or browser check runs them, and the image leaves the tests out.
   // Tailwind does scan every file in apps/ for class names, but a class the app uses is in the app's own code.
   [/\.test\.tsx?$|\/__snapshots__\/[^/]+\.snap$/, ["test"]],
-  // Tools agents run by hand, and the workflows that aren't this one.
-  [/^scripts\/(cold-review|ticket|worktrees)\//, ["test"]],
+  // Tools agents run by hand, and the workflows that aren't this one. Not cold-review: this file uses its docs list.
+  [/^scripts\/(ticket|worktrees)\//, ["test"]],
   [/^\.github\/workflows\/(?!ci\.yml$)/, ["test"]],
   [/^apps\/site\/(src|e2e|public|worker)\//, ["test", "site"]],
   // Browser checks: the file names each Playwright project matches in apps/web/playwright.config.ts.
@@ -30,8 +35,9 @@ const RULES: [RegExp, readonly Job[]][] = [
 export function jobsFor(paths: string[]): Job[] {
   if (paths.length === 0) return [...JOBS];
   const needed = new Set(
-    paths.flatMap((path) =>
-      isDocsOnly([path]) ? [] : (RULES.find(([pattern]) => pattern.test(path))?.[1] ?? JOBS),
+    paths.flatMap(
+      (path) =>
+        RULES.find(([pattern]) => pattern.test(path))?.[1] ?? (isDocsOnly([path]) ? [] : JOBS),
     ),
   );
   return JOBS.filter((job) => needed.has(job));
