@@ -179,7 +179,7 @@ The data has the hard cases: Arabic names, long names, a family with four childr
 - `VITE_DEMO` marks the build. The app reads it only to hide its feedback buttons, whose notes nobody would read, and Sign out, because there is no sign-in page.
 - Links pick a person: `?as=<personId>` on any route.
 
-`pnpm --filter @school-os/demo test` builds it and runs its browser tests: a visitor's tasks in Chromium, a phone, Firefox and WebKit, and every route in the feature map in Chromium. They live in `apps/demo/e2e`, not in `apps/web/e2e`, because they need the demo's build. `.github/workflows/deploy-demo.yml` deploys it after every push to `main`.
+`pnpm --filter @school-os/demo test` builds it and runs its browser tests: a visitor's tasks in Chromium, a phone, Firefox and WebKit, and every route in the feature map in Chromium. They live in `apps/demo/e2e`, not in `apps/web/e2e`, because they need the demo's build. `.github/workflows/deploy-demo.yml` deploys it after CI passes on `main`.
 
 What doesn't work there: file uploads (refused with a message), opening attached files and calendar feed links, importing curriculum standards from a link (a file works), and live updates, which arrive by the app's regular refresh instead. Messages, emails and notifications are saved but never sent.
 

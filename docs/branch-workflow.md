@@ -63,7 +63,7 @@ Agents review these; the owner doesn't read code. A pull request that changes on
 ## What a merge runs
 
 - CI (`.github/workflows/ci.yml`) runs `pnpm check` and `pnpm build` on every pull request and on every push to `main`.
-- A push to `main` also deploys the website (`deploy-site.yml`) and [the public demo](development.md#the-public-demo) (`deploy-demo.yml`). No school's server deploys from here, and there are no tags or releases. For version numbers, stages and releases, see [the versioning policy](releasing.md).
+- When that CI run on `main` passes, its commit is deployed to the website (`deploy-site.yml`) and [the public demo](development.md#the-public-demo) (`deploy-demo.yml`). If CI fails, both keep their last version: rerun the failed job, or merge the fix. A commit is skipped when a newer one has passed or was deployed by hand, since runs can finish out of order. To deploy the tip of `main` without waiting for CI, run `gh workflow run deploy-site.yml --ref main` (or `deploy-demo.yml`). No school's server deploys from here, and there are no tags or releases. For version numbers, stages and releases, see [the versioning policy](releasing.md).
 
 ## Weekly look back
 
@@ -79,5 +79,5 @@ These pull requests follow the same rules as any other; checks are [sensitive fi
 ## Repository settings
 
 - `main` needs a pull request and passing `check`, `signoff` and `image` jobs. Force pushes and deleting `main` are blocked.
-- A branch does not have to be up to date with `main` before it merges. CI runs again on `main` after each merge, so a conflict shows there, and with many open pull requests this saves a round of updates and re-runs for each one. Turn the rule on if a deploy ever runs from `main` without waiting for that CI run.
+- A branch does not have to be up to date with `main` before it merges. CI runs again on `main` after each merge, so a conflict shows there, and with many open pull requests this saves a round of updates and re-runs for each one. Deploys wait for that CI run ([What a merge runs](#what-a-merge-runs)); turn the rule on if one ever doesn't.
 - Auto-merge is on, and merged branches are deleted.
