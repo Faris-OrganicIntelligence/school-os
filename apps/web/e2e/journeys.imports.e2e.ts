@@ -518,3 +518,68 @@ test("on an Arabic phone the office imports a family and is told which row to fi
   await expect(billing.getByText("Choose a CSV file")).toHaveCount(0);
   await expect(billing.getByRole("link", { name: "Import", exact: true })).toHaveCount(0);
 });
+
+test("the office reviews missing students before marking anyone as leaving @staffing", async ({
+  as,
+}) => {
+  const f = family();
+  const office = await as("staff-office");
+  const continuing = Array.from(
+    { length: 14 },
+    (_, i) => `${f.id(i)},Continuing${i},${f.name},12,,,,`,
+  );
+  const leaving = `${f.id("leaving")},Departing,${f.name},12,,,,`;
+  const anotherGrade = `${f.id("still-here")},OtherGrade,${f.name},11,,,,`;
+  await open(office, "/import");
+  await importAll(
+    office,
+    "Students and families",
+    csv(STUDENTS, ...continuing, leaving, anotherGrade),
+    16,
+  );
+
+  await choose(office, "too-short.csv", csv(STUDENTS, continuing[0] ?? ""));
+  await expect(office.getByText("This file looks incomplete")).toBeVisible();
+  await expect(office.getByRole("checkbox", { name: /Departing/ })).toHaveCount(0);
+  await office.getByRole("button", { name: "Choose another file" }).click();
+
+  await choose(office, "grade-twelve.csv", csv(STUDENTS, ...continuing));
+  const missing = office.getByRole("checkbox", { name: `Departing ${f.name} (Grade 12)` });
+  await expect(missing).toBeVisible();
+  await expect(missing).not.toBeChecked();
+  await expect(office.getByRole("checkbox", { name: /OtherGrade/ })).toHaveCount(0);
+  await expect(
+    office.getByRole("button", { name: "Save last day for selected students" }),
+  ).toHaveCount(0);
+  await missing.check();
+  await office.getByLabel("Last day at school").fill("2026-12-08");
+  await office.getByRole("button", { name: "Save last day for selected students" }).click();
+  await expect(office.getByText("Saved the last day for 1 student.")).toBeVisible();
+  await expect(missing).toHaveCount(0);
+
+  await office.getByRole("button", { name: "Choose another file" }).click();
+  await choose(
+    office,
+    "grade-twelve.csv",
+    csv(STUDENTS, ...continuing.slice(1), `${f.id("new")},NewStudent,${f.name},12,,,,`),
+  );
+  await expect(
+    office.getByText(/students aren't on this list|student isn't on this list/),
+  ).toBeVisible();
+  await expect(missing).toHaveCount(0);
+  await office.getByRole("button", { name: "Check what will happen" }).click();
+  await expect(office.getByText("What the import will do")).toBeVisible();
+  await office.getByRole("button", { name: /^Import \d+ changes?$/ }).click();
+  await finished(office, "1 student added");
+
+  const principal = await as("staff-principal", { phone: true, language: "ar" });
+  await open(principal, "/import");
+  await choose(principal, "short.csv", csv(STUDENTS, continuing[0] ?? ""), "اختر ملف CSV");
+  await expect(principal.getByText("يبدو أن هذا الملف غير مكتمل")).toBeVisible();
+  await expect(principal.getByRole("checkbox", { name: /Departing/ })).toHaveCount(0);
+
+  const billing = await as("staff-billing");
+  await open(billing, "/import");
+  await expect(billing.getByText("Only the office and the principal can import.")).toBeVisible();
+  await expect(billing.getByRole("checkbox", { name: /Departing/ })).toHaveCount(0);
+});

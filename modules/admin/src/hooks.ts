@@ -7,7 +7,7 @@ import {
   useSuspenseQuery,
   useMutationState,
 } from "@tanstack/react-query";
-import { errorKind, type QuietHours, type SchoolHours } from "@school-os/contract";
+import { errorKind, type QuietHours, type SchoolHours, type PersonId } from "@school-os/contract";
 import { useApi, readNow } from "@school-os/contract/react";
 import { forgetAlerts, noteAlertStarted } from "./alert-marker.ts";
 
@@ -213,6 +213,32 @@ export function useResendWebhook() {
 export function useImportPreview() {
   const api = useApi();
   return useMutation(api.imports.preview.mutationOptions());
+}
+
+/** Use the usual leaving procedure so every change has its own conflict check and audit entry. */
+export function useMarkImportLeavers() {
+  const api = useApi();
+  const save = useMutation(api.students.setLeaving.mutationOptions());
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ students, lastDay }: { students: PersonId[]; lastDay: string }) => {
+      const saved: PersonId[] = [];
+      for (const studentId of students) {
+        try {
+          await save.mutateAsync({
+            studentId,
+            lastDay,
+            seen: { lastDay: null, reason: null },
+          });
+          saved.push(studentId);
+        } catch {
+          // Keep unsaved selections available and report the confirmed saves separately.
+        }
+      }
+      return saved;
+    },
+    onSettled: () => queryClient.invalidateQueries(),
+  });
 }
 
 /** What a staff, sections, enrolment or grades file will do. Changes nothing. */

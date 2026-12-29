@@ -1,4 +1,21 @@
 export const importStrings = {
+  rosterIncomplete: "This file looks incomplete",
+  rosterIncompleteHelp:
+    "More than half the students in the grades on this file are missing. Check the file before marking anyone as leaving.",
+  rosterHeading_one: "{{count}} student isn't on this list",
+  rosterHeading_other: "{{count}} students aren't on this list",
+  rosterHelp:
+    "Missing students may still attend. Select only students you know have left or are leaving.",
+  rosterLastDay: "Last day at school",
+  rosterLeavingEffect:
+    "After the last day, students leave class lists and families stop getting news about them.",
+  rosterSave: "Save last day for selected students",
+  rosterSaving: "Saving last days…",
+  rosterSaved_one: "Saved the last day for {{count}} student.",
+  rosterSaved_other: "Saved the last day for {{count}} students.",
+  rosterSaveFailed:
+    "Some last days couldn't be confirmed. Check the Students page before trying again.",
+
   classroom: {
     title: "Import from Google Classroom",
     description: "Bring your Classroom class's work and grades into a class you teach.",

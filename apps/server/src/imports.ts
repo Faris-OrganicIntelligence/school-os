@@ -8,6 +8,7 @@ import {
   ClassroomError,
   dueAtFor,
   type FamilyLinks,
+  type ImportPreview,
   planClassroom,
   type RecordOp,
   type RecordsPlan,
@@ -46,6 +47,23 @@ import {
 
 const os = authed;
 
+function reviewRoster(
+  roster: Awaited<ReturnType<typeof known>>["roster"],
+  rows: ReturnType<typeof readRows>["rows"],
+  plan: ReturnType<typeof importPlanFor>,
+): ImportPreview["rosterReview"] {
+  // A rejected or unresolved row could account for someone missing. Wait for a usable roster.
+  if (!rows.length || plan.undecided || plan.rowsSkipped.length) return undefined;
+  const grades = new Set(rows.map(({ student }) => student.gradeLevel));
+  const covered = roster.filter(({ gradeLevel }) => grades.has(gradeLevel));
+  const mentioned = new Set(
+    plan.families.flatMap(({ students }) => students.flatMap(({ existingId }) => existingId ?? [])),
+  );
+  const missing = covered.filter(({ id }) => !mentioned.has(id));
+  if (missing.length * 2 > covered.length) return { kind: "incomplete" };
+  return missing.length ? { kind: "missing", students: missing } : undefined;
+}
+
 /** The import's own time: a school-os edit after it (`person.updated_at`) is flagged by the next one. */
 const imported = sql<string>`now()`;
 
@@ -80,7 +98,23 @@ async function known(db: Pick<SchoolDb, "select">) {
     guardianIds: of(f.id, "guardian"),
     studentIds: of(f.id, "student"),
   }));
-  return { people: people.map(toPerson), refs, families, links, edited };
+  const roster = people.flatMap((person) =>
+    person.roles.includes("student") &&
+    !person.leftOn &&
+    !person.disabled &&
+    person.gradeLevel !== null
+      ? [
+          {
+            id: PersonId.parse(person.id),
+            givenName: person.givenName,
+            familyName: person.familyName,
+            ...(person.arabicName ? { arabicName: person.arabicName } : {}),
+            gradeLevel: person.gradeLevel,
+          },
+        ]
+      : [],
+  );
+  return { people: people.map(toPerson), roster, refs, families, links, edited };
 }
 
 /** Staff, sections, enrolment and grades: what the import rules compare a file with. */
@@ -458,9 +492,11 @@ export const imports = {
   preview: os.imports.preview.handler(async ({ context, input }) => {
     can.importPeople(context.viewer);
     const { rows, problems } = readRows(input.csv, input.mapping);
-    const { people, ...rest } = await known(context.db);
+    const { people, roster, ...rest } = await known(context.db);
     const plan = importPlanFor(input.csv, people, input.decisions ?? {}, rest, input.mapping);
+    const rosterReview = reviewRoster(roster, rows, plan);
     return {
+      ...(rosterReview ? { rosterReview } : {}),
       rows,
       problems,
       ...plan.proposal,

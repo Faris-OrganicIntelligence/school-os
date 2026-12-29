@@ -1,4 +1,24 @@
 export const importStrings = {
+  rosterIncomplete: "يبدو أن هذا الملف غير مكتمل",
+  rosterIncompleteHelp:
+    "أكثر من نصف طلاب الصفوف الواردة في الملف غير موجودين فيه. تحقق من الملف قبل تسجيل مغادرة أي طالب.",
+  rosterHeading_one: "طالب واحد غير موجود في هذه القائمة",
+  rosterHeading_two: "طالبان غير موجودين في هذه القائمة",
+  rosterHeading_few: "{{count}} طلاب غير موجودين في هذه القائمة",
+  rosterHeading_many: "{{count}} طالبًا غير موجودين في هذه القائمة",
+  rosterHeading_other: "{{count}} طالب غير موجود في هذه القائمة",
+  rosterHelp:
+    "قد يظل الطلاب غير المدرجين يدرسون في المدرسة. اختر فقط من تعرف أنهم غادروا أو سيغادرون.",
+  rosterLastDay: "آخر يوم في المدرسة",
+  rosterLeavingEffect: "بعد آخر يوم، يُزال الطلاب من قوائم الصفوف وتتوقف الأخبار المرسلة لأسرهم عنهم.",
+  rosterSave: "حفظ آخر يوم للطلاب المحددين",
+  rosterSaving: "جارٍ حفظ آخر يوم…",
+  rosterSaved_one: "تم حفظ آخر يوم لطالب واحد.",
+  rosterSaved_two: "تم حفظ آخر يوم لطالبين.",
+  rosterSaved_few: "تم حفظ آخر يوم لـ{{count}} طلاب.",
+  rosterSaved_many: "تم حفظ آخر يوم لـ{{count}} طالبًا.",
+  rosterSaved_other: "تم حفظ آخر يوم لـ{{count}} طالب.",
+  rosterSaveFailed: "تعذر تأكيد آخر يوم لبعض الطلاب. تحقق من صفحة الطلاب قبل المحاولة مرة أخرى.",
   classroom: {
     title: "استيراد من Google Classroom",
     description: "انقل واجبات فصلك في Classroom ودرجاته إلى فصل تدرّسه.",

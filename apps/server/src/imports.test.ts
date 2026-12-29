@@ -86,6 +86,36 @@ describePostgres("import on PostgreSQL", () => {
     expect(await code((await as(DEMO.billing)).imports.preview({ csv }))).toBe("FORBIDDEN");
   });
 
+  it("reviews only covered grades and keeps missing students enrolled until the office saves a last day", async () => {
+    const office = await as(DEMO.office);
+    const columns = ["student_id", ...IMPORT_COLUMNS].join(",");
+    const grade = Array.from({ length: 14 }, (_, i) => `RG-${i},Roster${i},Review,12,,,,`);
+    const file = (rows: string[]) => [columns, ...rows].join("\n");
+    await office.imports.commit({
+      csv: file([...grade, "RG-other,OtherGrade,Review,11,,,,"]),
+      decisions: {},
+    });
+    const partial = file(grade.slice(1));
+    const review = (await office.imports.preview({ csv: partial })).rosterReview;
+    expect(review?.kind).toBe("missing");
+    if (review?.kind !== "missing") throw new Error("Expected the roster review.");
+    const missing = review.students.find((student) => student.givenName === "Roster0");
+    expect(missing?.gradeLevel).toBe(12);
+    expect(review.students.every((student) => student.gradeLevel === 12)).toBe(true);
+    expect((await office.imports.preview({ csv: file(grade.slice(0, 1)) })).rosterReview).toEqual({
+      kind: "incomplete",
+    });
+    if (!missing) throw new Error("Expected the missing student.");
+    await office.imports.commit({ csv: partial, decisions: {} });
+    const students = await office.students.get({ studentId: missing.id });
+    expect(students.leaving).toBeUndefined();
+    await office.students.setLeaving({ studentId: missing.id, lastDay: "2026-12-08" });
+    const again = (await office.imports.preview({ csv: partial })).rosterReview;
+    expect(again?.kind === "missing" && again.students.some(({ id }) => id === missing.id)).toBe(
+      false,
+    );
+  });
+
   it("previews families without changing anything", async () => {
     const office = await as(DEMO.office);
     const before = (await schoolDb.select().from(index.schoolSchema.person)).length;

@@ -17,6 +17,7 @@ import { QueryError } from "@school-os/ui/components/query-error";
 import { ToggleGroup, ToggleGroupItem } from "@school-os/ui/components/toggle-group";
 import { saveWithDraft, useDraft, useDraftReceipt } from "@school-os/ui/lib/drafts";
 import { statusIcon } from "@school-os/ui/lib/icons";
+import { MissingStudents } from "./import-leavers.tsx";
 import { DownloadIcon } from "lucide-react";
 
 import { useFormat } from "../format.ts";
@@ -224,6 +225,9 @@ function StudentsImport() {
       ) : preview.data ? (
         <Review
           data={checked ?? preview.data}
+          rosterReview={
+            (checked ?? (!Object.keys(decisions).length ? preview.data : undefined))?.rosterReview
+          }
           decisions={decisions}
           resumed={resumed}
           onDecide={(id, d) => {
@@ -231,6 +235,7 @@ function StudentsImport() {
             setDecisions(next);
             if (file) setSaved(savedReview(file, next));
             plan.reset();
+            setChecked(undefined);
           }}
           onBack={reset}
           onCheck={() => plan.mutate({ csv, decisions, mapping }, { onSuccess: setChecked })}
@@ -283,6 +288,7 @@ function StudentsImport() {
 
 function Review({
   data,
+  rosterReview,
   decisions,
   resumed,
   onDecide,
@@ -296,6 +302,7 @@ function Review({
   failed,
 }: {
   data: ImportPreview;
+  rosterReview: ImportPreview["rosterReview"];
   decisions: Record<string, Decision>;
   resumed: number;
   onDecide: (id: string, d: Decision) => void;
@@ -354,6 +361,8 @@ function Review({
         {t("import.summary", { count: data.rows.length })}{" "}
         {t("import.summaryFamilies", { count: data.families.length })}
       </p>
+
+      {rosterReview && <MissingStudents review={rosterReview} />}
 
       {data.uncertain.length > 0 && (
         <PageSection title={t("import.decideTitle")} description={t("import.decideHelp")}>
