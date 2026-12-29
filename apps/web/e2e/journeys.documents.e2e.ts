@@ -4,7 +4,8 @@ import { open, test, toast } from "./people.ts";
 test("a teacher collects field trip permission for siblings and asks again after a change", async ({
   as,
 }) => {
-  const teacher = await as("staff-science", { refused: 500 });
+  test.slow(); // One long task from start to end: about 25 seconds on CI.
+  const teacher = await as("staff-science");
   const trip = "Science museum visit";
   await open(teacher, "/documents");
   await teacher.getByRole("button", { name: "New permission slip" }).click();
@@ -23,7 +24,7 @@ test("a teacher collects field trip permission for siblings and asks again after
     "**/rpc/documents/create",
     async (route) => {
       await route.fetch();
-      await route.fulfill({ status: 500, body: "{}" });
+      await route.abort("internetdisconnected");
     },
     { times: 1 },
   );
