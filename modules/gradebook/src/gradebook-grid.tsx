@@ -9,7 +9,6 @@ import {
   type Person,
   type Result,
   type Section,
-  TURNED_IN,
   workStatus,
 } from "@school-os/contract";
 import { Link } from "@tanstack/react-router";
@@ -391,7 +390,7 @@ function GradeCell({
   }
 
   const status = result && workStatus(result);
-  const waiting = TURNED_IN.some((turnedIn) => turnedIn === status) && value === "";
+  const waiting = (status === "submitted" || status === "late") && value === "";
   // A late penalty or the class's missing score changes what the saved score counts as (issue 204).
   const counted = result ? countedScore(result, item, rules, dueDates) : null;
   const countsAs = counted !== null && counted !== (result?.score ?? 0) ? counted : null;

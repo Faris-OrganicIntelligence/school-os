@@ -291,7 +291,7 @@ export async function toGradeFor(context: SignedIn) {
     .where(
       and(
         inArray(t.lineItem.sectionId, ids),
-        inArray(workStatusSql, [...TURNED_IN]),
+        inArray(workStatusSql, ["submitted", "late"]),
         isNull(t.result.score),
         // dueAtFor in SQL: each student's own date, or the class's (issue 197).
         sql`left(coalesce(${t.dueDate.dueAt}, ${t.lineItem.dueAt}), 10) <= ${today}`,
