@@ -1,5 +1,5 @@
 import type { Announcement, AnnouncementAudience } from "./modules/announcements.ts";
-import type { Person, Section } from "./schemas.ts";
+import { hasRole, type Person, type Section } from "./schemas.ts";
 import { hasFullAccess, holds, holdsForGrade } from "./abilities.ts";
 
 type Poster = Pick<Person, "id" | "roles" | "access">;
@@ -24,7 +24,8 @@ export function canAnnounce(
     case "section":
       return (
         section?.id === audience.sectionId &&
-        (section.teacherIds.includes(person.id) || holds(person, "sendAnnouncements", section.id))
+        ((hasRole(person, "teacher") && section.teacherIds.includes(person.id)) ||
+          holds(person, "sendAnnouncements", section.id))
       );
     case "group":
       return holds(person, audience.to === "staff" ? "postAllStaff" : "sendAnnouncements");
