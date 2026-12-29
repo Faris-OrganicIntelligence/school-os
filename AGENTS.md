@@ -18,6 +18,7 @@ Node 24+, pnpm 11. Run `pnpm check` before you say a change is done; CI runs the
 - `pnpm school-os <command> [--json]`: the admin command line (install, add-school, migrate, backup, restore, upgrade, revoke-sessions, admin grant-principal); see [docs/admin-cli.md](docs/admin-cli.md).
 - `pnpm check:db`: migration journals in order and no schema change without a migration, and no new migration that drops data or locks a table without a stated reason; CI runs it.
 - `pnpm load`: the load baseline (classroom burst, morning rush, outage reconnect) on its own seeded school; prints latency, errors and peak memory, and fails on a failed call, a duplicate save or over 2 GB. See [Load tests](docs/development.md#load-tests).
+- `pnpm cold-review <PR> <SHA> <PASS|FIX> <notes.md>`: records a cold verifier's verdict on the pull request and sets its `cold-review` status; see [Cold verifier](docs/branch-workflow.md#cold-verifier).
 - `pnpm ticket <next|status|claim|heartbeat|pr|release|reap> [--json]`: race-safe issue claims for parallel agent threads; see [Claiming with `pnpm ticket`](docs/agents/issue-tracker.md#claiming-with-pnpm-ticket).
 - `pnpm build`, `pnpm openapi` (writes `packages/contract/openapi.json`, not committed).
 
@@ -49,7 +50,7 @@ See [ADR 0009](docs/adr/0009-repo-layout-and-tooling.md).
 - **Research**: one note per question in `docs/research/`, plus a row in its `README.md` index. Notes about the pilot school itself stay in that school's private repo.
 - **Releases**: for version selection, release stages or release preparation, read [the versioning policy](docs/releasing.md).
 - **What's new**: for a change people will notice in the app, add a short English and Arabic [update note](docs/updates.md) in `scripts/updates/notes/<PR number>.json` once the draft PR is open. Include it before review so builds without Git get the change too. For internal work with a `feat:`, `fix:` or `perf:` title, omit the note and put `[skip updates]` in the PR title.
-- **Branches and pull requests**: for worktrees, branches, pull requests or merging, read [the Git workflow](docs/branch-workflow.md). Before you start, check open pull requests and claim the issue with `pnpm ticket claim`. A thread that edits files works in its own worktree, ends each task with a pull request, gets a `PASS` from a [cold verifier](docs/branch-workflow.md#cold-verifier) when it changes server logic, a screen or a [sensitive file](docs/branch-workflow.md#sensitive-files) (permissions, exports, migrations, checks), and then turns on auto-merge. A child agent opens its own pull request too.
+- **Branches and pull requests**: for worktrees, branches, pull requests or merging, read [the Git workflow](docs/branch-workflow.md). Before you start, check open pull requests and claim the issue with `pnpm ticket claim`. A thread that edits files works in its own worktree, ends each task with a pull request, gets a `PASS` from a [cold verifier](docs/branch-workflow.md#cold-verifier) recorded with `pnpm cold-review` unless it is docs-only, and then turns on auto-merge. A child agent opens its own pull request too.
 - **Commits**: sign off with `git commit -s` (DCO), write messages as `type: summary`, and keep each pull request to one change. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Keep the code easy to change
