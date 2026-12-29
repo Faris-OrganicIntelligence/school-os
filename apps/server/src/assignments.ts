@@ -31,7 +31,6 @@ import {
   sectionIdsOf,
   authed,
   type SignedIn,
-  atSchool,
   memberOn,
 } from "./access.ts";
 import { addDays, schoolNow } from "./clock.ts";
@@ -276,6 +275,15 @@ export async function toGradeFor(context: SignedIn) {
     .select({ item: t.lineItem, n: sql<number>`count(*)::int` })
     .from(t.lineItem)
     .innerJoin(t.result, eq(t.result.lineItemId, t.lineItem.id))
+    .innerJoin(
+      t.sectionMember,
+      and(
+        eq(t.sectionMember.sectionId, t.lineItem.sectionId),
+        eq(t.sectionMember.personId, t.result.studentId),
+        eq(t.sectionMember.kind, "student"),
+        memberOn(today),
+      ),
+    )
     .leftJoin(
       t.dueDate,
       and(eq(t.dueDate.lineItemId, t.lineItem.id), eq(t.dueDate.studentId, t.result.studentId)),
@@ -283,10 +291,8 @@ export async function toGradeFor(context: SignedIn) {
     .where(
       and(
         inArray(t.lineItem.sectionId, ids),
-        eq(workStatusSql, "submitted"),
+        inArray(workStatusSql, [...TURNED_IN]),
         isNull(t.result.score),
-        // Nobody waits on work from a student who left (issue 947).
-        sql`exists (select 1 from ${t.person} where ${t.person.id} = ${t.result.studentId} and ${atSchool(today)})`,
         // dueAtFor in SQL: each student's own date, or the class's (issue 197).
         sql`left(coalesce(${t.dueDate.dueAt}, ${t.lineItem.dueAt}), 10) <= ${today}`,
       ),
