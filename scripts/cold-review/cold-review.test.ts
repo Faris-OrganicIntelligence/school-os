@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { check, isDocsOnly, READ_BY_CODE, record, type Repo } from "./cold-review.ts";
 
 const X = "a".repeat(40);
@@ -33,6 +34,8 @@ describe("isDocsOnly", () => {
     [["docs/.claude/skills/a/SKILL.md"], false],
     [["docs/AGENTS.md"], false],
     [["AGENTS.md"], false],
+    [["CLAUDE.local.md"], false],
+    [["AGENTS.override.md"], false],
     [["Docs/privacy.md"], false],
     [["docs/privacy.md\n.github/workflows/ci.yml"], false],
     [["docs/a.md/evil.ts"], false],
@@ -130,5 +133,75 @@ describe("record", () => {
     const { repo, calls } = fake({ pullRequest: () => pullRequest });
     expect(() => record(repo, 7, X, "PASS", notes)).toThrow(message);
     expect(calls).toEqual([]);
+  });
+});
+
+// The real command on a real history, with a `gh` that prints the status instead of setting it.
+describe("the workflow's command", () => {
+  let dir = "";
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", ...args], {
+      cwd: dir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  const write = (path: string, text: string) => {
+    writeFileSync(join(dir, path), text);
+    git("add", "-A");
+  };
+  const commit = () => {
+    git("commit", "-q", "-m", "test");
+    return git("rev-parse", "HEAD");
+  };
+  const status = (sha: string) =>
+    /state=(\w+)/.exec(
+      execFileSync("node", [join(import.meta.dirname, "main.ts"), "check", sha], {
+        cwd: dir,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        env: { ...process.env, PATH: `${dir}/.git/bin:${process.env["PATH"]}` },
+      }) + readFileSync(join(dir, ".git/status"), "utf8"),
+    )?.[1];
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "cold-review-"));
+    git("init", "-q", "-b", "main");
+    git("remote", "add", "origin", dir);
+    mkdirSync(join(dir, ".git/bin"));
+    writeFileSync(
+      join(dir, ".git/bin/gh"),
+      `#!/bin/sh\ncase "$2" in *per_page*) ;; *) echo "$@" > "${dir}/.git/status" ;; esac\n`,
+      { mode: 0o755 },
+    );
+    mkdirSync(join(dir, "docs"));
+    write("access.ts", "export const allowed = false;\n");
+    write("docs/a.md", "a\n");
+    commit();
+  });
+  afterAll(() => rmSync(dir, { recursive: true }));
+
+  it("passes docs, and counts a file moved into docs/ under its old name", () => {
+    git("update-ref", "refs/remotes/origin/main", "main");
+    git("switch", "-q", "-c", "docs-only");
+    write("docs/b.md", "b\n");
+    expect(status(commit())).toBe("success");
+    git("switch", "-q", "-c", "moved", "main");
+    git("mv", "access.ts", "docs/access.md");
+    expect(status(commit())).toBe("pending");
+  });
+
+  it("doesn't pass a merge that has two starting points on main and undoes one of them", () => {
+    git("switch", "-q", "-c", "feature", "main");
+    write("access.ts", "export const allowed = true;\n");
+    const feature = commit();
+    git("switch", "-q", "main");
+    write("docs/c.md", "c\n");
+    const before = commit();
+    git("merge", "-q", "--no-ff", "-m", "test", "feature");
+    git("update-ref", "refs/remotes/origin/main", "main");
+    git("switch", "-q", "-c", "undo", before);
+    git("merge", "-q", "-s", "ours", "-m", "test", feature);
+    write("docs/d.md", "d\n");
+    expect(status(commit())).toBe("pending");
   });
 });

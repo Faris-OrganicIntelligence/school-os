@@ -9,7 +9,7 @@ export const READ_BY_CODE = ["docs/agents/feature-map.md", "docs/features.md", "
 // Text and pictures in docs/, and the Markdown at the root. Anything else is code, even when harmless.
 const DOC =
   /^(?:docs\/(?:[^./][^/]*\/)*)?[^./][^/]*\.md$|^docs\/(?:[^./][^/]*\/)*[^./][^/]*\.(?:png|webp|jpg|svg)$/;
-const AGENT_RULES = /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/i;
+const AGENT_RULES = /(?:^|\/)(?:AGENTS|CLAUDE)(?:\.[^/]*)?\.md$/i;
 
 /** `paths` holds the old and the new name of a renamed file. No paths means something went wrong: not docs. */
 export const isDocsOnly = (paths: string[]) =>

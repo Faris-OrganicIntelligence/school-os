@@ -18,8 +18,10 @@ const api = (path: string, ...args: string[]) =>
 const repo: Repo = {
   changedPaths: (sha) => {
     // Fetched as data, never checked out. --no-renames lists a moved file under both names.
+    // --merge-base fails on a history with two starting points; `main...sha` would silently pick one.
     run("git", "fetch", "--quiet", "origin", sha);
-    return run("git", "diff", "--no-renames", "--name-only", "-z", `origin/main...${sha}`)
+    const names = ["--no-renames", "--name-only", "-z"];
+    return run("git", "diff", "--merge-base", ...names, "origin/main", sha)
       .split("\0")
       .filter((path) => path !== "");
   },
