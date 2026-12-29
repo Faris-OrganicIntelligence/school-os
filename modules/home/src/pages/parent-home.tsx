@@ -132,19 +132,20 @@ function ChildOverview({ child }: { child: Person & { left?: true | undefined } 
       action: { label: t("home.parent.read"), link: { to: "/inbox", search: { c: th.id } } },
     });
   }
-  for (const slip of slips.data?.received ?? []) {
-    if (child.left || slip.child.id !== child.id || slip.closed || slip.answer) continue;
-    attention.push({
-      id: slip.id,
-      tone: "warning",
-      title: slip.title,
-      detail: t("home.parent.tripDeadline", { date: longDate(slip.answerBy) }),
-      action: {
-        label: t("home.parent.reviewSlip"),
-        link: { to: "/documents", hash: "slip-" + slip.id + "-" + child.id },
-      },
-    });
-  }
+  if (!child.left && slips.isSuccess)
+    for (const slip of slips.data.received) {
+      if (slip.child.id !== child.id || slip.closed || slip.answer) continue;
+      attention.push({
+        id: slip.id,
+        tone: "warning",
+        title: slip.title,
+        detail: t("home.parent.tripDeadline", { date: longDate(slip.answerBy) }),
+        action: {
+          label: t("home.parent.reviewSlip"),
+          link: { to: "/documents", hash: "slip-" + slip.id + "-" + child.id },
+        },
+      });
+    }
   const missing = grades.data?.reduce((n, g) => n + g.missingCount, 0) ?? 0;
   if (!child.left && missing > 0) {
     attention.push({

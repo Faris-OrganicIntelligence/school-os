@@ -10,7 +10,7 @@ export const documents = {
   change: "Change answer",
   allow: "Allow",
   deny: "Don’t allow",
-  signature: "Full name",
+  signature: "Full name for your signature",
   permission: "Do you allow {{child}} to go on this trip?",
   submit: "Send answer",
   saved: "Answer saved",

@@ -71,10 +71,12 @@ test("a teacher collects field trip permission for siblings and asks again after
   const principal = await as("staff-principal");
   await open(principal, "/documents");
   const rule = principal.getByRole("checkbox", { name: "Require every guardian’s approval" });
-  await rule.check();
+  await expect(rule).not.toBeChecked();
+  await rule.click();
   await expect(toast(principal, "Permission rule saved")).toBeVisible();
   await open(principal, "/documents");
   await expect(rule).toBeChecked();
-  await rule.uncheck();
+  await rule.click();
   await expect(toast(principal, "Permission rule saved")).toBeVisible();
+  await expect(rule).not.toBeChecked();
 });

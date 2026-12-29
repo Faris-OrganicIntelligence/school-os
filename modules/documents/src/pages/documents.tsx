@@ -68,7 +68,7 @@ export function DocumentsPage() {
               <li
                 key={s.id + s.child.id}
                 {...target("slip-" + s.id + "-" + s.child.id)}
-                className="space-y-3 rounded-xl border p-4"
+                className="space-y-3 rounded-xl border p-4 wrap-anywhere"
               >
                 <h3 className="font-medium">
                   <bdi>{s.title}</bdi> · {personName(s.child)}
@@ -108,7 +108,7 @@ export function DocumentsPage() {
               <li
                 key={s.id}
                 {...target("sent-" + s.id)}
-                className="space-y-3 rounded-xl border p-4"
+                className="space-y-3 rounded-xl border p-4 wrap-anywhere"
               >
                 <h3 className="font-medium">
                   <bdi>{s.title}</bdi> ·{" "}
@@ -146,7 +146,7 @@ export function DocumentsPage() {
 function Details({ slip }: { slip: TripDetails }) {
   const { t } = useTranslation();
   return (
-    <div className="space-y-1 text-sm">
+    <div className="space-y-1 text-sm wrap-anywhere">
       <p dir="auto">{slip.place}</p>
       <p>
         {longDate(slip.date)} · {clockTime(slip.leavesAt)} – {clockTime(slip.returnsAt)}
@@ -186,7 +186,7 @@ function Answer({ slip, close }: { slip: ReceivedSlip; close: () => void }) {
           }}
         >
           <SheetHeader>
-            <SheetTitle>{slip.title}</SheetTitle>
+            <SheetTitle className="wrap-anywhere">{slip.title}</SheetTitle>
             <SheetDescription>{personName(slip.child)}</SheetDescription>
           </SheetHeader>
           <FieldGroup className="flex-1 overflow-y-auto px-4">
@@ -212,6 +212,7 @@ function Answer({ slip, close }: { slip: ReceivedSlip; close: () => void }) {
               <FieldLabel htmlFor="signature">{t("documents.signature")}</FieldLabel>
               <Input
                 id="signature"
+                maxLength={160}
                 dir="auto"
                 required
                 pattern=".*\S.*"
@@ -247,7 +248,7 @@ function Responses({ slip, close }: { slip: SentSlip; close: () => void }) {
     <Sheet open onOpenChange={(o) => !o && close()}>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>{slip.title}</SheetTitle>
+          <SheetTitle className="wrap-anywhere">{slip.title}</SheetTitle>
           <SheetDescription>{t("documents.responses")}</SheetDescription>
         </SheetHeader>
         <div className="flex-1 space-y-4 overflow-y-auto px-4">
@@ -273,9 +274,7 @@ function Responses({ slip, close }: { slip: SentSlip; close: () => void }) {
         {!slip.closed && (
           <SheetFooter>
             {remind.isError && <ErrorText>{t("documents.failed")}</ErrorText>}
-            {remind.data && (
-              <p role="status">{t("documents.reminded", { count: remind.data.sent })}</p>
-            )}
+            {remind.data && <output>{t("documents.reminded", { count: remind.data.sent })}</output>}
             <Button
               loading={remind.isPending}
               onClick={() => remind.mutate({ id: slip.id, revision: slip.revision })}

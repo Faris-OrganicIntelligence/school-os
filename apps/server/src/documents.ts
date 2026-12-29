@@ -80,7 +80,7 @@ async function families(db: SchoolDb, today: string, sectionIds: SectionId[]) {
     .innerJoin(p, eq(p.id, g.guardianId))
     .innerJoin(m, eq(m.personId, g.studentId))
     .where(and(inArray(m.sectionId, sectionIds), currentStudent(today), atSchool(today)));
-  return Map.groupBy(links, (l) => l.childId);
+  return links;
 }
 type Guardians = Awaited<ReturnType<typeof families>>;
 async function replies(db: SchoolDb, slips: Slip[]) {
@@ -100,15 +100,15 @@ async function replies(db: SchoolDb, slips: Slip[]) {
       ),
     )
     .orderBy(r.slipId, r.childId, r.guardianId, desc(r.id));
-  return Map.groupBy(rows, (row) => row.slipId);
+  return rows;
 }
 function decisions(
   childId: PersonId,
   links: Guardians,
-  answers: Awaited<ReturnType<typeof replies>> extends Map<string, infer Rows> ? Rows : never,
+  answers: Awaited<ReturnType<typeof replies>>,
   requireAll: boolean,
 ) {
-  const guardians = links.get(childId) ?? [];
+  const guardians = links.filter((l) => l.childId === childId);
   const choices = new Map(
     answers.filter((a) => a.childId === childId).map((a) => [a.guardianId, a.allow]),
   );
@@ -146,7 +146,12 @@ async function sent(
       .filter((row) => row.sectionId === s.sectionId)
       .map(({ id, givenName, familyName, arabicName }) => ({
         student: { id, givenName, familyName, arabicName: arabicName ?? undefined },
-        status: decisions(id, links, answers.get(s.id) ?? [], requireAll).status,
+        status: decisions(
+          id,
+          links,
+          answers.filter((a) => a.slipId === s.id),
+          requireAll,
+        ).status,
       })),
   }));
 }
@@ -154,22 +159,28 @@ async function sent(
 async function requestAnswers(context: SignedIn, s: Slip, reminder = false) {
   const { db, today } = context;
   const links = await families(db, today, [s.sectionId]);
-  const answers = reminder ? ((await replies(db, [s])).get(s.id) ?? []) : [];
+  const answers = reminder ? await replies(db, [s]) : [];
   const { requireAllGuardians } = await school(db);
   const notified = new Map<PersonId, PersonId>();
-  for (const childId of links.keys()) {
+  for (const childId of new Set(links.map((l) => l.childId))) {
     const { status, missing } = decisions(childId, links, answers, requireAllGuardians);
     if (status === "pending")
       for (const l of missing) if (l.notify) notified.set(l.guardianId, childId);
   }
-  const byChild = Map.groupBy(notified, ([, childId]) => childId);
-  for (const [childId, entries] of byChild) {
-    await context.notify?.({
-      ...noticeText.tripSlip(s.details.answerBy),
-      people: entries.map(([id]) => id),
-      path: `/documents#slip-${s.id}-${encodeURIComponent(childId)}`,
-    });
-  }
+  const byChild = new Map<PersonId, PersonId[]>();
+  for (const [guardian, child] of notified)
+    byChild.set(child, [...(byChild.get(child) ?? []), guardian]);
+  const notify = context.notify;
+  if (notify)
+    await Promise.all(
+      [...byChild].map(([childId, entries]) =>
+        notify({
+          ...noticeText.tripSlip(s.details.answerBy),
+          people: entries,
+          path: `/documents#slip-${s.id}-${encodeURIComponent(childId)}`,
+        }),
+      ),
+    );
   return { sent: notified.size };
 }
 
@@ -267,18 +278,16 @@ export const documents = {
         .orderBy(desc(r.id))
         .limit(1);
       if (last?.allow === allow && last.signature === signature) return;
-      await tx
-        .insert(r)
-        .values({
-          schoolId,
-          slipId: id,
-          revision,
-          childId,
-          guardianId: viewer.id,
-          allow,
-          signature,
-          details: s.details,
-        });
+      await tx.insert(r).values({
+        schoolId,
+        slipId: id,
+        revision,
+        childId,
+        guardianId: viewer.id,
+        allow,
+        signature,
+        details: s.details,
+      });
     });
     return { ok: true };
   }),

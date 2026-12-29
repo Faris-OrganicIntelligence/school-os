@@ -53,7 +53,7 @@ export function TripEditor({
           ? t("documents.invalidDate")
           : undefined,
     }),
-    onSubmit: (details) => {
+    onSubmit: (details): Promise<{ id: string }> | undefined => {
       const onSuccess = () => {
         toast.add({ title: t("documents.sentSuccess") });
         close();

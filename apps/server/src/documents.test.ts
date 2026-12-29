@@ -1,0 +1,109 @@
+import { PersonId } from "@school-os/contract";
+import { DEMO } from "@school-os/fake-data";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { describePostgres } from "./testing.ts";
+import { FAKE_SCHOOL_NOW, serverAs, suiteDatabases } from "./test-databases.ts";
+
+describePostgres("documents on PostgreSQL", () => {
+  let app: typeof import("./app.ts").app;
+  let index: typeof import("./db/index.ts");
+  let setNow: typeof import("./clock.ts").setNow;
+  const dbs = suiteDatabases("documents");
+
+  beforeAll(async () => {
+    process.env["CONTROL_DATABASE_URL"] = dbs.url("control");
+    ({ setNow } = await import("./clock.ts"));
+    setNow(FAKE_SCHOOL_NOW);
+    index = await import("./db/index.ts");
+    const appModule = await import("./app.ts");
+    ({ app } = appModule);
+    const { createNotifications } = await import("./notifications.ts");
+    const { seed } = await import("./db/seed.ts");
+    await seed({ hostname: "localhost", databaseUrl: dbs.url("a") });
+    // Invites land in the inbox; nothing is delivered.
+    appModule.setNotifications(
+      createNotifications({
+        schoolFor: async () => {
+          throw new Error("not delivering in this test");
+        },
+        enqueue: async () => {},
+        email: async () => {},
+        signInLink: async () => "",
+      }),
+    );
+  }, 120_000);
+
+  afterAll(async () => {
+    await index.closeAll();
+    await dbs.drop();
+  }, 60_000);
+
+  const as = serverAs(() => app);
+  it("keeps one current decision per guardian, child and revision, with private signed history", async () => {
+    const teacher = as("staff-science").documents;
+    const mother = as("guardian-32").documents;
+    const father = as("guardian-33").documents;
+    const db = index.schoolDb(dbs.url("a"));
+    const { tripReply, notice } = index.schoolSchema;
+    const sectionId = (await teacher.list()).sections.find((s) => s.name === "Science 7")!.id;
+    const details = {
+      title: "Museum trip",
+      place: "Museum",
+      date: "2026-12-14",
+      leavesAt: "09:00",
+      returnsAt: "15:00",
+      answerBy: "2026-12-10",
+      note: "Bring lunch.",
+    };
+    const { id } = await teacher.create({ sectionId, ...details });
+    const slips = (await mother.list()).received.filter((s) => s.id === id);
+    expect(slips).toHaveLength(2);
+    const childId = slips[0]!.child.id;
+    const input = { id, revision: 1, childId, allow: true, signature: "Test Guardian" };
+    const status = async () =>
+      (await teacher.list()).sent
+        .find((s) => s.id === id)!
+        .students.find((s) => s.student.id === childId)!.status;
+    expect(await status()).toBe("pending");
+    await Promise.all([mother.answer(input), mother.answer(input)]);
+    const saved = () =>
+      db.select().from(tripReply).where(eq(tripReply.slipId, id)).orderBy(tripReply.id);
+    expect(await saved()).toHaveLength(1);
+    expect(await status()).toBe("allowed");
+    expect((await father.list()).received.find((s) => s.child.id === childId)!.answer).toBeNull();
+    expect(JSON.stringify(await teacher.list())).not.toContain(input.signature);
+    await as(DEMO.principal).documents.setRules({ requireAll: true });
+    expect(await status()).toBe("pending");
+    await father.answer({ ...input, signature: "Other Guardian", allow: false });
+    expect(await status()).toBe("conflict");
+    await mother.answer({ ...input, allow: false });
+    expect(await status()).toBe("denied");
+    await mother.answer({ ...input, childId: slips[1]!.child.id, allow: false });
+    const notices = () =>
+      db
+        .select()
+        .from(notice)
+        .where(eq(notice.recipientId, PersonId.parse("guardian-32")));
+    const before = await notices();
+    expect(before.length).toBeGreaterThan(0);
+    expect((await teacher.remind({ id, revision: 1 })).sent).toBeGreaterThan(0);
+    expect(await notices()).toHaveLength(before.length);
+    const refused = { code: "FORBIDDEN" };
+    await expect(as(DEMO.student612).documents.list()).rejects.toMatchObject(refused);
+    await expect(as(DEMO.parent).documents.answer(input)).rejects.toMatchObject(refused);
+    await expect(as("staff-english").documents.remind({ id, revision: 1 })).rejects.toMatchObject(
+      refused,
+    );
+    await teacher.revise({ ...details, id, revision: 1, place: "New museum" });
+    expect(await status()).toBe("pending");
+    expect((await saved())[0]!.details).toEqual(details);
+    await expect(mother.answer(input)).rejects.toMatchObject({ code: "CONFLICT" });
+    await mother.answer({ ...input, revision: 2 });
+    setNow("2026-12-11T15:00:00Z");
+    await expect(mother.answer({ ...input, revision: 2, allow: false })).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    expect((await saved()).at(-1)!.details.place).toBe("New museum");
+  });
+});
