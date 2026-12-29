@@ -166,7 +166,7 @@ async function signIn(server: string, personId: string, measure: boolean) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ personId }),
   }).catch(() => undefined);
-  if (measure)
+  if (measure || res?.status !== 200)
     samples.push({
       server,
       kind: "write",
@@ -174,7 +174,8 @@ async function signIn(server: string, personId: string, measure: boolean) {
       ms: performance.now() - started,
       status: res?.status ?? 0,
     });
-  if (!measure && res?.status !== 200) throw new Error(`load: couldn't sign in as ${personId}.`);
+  if (res?.status !== 200 && !measure)
+    throw new Error(`load: couldn't sign in as ${personId} at ${new URL(server).hostname}.`);
   return (res?.headers.getSetCookie() ?? []).map((c) => c.split(";")[0]).join("; ");
 }
 
@@ -325,13 +326,18 @@ async function scenario(
   process.stderr.write(`load: ${name}\n`);
   const server = await startServer();
   try {
-    const run = await prepare(server.url);
     samples = [];
     const stop = await watchDatabase();
-    const problems = await run(server.url).catch((error: unknown) => [
-      error instanceof Error ? error.message : String(error),
-    ]);
-    const peak = await stop();
+    let problems: string[];
+    let peak: Awaited<ReturnType<typeof stop>>;
+    try {
+      const run = await prepare(server.url);
+      problems = await run(server.url);
+    } catch (error) {
+      problems = [error instanceof Error ? error.message : String(error)];
+    } finally {
+      peak = await stop();
+    }
     const appMiB = await server.peakMiB();
     const reads = samples.filter((s) => s.kind === "read").map((s) => s.ms);
     const writes = samples.filter((s) => s.kind === "write").map((s) => s.ms);

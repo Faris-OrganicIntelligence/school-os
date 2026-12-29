@@ -154,12 +154,20 @@ database, with no proxy, backups, network transit or browser rendering.
 | 7 | 6.66 s | 23.98 s / 10.38 s | 0 of 6,930 | 1,297 MiB | 0 of 360 failed, read p95 1.47 s |
 | 12 | 12.57 s | 44.03 s / 20.56 s | 780 of 11,095 | 1,705 MiB | 0 of 660 failed, read p95 2.53 s |
 
-The classroom bursts and the busy-school scenarios had no failed calls. On the same PC
-with the original seven-pool limit and no CPU cap, the twelve-school run could not finish
-signing in the classrooms: PostgreSQL refused connections with `53300` (too many clients).
-With twelve five-connection pools the classroom burst finished and the school databases
-peaked at 61 connections. The capped twelve-school morning rush still timed out waiting
-for connections under simultaneous load.
+The classroom bursts and the busy-school scenarios in the table had no failed calls.
+At twelve schools, rerunning with the original seven-pool setting under the same CPU
+and memory limits exhausted PostgreSQL connections during classroom sign-in (`53300`).
+The harness reports the failed setup and still runs the remaining scenarios.
+
+| Twelve schools | Classroom burst | Morning-rush calls failed | Other schools' calls failed in the busy-school run | Most school connections |
+| --- | --- | ---: | ---: | ---: |
+| Original seven pools, eight connections each | Stopped at sign-in | 2,155 of 2,271 | 286 of 344 | 90 |
+| Twelve pools, five connections each | 0 of 2,160 failed | 780 of 11,095 | 0 of 660 | 61 |
+
+A failed sign-in leaves no session for the Home requests that would follow it, so the
+failing runs attempted fewer calls. The new setting removes the connection churn at
+twelve schools, but the simultaneous morning rush still timed out waiting for connections
+on this host.
 
 ### Staff Hub load and access checks
 
