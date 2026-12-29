@@ -18,12 +18,13 @@ const api = (path: string, ...args: string[]) =>
 const repo: Repo = {
   changedPaths: (sha) => {
     // Fetched as data, never checked out. --no-renames lists a moved file under both names.
-    // --merge-base fails on a history with two starting points; `main...sha` would silently pick one.
     run("git", "fetch", "--quiet", "origin", sha);
     const names = ["--no-renames", "--name-only", "-z"];
-    return run("git", "diff", "--merge-base", ...names, "origin/main", sha)
-      .split("\0")
-      .filter((path) => path !== "");
+    // --merge-base fails on a history with two starting points; `main...sha` would silently pick one.
+    const result = run("git", "diff", "--merge-base", ...names, "origin/main", sha);
+    // Also what its commits touched and undid: it reverts that work once another branch brings it to main.
+    const commits = run("git", "log", "-c", "--format=", ...names, `origin/main..${sha}`);
+    return `${result}\0${commits}`.split("\0").filter((path) => path !== "");
   },
   hasVerdict: (sha) =>
     api(

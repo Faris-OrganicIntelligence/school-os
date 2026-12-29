@@ -60,7 +60,7 @@ A child agent that may not start subagents leaves auto-merge off, and the agent 
 
 `.github/workflows/cold-review.yml` sets this commit status on the head of each pull request into `main`, using only `main`'s code:
 
-- **Docs-only: green by itself.** That means only text and pictures in `docs/` and the Markdown files at the root. `AGENTS.md`, `CLAUDE.md` and the docs that a check or the website reads (`READ_BY_CODE` in `scripts/cold-review/cold-review.ts`) count as code, and so do translations and help pages. A moved file counts under its old name too.
+- **Docs-only: green by itself.** That means only text and pictures in `docs/` and the Markdown files at the root. `AGENTS.md`, `CLAUDE.md` and the docs that a check or the website reads (`READ_BY_CODE` in `scripts/cold-review/cold-review.ts`) count as code, and so do translations and help pages. A moved file counts under its old name too, and a file counts even when a later commit on the branch puts it back.
 - **Anything else: pending** until someone with write access records a `PASS` for that commit. A `FIX` turns it red. A new push needs a new `PASS`, also when it only merges `main`.
 - **Dependabot** changes the lockfile or a workflow, so its pull requests wait for a recorded review as well.
 

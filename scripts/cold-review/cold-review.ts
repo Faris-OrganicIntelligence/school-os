@@ -3,8 +3,13 @@
 
 export const CONTEXT = "cold-review";
 
-/** Docs that a check or the website reads, so a change to one can loosen a check or publish a page. */
-export const READ_BY_CODE = ["docs/agents/feature-map.md", "docs/features.md", "docs/usability.md"];
+/** Docs (or folders of them) that a check or the website reads, so a change to one can loosen a check or publish a page. */
+const READ_BY_CODE = [
+  "docs/agents/feature-map.md",
+  "docs/features.md",
+  "docs/images/screenshots/",
+  "docs/usability.md",
+];
 
 // Text and pictures in docs/, and the Markdown at the root. Anything else is code, even when harmless.
 const DOC =
@@ -14,7 +19,9 @@ const AGENT_RULES = /(?:^|\/)(?:AGENTS|CLAUDE)(?:\.[^/]*)?\.md$/i;
 /** `paths` holds the old and the new name of a renamed file. No paths means something went wrong: not docs. */
 export const isDocsOnly = (paths: string[]) =>
   paths.length > 0 &&
-  paths.every((p) => DOC.test(p) && !AGENT_RULES.test(p) && !READ_BY_CODE.includes(p));
+  paths.every(
+    (p) => DOC.test(p) && !AGENT_RULES.test(p) && !READ_BY_CODE.some((read) => p.startsWith(read)),
+  );
 
 export type Verdict = "PASS" | "FIX";
 type State = "pending" | "success" | "failure";

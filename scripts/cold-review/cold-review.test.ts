@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { check, isDocsOnly, READ_BY_CODE, record, type Repo } from "./cold-review.ts";
+import { check, isDocsOnly, record, type Repo } from "./cold-review.ts";
 
 const X = "a".repeat(40);
 const Y = "b".repeat(40);
@@ -34,6 +34,7 @@ describe("isDocsOnly", () => {
     [["docs/.claude/skills/a/SKILL.md"], false],
     [["docs/AGENTS.md"], false],
     [["AGENTS.md"], false],
+    [["docs/images/screenshots/parent-grades.webp"], false],
     [["CLAUDE.local.md"], false],
     [["AGENTS.override.md"], false],
     [["Docs/privacy.md"], false],
@@ -63,11 +64,12 @@ describe("isDocsOnly", () => {
       .filter((file) => file !== "" && !file.startsWith("prototypes/"))
       .flatMap((file) => [
         ...readFileSync(resolve(root, file), "utf8").matchAll(
-          /(?:readFileSync\(|^import )[^\n]*?["'/](docs\/[\w/.-]+\.md)/gm,
+          /(?:readFileSync\(|^import )[^\n]*?["'/](docs\/[\w/.-]+\.\w+)/gm,
         ),
       ])
-      .map((match) => match[1]);
-    expect(new Set(read)).toEqual(new Set(READ_BY_CODE));
+      .flatMap((match) => (match[1] ? [match[1]] : []));
+    expect(read.length).toBeGreaterThan(0);
+    expect(read.filter((path) => isDocsOnly([path]))).toEqual([]);
   });
 });
 
@@ -203,5 +205,21 @@ describe("the workflow's command", () => {
     git("merge", "-q", "-s", "ours", "-m", "test", feature);
     write("docs/d.md", "d\n");
     expect(status(commit())).toBe("pending");
+  });
+
+  it("doesn't pass a branch that holds another branch's work and undoes it", () => {
+    git("switch", "-q", "-c", "other", "origin/main");
+    write("access.ts", "export const allowed = 'only staff';\n");
+    commit();
+    git("switch", "-q", "-c", "undoes-other");
+    git("revert", "--no-edit", "HEAD");
+    write("docs/e.md", "e\n");
+    expect(status(commit())).toBe("pending");
+  });
+
+  it("passes docs that merged a newer main", () => {
+    git("switch", "-q", "docs-only");
+    git("merge", "-q", "-m", "test", "origin/main");
+    expect(status(git("rev-parse", "HEAD"))).toBe("success");
   });
 });
