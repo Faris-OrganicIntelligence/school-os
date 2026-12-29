@@ -11,7 +11,8 @@ const allBut = (...skipped: Job[]) => JOBS.filter((job) => !skipped.includes(job
 
 /** First match wins. Leave a job out only when it cannot read the file; a path not listed here runs them all. */
 const RULES: [RegExp, readonly Job[]][] = [
-  // Vitest files and snapshots: no build or browser check loads them, and the image leaves them out.
+  // Vitest files and snapshots: no build or browser check runs them, and the image leaves the tests out.
+  // Tailwind does scan every file in apps/ for class names, but a class the app uses is in the app's own code.
   [/\.test\.tsx?$|\/__snapshots__\/[^/]+\.snap$/, ["test"]],
   // Tools agents run by hand, and the workflows that aren't this one.
   [/^scripts\/(cold-review|ticket|worktrees)\//, ["test"]],
@@ -51,9 +52,12 @@ export function problems(
   });
 }
 
-/** Every path a pull request changes, or none for any other run (a push to main, a run by hand). */
+/** Every path a pull request into main changes, or none for any other run (a push to main, a run by hand). */
 function changedPaths(): string[] {
   if (process.env["GITHUB_EVENT_NAME"] !== "pull_request") return [];
+  // Into another branch, the diff leaves out that branch's own changes, and the green checks stay on the
+  // commit when the pull request is pointed at main later.
+  if (process.env["GITHUB_BASE_REF"] !== "main") return [];
   // A pull request checks out its merge commit: parent 1 is main, so HEAD^1..HEAD is the change.
   const args = ["diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD"];
   return execFileSync("git", args, { encoding: "utf8" })

@@ -98,12 +98,12 @@ it("reads the change from the merge commit, with both names of a moved file", ()
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), "the same long enough text\n".repeat(20));
   };
-  const jobs = (event: string): unknown =>
+  const jobs = (event: string, base = "main"): unknown =>
     JSON.parse(
       execFileSync("node", [resolve(import.meta.dirname, "ci-jobs.ts")], {
         cwd: dir,
         encoding: "utf8",
-        env: { ...process.env, GITHUB_EVENT_NAME: event },
+        env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_BASE_REF: base },
       }),
     );
   write("apps/web/src/a.md");
@@ -114,6 +114,8 @@ it("reads the change from the merge commit, with both names of a moved file", ()
   git("commit", "-qm", "docs");
   expect(jobs("pull_request")).toEqual([]);
   expect(jobs("push")).toEqual(JOBS);
+  // Stacked on another branch: pointed at main later, it would keep these checks.
+  expect(jobs("pull_request", "feat/other")).toEqual(JOBS);
   git("mv", "apps/web/src/a.md", "docs/a.md");
   git("commit", "-qm", "move");
   expect(jobs("pull_request")).toEqual(app);

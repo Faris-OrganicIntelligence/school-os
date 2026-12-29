@@ -17,7 +17,7 @@ concurrency:
 # A hang (a stalled download) fails at a job's timeout-minutes, not after GitHub's six hours (issue 900).
 jobs:
   # Which of the jobs below a pull request needs, from the files it changes (scripts/ci-jobs.ts). A push to
-  # main and a run by hand get every job.
+  # main, a run by hand and a pull request into another branch get every job.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # The merge commit and its parents: the script compares it with parent 1, main.
+          # The merge commit and its parents: the script compares it with parent 1, the base.
           fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
