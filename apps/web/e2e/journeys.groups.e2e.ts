@@ -462,7 +462,6 @@ test("a group's owner turns its attendance on and both who run it take the regis
   await deleteGroup(principal, group);
 });
 
-// Issue 815. Sofia's sister Layla is in no other journey, and the group is this test's own.
 // Issue 998: the row that writes to families came late and pushed the switch away under a finger.
 test("a group's attendance switch stays put while the page is still loading", async ({ as }) => {
   const group = own("chess");
@@ -499,6 +498,7 @@ test("a group's attendance switch stays put while the page is still loading", as
   await deleteGroup(principal, group);
 });
 
+// Issue 815. Sofia's sister Layla is in no other journey, and the group is this test's own.
 test("the office marks a child in a group only their own parent runs", async ({ as }) => {
   const group = own("coding club");
   const mem = (page: Page, name: string) =>
