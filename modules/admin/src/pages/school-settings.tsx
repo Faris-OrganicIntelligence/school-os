@@ -1,7 +1,8 @@
-import { errorKind, holds, MemoSettings, PrintSettings } from "@school-os/contract";
+import { errorKind, holds, MemoSettings, PrintSettings, type School } from "@school-os/contract";
 import { ReasonChoicesSection } from "@school-os/module-attendance";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { DailyHours } from "@school-os/ui/components/daily-hours";
 import { Field, FieldDescription, FieldLabel } from "@school-os/ui/components/field";
 import { Input } from "@school-os/ui/components/input";
 import { ListSkeleton } from "@school-os/ui/components/list-skeleton";
@@ -19,7 +20,9 @@ import { longDate, weekdayName } from "@school-os/ui/lib/format";
 import {
   useMe,
   useMemoSettings,
+  useSetHours,
   useSetMemoSettings,
+  useSetNewsDays,
   useSetPrintSettings,
   useSetStaffAlerts,
 } from "../hooks.ts";
@@ -27,7 +30,7 @@ import { CategorySection } from "./category-settings.tsx";
 import { CheckSetting } from "./check-setting.tsx";
 import { ClosedGradesSection } from "./closed-grades-settings.tsx";
 
-/** The school's own settings (issue 672): its printouts, emergency alerts, weekly memo, absence reasons, grade categories and closed quarters. */
+/** The school's own settings (issue 672): its printouts, emergency alerts, news on Home, hours, weekly memo, absence reasons, grade categories and closed quarters. */
 export function SchoolSettingsPage() {
   const { t } = useTranslation();
   const me = useMe();
@@ -43,6 +46,8 @@ export function SchoolSettingsPage() {
       <PageHeader title={t("schoolSettings.title")} description={t("schoolSettings.description")} />
       <PrintSection settings={me.school.print} />
       <AlertSection staffAlerts={me.school.staffAlerts} />
+      <NewsSection days={me.school.newsDays} />
+      <HoursSection school={me.school} />
       <MemoSection />
       <ReasonChoicesSection />
       <CategorySection />
@@ -126,6 +131,85 @@ function AlertSection({ staffAlerts }: { staffAlerts: boolean }) {
   );
 }
 
+/** For how many days news stays on Home, unless its sender picks a last day (issue 771). */
+function NewsSection({ days }: { days: number }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const save = useSetNewsDays();
+  const choices = [...new Set([3, 7, 14, 21, 30, 60, days])]
+    .sort((a, b) => a - b)
+    .map((d) => ({ value: String(d), label: t("schoolSettings.news.days", { count: d }) }));
+  return (
+    <PageSection title={t("schoolSettings.news.title")}>
+      <Field className="max-w-sm">
+        <FieldLabel htmlFor={id}>{t("schoolSettings.news.stays")}</FieldLabel>
+        <Select
+          items={choices}
+          value={String(days)}
+          disabled={save.isPending}
+          onValueChange={(v) =>
+            v &&
+            save.mutate(
+              { days: Number(v) },
+              {
+                onSuccess: () => toast.success(t("schoolSettings.saved")),
+                onError: () => toast.error(t("schoolSettings.failed")),
+              },
+            )
+          }
+        >
+          <SelectTrigger id={id} className="w-full" aria-describedby={`${id}-help`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {choices.map((c) => (
+              <SelectItem key={c.value} value={c.value}>
+                {c.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <FieldDescription id={`${id}-help`}>{t("schoolSettings.news.staysHelp")}</FieldDescription>
+      </Field>
+    </PageSection>
+  );
+}
+
+/** When families may expect an answer, and the quiet hours people begin with (issue 759). */
+function HoursSection({ school }: { school: School }) {
+  const { t } = useTranslation();
+  const save = useSetHours();
+  const change = (next: Partial<Pick<School, "quietHours" | "schoolHours">>) =>
+    save.mutate(next, {
+      onSuccess: () => toast.success(t("schoolSettings.saved")),
+      onError: () => toast.error(t("schoolSettings.failed")),
+    });
+  const { quietHours, schoolHours } = school;
+  return (
+    <PageSection title={t("schoolSettings.hours.title")}>
+      <div className="flex flex-col gap-6">
+        <DailyHours
+          label={t("schoolSettings.hours.open")}
+          help={t("schoolSettings.hours.openHelp")}
+          hours={schoolHours}
+          start={{ from: "08:00", to: "15:00" }}
+          onChange={(hours) => change({ schoolHours: hours })}
+        />
+        <DailyHours
+          label={t("schoolSettings.hours.quiet")}
+          help={t("schoolSettings.hours.quietHelp")}
+          hours={quietHours.kind === "daily" ? quietHours : null}
+          start={{ from: "21:00", to: "07:00" }}
+          overnight
+          onChange={(hours) =>
+            change({ quietHours: hours ? { ...hours, kind: "daily" } : { kind: "off" } })
+          }
+        />
+      </div>
+    </PageSection>
+  );
+}
+
 /** When the weekly memo goes out, and whether its parts are checked first (issue 858). */
 function MemoSection() {
   const { t } = useTranslation();
@@ -148,10 +232,12 @@ function MemoSection() {
   const s = settings.data;
   return (
     <PageSection title={t("schoolSettings.memo.title")}>
-      {settings.isError ? (
-        <QueryError kind={errorKind(settings.error)} onRetry={settings.refetch} />
-      ) : !s ? (
-        <ListSkeleton />
+      {!s ? (
+        settings.isError ? (
+          <QueryError kind={errorKind(settings.error)} onRetry={settings.refetch} />
+        ) : (
+          <ListSkeleton />
+        )
       ) : (
         <div className="flex flex-col gap-6">
           {check("auto", s.auto)}

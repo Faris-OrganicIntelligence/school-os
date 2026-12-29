@@ -55,6 +55,7 @@ import {
   type Project,
   type ProjectLabel,
   type ProjectStage,
+  type ProjectVisibility,
   DEFAULT_GROUP_KINDS,
   type GroupKind,
   type GroupSchedule,
@@ -66,8 +67,13 @@ import {
   type ClosedGrades,
   DEFAULT_CLOSED_GRADES,
   DEFAULT_GRADE_CATEGORIES,
+  DEFAULT_NEWS_DAYS,
   DEFAULT_PRINT_SETTINGS,
   type PrintSettings,
+  type HomeKind,
+  type QuietHours,
+  type SavedHomeLayout,
+  type SchoolHours,
   type StandardCategories,
   type StandardSet,
 } from "@school-os/contract";
@@ -152,6 +158,12 @@ export const school = pgTable("school", {
     .default({ ...DEFAULT_PRINT_SETTINGS }),
   /** Do staff see emergency alerts in the app (issue 734)? Read when one is sent; the owner's default: yes. */
   staffAlerts: boolean("staff_alerts").notNull().default(true),
+  /** For how many days news stays on Home (issue 771); the school changes it. */
+  newsDays: integer("news_days").notNull().default(DEFAULT_NEWS_DAYS),
+  /** The quiet hours of everyone who hasn't chosen their own (issue 759); off until the school sets them. */
+  quietHours: jsonb("quiet_hours").$type<QuietHours>().notNull().default({ kind: "off" }),
+  /** When the school is open, said to families who write to staff (issue 759). Null: not said. */
+  schoolHours: jsonb("school_hours").$type<SchoolHours>(),
   /**
    * How the weekly memo goes out (issue 858). `since` is when sending by itself was last turned on
    * or moved, so a time already past then never fires. The migration leaves it off for schools that
@@ -213,6 +225,8 @@ export const person = pgTable(
     singleKeyShortcuts: boolean("single_key_shortcuts").notNull().default(true),
     // One choice for Messages and Staff Hub (issue 747).
     enterToSend: boolean("enter_to_send").notNull().default(true),
+    // One choice for every notification and Staff Hub (issue 759). Null: the school's start.
+    quietHours: jsonb("quiet_hours").$type<QuietHours>(),
     // Left the school: can't sign in, and their sessions stop, but their records stay (privacy.md).
     disabled: boolean().notNull().default(false),
     // A student's first day no longer at the school: no news from then (issue 925). Null: still here.
@@ -589,6 +603,8 @@ export const notice = pgTable(
     title: text().notNull(),
     body: text().notNull(),
     emergency: boolean().notNull().default(false),
+    /** About something today: its email and push don't wait for quiet hours (issue 759). */
+    atOnce: boolean("at_once").notNull().default(false),
     /** The app page its email link opens; null is the home page (issue 790). */
     path: text(),
     /** What leaves the app (email, push) instead of the title and body, so a lock screen says nothing (issue 963). */
@@ -703,6 +719,23 @@ export const authVerification = pgTable(
     ...createdUpdated,
   },
   (t) => [index().on(t.identifier)],
+);
+
+/** A person's own changes to one home screen (issue 438). No row: the default. Only they read or write it. */
+export const homeLayout = pgTable(
+  "home_layout",
+  {
+    personId: text("person_id")
+      .$type<PersonId>()
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    home: text().$type<HomeKind>().notNull(),
+    layout: jsonb().$type<SavedHomeLayout>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.home] })],
 );
 
 /** Development only: the people the View as switch offers, in order. Only the seed writes it. */
@@ -1221,12 +1254,15 @@ export const project = pgTable(
     /** School-local wall time, as the contract has it. */
     changedAt: text("changed_at").notNull(),
     labels: jsonb().$type<ProjectLabel[]>().notNull(),
+    /** All staff, or only its owner and helpers (issue 843). `knowsProject` in access.ts reads it. */
+    visibility: text().$type<ProjectVisibility>().notNull().default("staff"),
     position: integer().notNull(),
   },
   (t) => [
     unique().on(t.stage, t.position),
     check("project_stage", sql`${t.stage} in ('idea', 'doing', 'waiting', 'done')`),
     check("project_position", sql`${t.position} >= 0`),
+    check("project_visibility", sql`${t.visibility} in ('staff', 'people')`),
   ],
 );
 
@@ -1529,9 +1565,20 @@ export const calendarEvent = pgTable(
       .references(() => person.id),
     /** On the public school feed (#36). Never set for class or personal events. */
     public: boolean().notNull().default(false),
+    /** A shared event's place and short note (issue 820). */
+    place: text(),
+    note: text(),
   },
   (t) => [index().on(t.startsAt), check("calendar_event_dates", sql`${t.startsAt} <= ${t.endsAt}`)],
 );
+
+/** A deleted event as it was, so Undo brings back the same one, with its ID and feed UID (issue 819). */
+export const deletedCalendarEvent = pgTable("deleted_calendar_event", {
+  id: text().primaryKey(),
+  schoolId: schoolId(),
+  event: jsonb().$type<typeof calendarEvent.$inferSelect>().notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
 
 export const announcement = pgTable(
   "announcement",
@@ -1550,6 +1597,8 @@ export const announcement = pgTable(
     urgent: boolean().notNull(),
     /** Set only on an emergency alert's notice, when it is sent: who it was for (issue 734). */
     alertTo: text("alert_to").$type<AlertTo>(),
+    /** The last day on Home the sender picked (issue 771). Null: the school's `newsDays`. */
+    lastDay: text("last_day"),
   },
   (t) => [index().on(t.publishedAt)],
 );

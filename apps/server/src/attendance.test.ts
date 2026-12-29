@@ -116,6 +116,12 @@ describePostgres("attendance on PostgreSQL", () => {
     expect(followed.filter((day) => !day?.fromSectionId)).toEqual([]);
   });
 
+  const atOnce = async (id: PersonId) => {
+    const { notice } = index.schoolSchema;
+    const rows = await schoolDb.select().from(notice).where(eq(notice.recipientId, id));
+    return rows.map((n) => n.atOnce);
+  };
+
   it("a teacher marks today; the register, the office list and the guardian's inbox follow", async () => {
     const { teacher, section, roster, student, guardian, quiet } = await mathClass();
     const before = await teacher.attendance.sectionToday({ sectionId: section.id });
@@ -147,6 +153,8 @@ describePostgres("attendance on PostgreSQL", () => {
     const inbox = await as(guardian.guardianId).core.inbox();
     expect(inbox).toHaveLength(1);
     expect(inbox[0]!.title).toContain(student.givenName);
+    // The child may be thought to be at school: this never waits for quiet hours (issue 759).
+    expect(await atOnce(guardian.guardianId)).toEqual([true]);
     const quietInbox = quiet ? await as(quiet.guardianId).core.inbox() : [];
     expect(quietInbox).toHaveLength(0);
 
@@ -174,6 +182,7 @@ describePostgres("attendance on PostgreSQL", () => {
     expect(inbox.some((n) => n.title.startsWith("سُجّل تأخر") && n.title.includes(takenOn))).toBe(
       true,
     );
+    expect(new Set(await atOnce(guardian.guardianId))).toEqual(new Set([true, false]));
     // Only today and the week before: older or future days need the office.
     const late = [{ studentId: other.id, status: "present" as const }];
     for (const date of [dayFrom(today, -8), dayFrom(today, 1)])
@@ -801,14 +810,14 @@ describePostgres("attendance on PostgreSQL", () => {
       const holiday = await principal().calendar.saveSchoolEvent(snowDay);
       try {
         expect(await waiting()).toEqual([]);
-        await principal().calendar.deleteSchoolEvent({ id: holiday.id });
+        await principal().calendar.deleteEvent({ id: holiday.id });
         expect(await take(parent, [other])).toBe("ok");
         await principal().calendar.saveSchoolEvent(snowDay);
         expect(await waiting()).toEqual([kids[0]]);
       } finally {
         const events = await principal().calendar.events({ from: today, to: today });
         for (const e of events.filter((x) => x.title === "Snow day"))
-          await principal().calendar.deleteSchoolEvent({ id: e.id });
+          await principal().calendar.deleteEvent({ id: e.id });
       }
     });
 

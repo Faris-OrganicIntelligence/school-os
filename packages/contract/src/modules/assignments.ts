@@ -7,6 +7,7 @@ import {
   QueueEntry,
   Submission,
   SubmissionDraft,
+  SubmissionMode,
 } from "../assignments.ts";
 import { apiErrors } from "../errors.ts";
 import { IsoDateTime } from "../record.ts";
@@ -20,6 +21,7 @@ export const TodoItem = z.object({
   lineItem: LineItem,
   section: Section,
   result: Result.nullable(),
+  submission: SubmissionMode,
   /** "overdue" is past due and not turned in. */
   state: z.enum(["overdue", "dueToday", "upcoming", "done"]),
 });
@@ -55,7 +57,14 @@ export const assignmentsProcedures = {
       z.object({
         categories: z.array(Category),
         students: z.number().int(),
-        assignments: z.array(z.object({ assignment: Assignment, turnedIn: z.number().int() })),
+        assignments: z.array(
+          z.object({
+            assignment: Assignment,
+            turnedIn: z.number().int(),
+            /** Turned in and due, with no score yet. */
+            waiting: z.number().int(),
+          }),
+        ),
       }),
     ),
   get: api
@@ -86,7 +95,8 @@ export const assignmentsProcedures = {
     })
     .errors({ FORBIDDEN: apiErrors.FORBIDDEN, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
     .input(AssignmentDraft)
-    .output(Assignment),
+    /** With the version it made, for a form that stays open. */
+    .output(Assignment.extend({ version: z.string() })),
   submit: api
     .route({
       method: "PUT",

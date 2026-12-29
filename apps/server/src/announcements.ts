@@ -13,7 +13,19 @@ import {
   holds,
   postedAs,
 } from "@school-os/contract";
-import { and, asc, desc, eq, inArray, or, sql, type Column, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  or,
+  sql,
+  type Column,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   type SignedIn,
@@ -34,13 +46,15 @@ import {
   authed,
   can,
 } from "./access.ts";
-import { schoolNow as stamp } from "./clock.ts";
+import { addDays, school, schoolNow as stamp } from "./clock.ts";
+import { contentsVersion, refuseStaleList } from "./versions.ts";
 import { peopleById, sectionsWhere } from "./core.ts";
 import { shared } from "./db/share.ts";
+import { inGroups, seenGroups, toldAbout } from "./groups.ts";
 import { schoolSchema as t, type SchoolDb } from "./db/index.ts";
 
 const os = authed;
-/** The newest announcements a list returns. */
+/** The most announcements one list returns; `before` gets the older ones. */
 const ANNOUNCEMENT_LIMIT = 200;
 
 const isStaffAudience = (a: AnnouncementAudience): a is StaffAudience =>
@@ -166,12 +180,35 @@ async function postable(
 async function changeable(context: SignedIn, id: string) {
   const actor = context.viewer;
   const [row] = await context.db.select().from(t.announcement).where(eq(t.announcement.id, id));
-  if (!row) throw new ORPCError("NOT_FOUND");
+  // A hidden group's notice answers as one that isn't there, whatever else they may change.
+  if (!row || !(await toldAbout(context, [row])).length) throw new ORPCError("NOT_FOUND");
   // Historical notices outlive a group. Creation requires a live target, management
   // requires a current grant. A dissolved group has no members to notify.
   const mine = await groupsForPosting(context.db, actor, row.audience);
   if (!canChangeAnnouncement(actor, row, mine)) throw new ORPCError("FORBIDDEN");
   return { actor, row };
+}
+
+type Text = { title: string; body: string; urgent: boolean };
+const textOf = (a: Text) => [a.title, a.body, a.urgent];
+/** What the edit form saves, in one order. No last day adds nothing, so older versions still match. */
+const edited = (a: Text & { lastDay?: string | null | undefined }) => [
+  ...textOf(a),
+  ...(a.lastDay ? [a.lastDay] : []),
+];
+const versionOfText = (a: Parameters<typeof edited>[0]) => {
+  const contents = edited(a);
+  return { version: contentsVersion(contents), contents };
+};
+
+/** Gives who may change a notice the version its edit form opens with. */
+async function withVersions({ db, viewer }: SignedIn, list: AnnouncementCard[]) {
+  const mine = list.some((a) => a.audience.scope === "staffGroup")
+    ? (await staffAudiencesOf(db, viewer)).groupIds
+    : [];
+  return list.map((a) =>
+    canChangeAnnouncement(viewer, a, mine) ? { ...a, version: versionOfText(a).version } : a,
+  );
 }
 
 /** A staff notice's sender sees who it reaches today, minus themselves, and who of them opened it. */
@@ -208,7 +245,7 @@ async function cards(db: SchoolDb, rows: (typeof t.announcement.$inferSelect)[])
         groupIds.includes(g.id),
       )
     : [];
-  return rows.map(({ editedAt, alertTo, ...a }): AnnouncementCard => {
+  return rows.map(({ editedAt, alertTo, lastDay, ...a }): AnnouncementCard => {
     const author = mustExist(authors.get(a.authorId));
     const signedAs = postedAs(author, a.audience);
     const sectionId = a.audience.scope === "section" ? a.audience.sectionId : undefined;
@@ -222,6 +259,7 @@ async function cards(db: SchoolDb, rows: (typeof t.announcement.$inferSelect)[])
       ...a,
       ...(editedAt && { editedAt }),
       ...(alertTo && { alertTo }),
+      ...(lastDay && { lastDay }),
       author: {
         givenName: author.givenName,
         familyName: author.familyName,
@@ -234,6 +272,13 @@ async function cards(db: SchoolDb, rows: (typeof t.announcement.$inferSelect)[])
   });
 }
 
+const groupPosters = shared((db: SchoolDb) =>
+  db
+    .selectDistinct({ id: t.announcement.authorId })
+    .from(t.announcement)
+    .where(sql`${t.announcement.audience}->>'scope' = 'group'`),
+);
+
 /** What decides which announcements someone sees: plain values, so equal ones share a read. */
 async function reachArgs(context: SignedIn, studentId?: PersonId) {
   const reach = await reachOf(context, studentId);
@@ -242,8 +287,17 @@ async function reachArgs(context: SignedIn, studentId?: PersonId) {
     ? { staff: false, groupIds: [] }
     : await staffAudiencesOf(context.db, context.viewer);
   const groups = await groupAudiencesOf(context, studentId);
+  // Reading every notice still doesn't show a group hidden from them.
+  const seen = reach.everything ? await seenGroups(context) : undefined;
   return {
     everything: reach.everything,
+    ...(seen && { seen: { families: seen.families.toSorted(), staff: seen.staff.toSorted() } }),
+    // Whoever posted to a group reads it, whatever roles they hold now. Set only for them, so
+    // everyone else still shares a read.
+    ...(!studentId &&
+      (await groupPosters(context.db)).some((p) => p.id === context.viewer.id) && {
+        author: context.viewer.id,
+      }),
     // Only there when set, so a made-up reader (the memo preview) needs no say in it.
     ...(reach.familyGone && { noSchoolWide: true }),
     familyAlerts: can.seeFamilyAlerts(context.viewer),
@@ -290,38 +344,92 @@ export function reachFilter(
 export const reachedBy = async (context: SignedIn, a: Column | SQL, studentId?: PersonId) =>
   reachFilter(a, await reachArgs(context, studentId));
 
+/**
+ * The announcements `f` shows: the audience in reach, less any group hidden from someone who reads
+ * every notice, and a group notice to whoever posted it.
+ */
+function shownFilter(f: Awaited<ReturnType<typeof reachArgs>>): SQL | undefined {
+  const a = t.announcement.audience;
+  const own = f.author ? eq(t.announcement.authorId, f.author) : undefined;
+  const reached = reachFilter(a, f);
+  if (reached) return or(reached, own && and(sql`${a}->>'scope' = 'group'`, own));
+  if (!f.seen) return undefined;
+  const families = [...f.seen.families, ...f.families];
+  return or(inGroups(a, { families, staff: [...f.seen.staff, ...f.runs] }), own);
+}
+
 /** The newest announcements in reach that also meet `also`, applied before the limit. */
-const reachedRows = (db: SchoolDb, f: Awaited<ReturnType<typeof reachArgs>>, also?: SQL) =>
+const reachedRows = (
+  db: SchoolDb,
+  f: Awaited<ReturnType<typeof reachArgs>>,
+  also?: SQL,
+  limit = ANNOUNCEMENT_LIMIT,
+) =>
   db
     .select()
     .from(t.announcement)
     .where(
       and(
-        reachFilter(t.announcement.audience, f),
+        shownFilter(f),
         f.familyAlerts ? undefined : sql`${t.announcement.alertTo} is distinct from 'families'`,
         also,
       ),
     )
     .orderBy(desc(t.announcement.publishedAt), desc(t.announcement.id))
-    // shortcut: older announcements can't be reached; add paging when a school needs them.
-    .limit(ANNOUNCEMENT_LIMIT);
+    .limit(limit);
 
-const newest = shared((db: SchoolDb, f: Awaited<ReturnType<typeof reachArgs>>) =>
-  reachedRows(db, f),
+/** What is on Home on that day, for a school that keeps news there since `since`. */
+type OnHome = { today: string; since: string };
+const onHome = ({ today, since }: OnHome) =>
+  or(
+    gte(t.announcement.lastDay, today),
+    and(isNull(t.announcement.lastDay), gte(t.announcement.publishedAt, since)),
+  );
+
+const newest = shared(
+  (db: SchoolDb, f: Awaited<ReturnType<typeof reachArgs>>, home: OnHome | null) =>
+    reachedRows(db, f, home ? onHome(home) : undefined),
 );
+
+/** A last day on Home that is already over would take the notice off Home as it is posted. */
+function refusePastDay(lastDay: string | null | undefined, today: string) {
+  if (lastDay && lastDay < today)
+    throw new ORPCError("BAD_REQUEST", { message: "The last day on Home is over." });
+}
 
 /** Announcements the viewer, or one of their students, receives, newest first. */
 export async function announcementsFor(
   context: SignedIn,
-  input: { studentId?: PersonId | undefined; announcementId?: string | undefined },
+  input: {
+    studentId?: PersonId | undefined;
+    announcementId?: string | undefined;
+    onHome?: boolean | undefined;
+    before?: { id: string; publishedAt: string } | undefined;
+    limit?: number | undefined;
+  },
   match?: SQL,
 ) {
-  const { db } = context;
+  const { db, today } = context;
+  const a = t.announcement;
   const reach = await reachArgs(context, input.studentId);
-  const only = input.announcementId ? eq(t.announcement.id, input.announcementId) : undefined;
-  // A search or one notice asks its own question; a plain list is shared with others who see it.
+  const only = input.announcementId ? eq(a.id, input.announcementId) : undefined;
+  const older = input.before
+    ? sql`(${a.publishedAt}, ${a.id}) < (${input.before.publishedAt}, ${input.before.id})`
+    : undefined;
+  // The day it was posted is the first of the school's days.
+  const home = input.onHome
+    ? { today, since: addDays(today, 1 - (await school(db)).newsDays) }
+    : null;
+  // A search, one notice or a page asks its own question; a plain list is shared with others who see it.
   const rows =
-    match || only ? await reachedRows(db, reach, and(match, only)) : await newest(db, reach);
+    match || only || older
+      ? await reachedRows(
+          db,
+          reach,
+          and(match, only, older, home ? onHome(home) : undefined),
+          input.limit,
+        )
+      : (await newest(db, reach, home)).slice(0, input.limit);
   return cards(db, rows);
 }
 
@@ -350,7 +458,9 @@ export const announcements = {
       .from(t.studentGroup)
       .orderBy(asc(t.studentGroup.name));
   }),
-  list: os.announcements.list.handler(({ context, input }) => announcementsFor(context, input)),
+  list: os.announcements.list.handler(async ({ context, input }) =>
+    withVersions(context, await announcementsFor(context, input)),
+  ),
   reach: os.announcements.reach.handler(async ({ context, input }) => {
     const { db } = context;
     await postable(db, context.viewer, input.audience, context.today);
@@ -375,6 +485,7 @@ export const announcements = {
     const author = context.viewer;
     await postable(db, author, input.audience, context.today);
     if (input.urgent && !canMarkUrgent(author)) throw new ORPCError("FORBIDDEN");
+    refusePastDay(input.lastDay, context.today);
     const [row] = await db
       .insert(t.announcement)
       .values({
@@ -386,6 +497,7 @@ export const announcements = {
         body: input.body,
         publishedAt: await stamp(db),
         urgent: input.urgent,
+        lastDay: input.lastDay,
       })
       .returning();
     // Families by inbox and email, students in their inbox; staff notices to those staff only.
@@ -400,22 +512,39 @@ export const announcements = {
   }),
   update: os.announcements.update.handler(async ({ context, input }) => {
     const { actor, row } = await changeable(context, input.id);
-    if (input.urgent && !row.urgent && !canMarkUrgent(actor)) throw new ORPCError("FORBIDDEN");
-    const [updated] = await context.db
-      .update(t.announcement)
-      .set({
-        title: input.title,
-        body: input.body,
-        urgent: input.urgent,
-        editedAt: await stamp(context.db),
-      })
-      .where(eq(t.announcement.id, row.id))
-      .returning();
-    // A read mark is for the text someone read: after a correction, everyone counts as unread again.
-    await context.db
-      .delete(t.announcementRead)
-      .where(eq(t.announcementRead.announcementId, row.id));
-    return mustExist((await cards(context.db, [mustExist(updated)]))[0]);
+    const updated = await context.db.transaction(async (tx) => {
+      const [now] = await tx
+        .select()
+        .from(t.announcement)
+        .where(eq(t.announcement.id, row.id))
+        .for("update");
+      if (!now) throw new ORPCError("NOT_FOUND");
+      const lastDay = input.lastDay === undefined ? now.lastDay : input.lastDay;
+      if (input.version !== undefined)
+        refuseStaleList(versionOfText(now), edited({ ...input, lastDay }), input.version);
+      if (lastDay !== now.lastDay) refusePastDay(lastDay, context.today);
+      // Against what is stored now: someone may have taken the mark off meanwhile.
+      if (input.urgent && !now.urgent && !canMarkUrgent(actor)) throw new ORPCError("FORBIDDEN");
+      // Another last day on Home changes nothing readers read: no "edited", and read marks stay.
+      const sameText = textOf(now).join("\0") === textOf(input).join("\0");
+      const [saved] = await tx
+        .update(t.announcement)
+        .set({
+          title: input.title,
+          body: input.body,
+          urgent: input.urgent,
+          lastDay,
+          ...(!sameText && { editedAt: await stamp(tx) }),
+        })
+        .where(eq(t.announcement.id, row.id))
+        .returning();
+      // A read mark is for the text someone read: after a correction, everyone counts as unread again.
+      if (!sameText)
+        await tx.delete(t.announcementRead).where(eq(t.announcementRead.announcementId, row.id));
+      return mustExist(saved);
+    });
+    const card = mustExist((await cards(context.db, [updated]))[0]);
+    return { ...card, version: versionOfText(updated).version };
   }),
   markRead: os.announcements.markRead.handler(async ({ context, input }) => {
     const { db } = context;

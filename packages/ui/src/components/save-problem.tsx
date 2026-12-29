@@ -131,8 +131,11 @@ export function SaveProblem({
   of,
   refused,
   note,
+  resendSafe = false,
 }: {
   of: ReturnType<typeof useVersionedSave>;
+  /** A new record sent again stays one record, so there is nothing to check first. */
+  resendSafe?: boolean;
   /** For any other refusal, in the editor's words. */
   refused: string;
   /** What saving mine does to what is already in use, if anything. */
@@ -161,7 +164,15 @@ export function SaveProblem({
             theirs.failed && <ErrorText>{t("saveProblem.loadFailed")}</ErrorText>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={saveMine}>
+            {/* Off, not silent, while theirs loads: a save then does nothing. */}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={theirs.pending}
+              focusableWhenDisabled
+              className="aria-disabled:opacity-50"
+              onClick={saveMine}
+            >
               {t("saveProblem.saveMine")}
             </Button>
             <Button type="button" variant="outline" onClick={theirs.load}>
@@ -176,7 +187,7 @@ export function SaveProblem({
     <div key={kind} {...box}>
       <ErrorText>
         {unsure
-          ? t(isNew ? "saveProblem.unsureNew" : "saveProblem.unsure")
+          ? t(isNew && !resendSafe ? "saveProblem.unsureNew" : "saveProblem.unsure")
           : kind === "notFound" && !isNew
             ? t("saveProblem.deleted")
             : refused}

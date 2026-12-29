@@ -13,7 +13,7 @@ import {
   type ApiClient,
 } from "@school-os/contract";
 import { DEMO } from "@school-os/fake-data";
-import { and, eq, getTableName, inArray, is, sql } from "drizzle-orm";
+import { and, eq, getTableName, inArray, is, isNotNull, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import * as z from "zod";
 import { readFile, rm } from "node:fs/promises";
@@ -139,6 +139,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
         holidays: [],
         anonymousMinimum: 5,
         allowForward: false,
+        resolve: "managers",
       }),
     "staffHub.preferences": (c) => c.staffHub.preferences(hubDefaults),
     "staffHub.channel": (c) => c.staffHub.channel({ kind: "join", channelId: "staff", join: true }),
@@ -213,9 +214,12 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "core.setLanguage": (c) => c.core.setLanguage({ language: "ar" }),
     "core.setSingleKeyShortcuts": (c) => c.core.setSingleKeyShortcuts({ on: false }),
     "core.setEnterToSend": (c) => c.core.setEnterToSend({ on: false }),
+    "core.setQuietHours": (c) => c.core.setQuietHours({ kind: "off" }),
+    "core.setHours": (c) => c.core.setHours({ quietHours: { kind: "off" } }),
     "core.setPrintSettings": (c) =>
       c.core.setPrintSettings({ paperSize: "a4", confidentialLine: false }),
     "core.setStaffAlerts": (c) => c.core.setStaffAlerts({ on: false }),
+    "core.setNewsDays": (c) => c.core.setNewsDays({ days: 30 }),
     "core.sections": (c) => c.core.sections({}),
     "core.roster": (c) => c.core.roster({ sectionId: A.section }),
     "core.departed": (c) => c.core.departed({ sectionId: A.section }),
@@ -367,6 +371,11 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "calendar.sections": (c) => c.calendar.sections(),
     "calendar.otherSections": (c) => c.calendar.otherSections(),
     "calendar.createPersonal": (c) => c.calendar.createPersonal({ title: "x", date: "2026-12-01" }),
+    "calendar.audience": (c) => c.calendar.audience({ scope: "school" }),
+    "calendar.event": (c) => c.calendar.event({ id: "event-science-fair" }),
+    "calendar.updatePersonal": (c) =>
+      c.calendar.updatePersonal({ id: "event-science-fair", title: "x", date: "2026-12-01" }),
+    "calendar.restoreEvent": (c) => c.calendar.restoreEvent({ id: "event-science-fair" }),
     "calendar.saveSchoolEvent": (c) =>
       c.calendar.saveSchoolEvent({
         title: "x",
@@ -376,7 +385,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
         allDay: false,
         audience: { scope: "school" },
       }),
-    "calendar.deleteSchoolEvent": (c) => c.calendar.deleteSchoolEvent({ id: "event-science-fair" }),
+    "calendar.deleteEvent": (c) => c.calendar.deleteEvent({ id: "event-science-fair" }),
     "calendar.feed": (c) => c.calendar.feed({ scope: "me" }),
     "calendar.feedLink": (c) => c.calendar.feedLink(),
     "calendar.resetFeed": (c) => c.calendar.resetFeed(),
@@ -422,6 +431,10 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       }),
     "home.student": (c) => c.home.student(),
     "home.teacher": (c) => c.home.teacher(),
+    "home.layout": (c) => c.home.layout({ home: "office" }),
+    "home.setLayout": (c) =>
+      c.home.setLayout({ home: "office", layout: { order: [], hidden: [], added: [] } }),
+    "home.resetLayout": (c) => c.home.resetLayout({ home: "office" }),
     "units.list": (c) => c.units.list({ sectionId: "any" }),
     "units.save": (c) => c.units.save({ sectionId: "any", title: "x", hidden: false, items: [] }),
     "units.move": (c) => c.units.move({ id: "any", direction: "up" }),
@@ -1161,6 +1174,41 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     ).rejects.toBe(undo);
   });
 
+  it("the quiet hours migration keeps the hours saved in Staff Hub (issue 759)", async () => {
+    const db = index.schoolDb(dbUrl("a"));
+    const { person, hubProfile } = index.schoolSchema;
+    const file = new URL("../drizzle/school/0087_quiet_hours.sql", import.meta.url);
+    const copy = (await readFile(file, "utf8"))
+      .split("--> statement-breakpoint")
+      .filter((s) => /^UPDATE/m.test(s));
+    expect(copy).toHaveLength(1);
+    const undo = new Error("undo");
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.delete(hubProfile);
+        // What the release before this one stored: hours, none, and the same time twice.
+        for (const [personId, quietFrom, quietTo] of [
+          [DEMO.teacher, "21:30", "06:45"],
+          [DEMO.office, null, null],
+          [DEMO.homeroomTeacher, "09:00", "09:00"],
+        ] as const)
+          await tx.execute(
+            sql`insert into hub_profile (person_id, preferences) values (${personId}, ${JSON.stringify({ quietFrom, quietTo })}::jsonb)`,
+          );
+        await tx.execute(sql`insert into hub_profile (person_id) values (${DEMO.principal})`);
+        for (const statement of copy) await tx.execute(sql.raw(statement));
+        const kept = await tx
+          .select({ id: person.id, quietHours: person.quietHours })
+          .from(person)
+          .where(isNotNull(person.quietHours));
+        expect(kept).toEqual([
+          { id: DEMO.teacher, quietHours: { kind: "daily", from: "21:30", to: "06:45" } },
+        ]);
+        throw undo;
+      }),
+    ).rejects.toBe(undo);
+  });
+
   it("the Enter-sends migration keeps the choice saved in Staff Hub (issue 747)", async () => {
     const db = index.schoolDb(dbUrl("a"));
     const { person, hubProfile } = index.schoolSchema;
@@ -1643,6 +1691,15 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     noRole: "no",
   };
   const officeOnly: Answers = { ...nobody, office: "yes" };
+  /** A calendar change nobody else may make says only that there is nothing of theirs to change. */
+  const unchangeable: Answers = {
+    ...nobody,
+    parent: "hidden",
+    student: "hidden",
+    teacher: "hidden",
+    office: "hidden",
+    billing: "hidden",
+  };
   /** Changing the private reading group's students: whoever can't see it is told it doesn't exist. */
   const unseenGroup: Answers = {
     ...nobody,
@@ -1696,12 +1753,15 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "core.setLanguage": [{ ...everyone, noRole: "yes" }],
     "core.setSingleKeyShortcuts": [everyone],
     "core.setEnterToSend": [everyone],
+    "core.setQuietHours": [everyone],
     // School settings (issue 672): the Principal and whoever the school gives changeSchoolSettings.
     "core.setPrintSettings": [
       nobody,
       (c) => c.core.setPrintSettings({ paperSize: "a4", confidentialLine: false }),
     ],
     "core.setStaffAlerts": [nobody, (c) => c.core.setStaffAlerts({ on: false })],
+    "core.setNewsDays": [nobody, (c) => c.core.setNewsDays({ days: 30 })],
+    "core.setHours": [nobody, (c) => c.core.setHours({ quietHours: { kind: "off" } })],
     "core.sections": [officeOnly, (c, f) => c.core.sections({ studentId: f.notTaught.student })],
     "core.roster": [officeOnly, (c, f) => c.core.roster({ sectionId: f.notTaught.id })],
     "core.departed": [officeOnly, (c, f) => c.core.departed({ sectionId: f.notTaught.id })],
@@ -2063,6 +2123,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "calendar.sections": [everyone],
     "calendar.otherSections": [{ ...nobody, teacher: "yes" }, (c) => c.calendar.otherSections()],
     "calendar.createPersonal": [everyone],
+    "calendar.audience": [officeOnly, (c) => c.calendar.audience({ scope: "school" })],
     "calendar.saveSchoolEvent": [
       officeOnly,
       (c) =>
@@ -2075,9 +2136,16 @@ describePostgres("forbidden calls on PostgreSQL", () => {
           audience: { scope: "school" },
         }),
     ],
-    "calendar.deleteSchoolEvent": [
-      officeOnly,
-      (c, f) => c.calendar.deleteSchoolEvent({ id: f.event }),
+    "calendar.deleteEvent": [officeOnly, (c, f) => c.calendar.deleteEvent({ id: f.event })],
+    "calendar.restoreEvent": [
+      { ...unchangeable, office: "yes" },
+      (c, f) => c.calendar.restoreEvent({ id: f.event }),
+    ],
+    // A school-wide event is everyone's to read, and nobody's own to change.
+    "calendar.event": [everyone, (c, f) => c.calendar.event({ id: f.event })],
+    "calendar.updatePersonal": [
+      unchangeable,
+      (c, f) => c.calendar.updatePersonal({ id: f.event, title: "x", date: "2026-12-01" }),
     ],
     "calendar.feed": [
       nobody,
@@ -2184,6 +2252,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "incidents.reportClient": [everyone],
     "home.student": [{ ...officeOnly, student: "yes" }],
     "home.teacher": [everyone],
+    "home.layout": [everyone],
+    "home.setLayout": [everyone],
+    "home.resetLayout": [everyone],
     "units.list": [officeOnly, (c, f) => c.units.list({ sectionId: f.notTaught.id })],
     "units.save": [
       nobody,
@@ -2759,8 +2830,11 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "core.setLanguage": "self",
     "core.setSingleKeyShortcuts": "self",
     "core.setEnterToSend": "self",
+    "core.setQuietHours": "self",
+    "core.setHours": "not-logged",
     "core.setPrintSettings": "not-logged",
     "core.setStaffAlerts": "not-logged",
+    "core.setNewsDays": "not-logged",
     "core.sections": "read",
     "core.roster": "read",
     "core.departed": "read",
@@ -2843,6 +2917,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "memo.settings": "read",
     "memo.setSettings": "memoSettings.changed",
     "calendar.events": "read",
+    "calendar.audience": "read",
     "calendar.sections": "read",
     "calendar.otherSections": "read",
     "calendar.createPersonal": "self",
@@ -2852,7 +2927,10 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "calendar.feedSettings": "read",
     "calendar.setFeedSettings": "feeds.changed",
     "calendar.saveSchoolEvent": "calendarEvent.saved",
-    "calendar.deleteSchoolEvent": "calendarEvent.deleted",
+    "calendar.deleteEvent": "calendarEvent.deleted",
+    "calendar.restoreEvent": "calendarEvent.restored",
+    "calendar.event": "read",
+    "calendar.updatePersonal": "self",
     "messaging.threads": "read",
     "messaging.inbox": "read",
     "messaging.history": "read",
@@ -2908,6 +2986,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "incidents.reportClient": "not-logged", // Holds nothing about a person.
     "home.student": "read",
     "home.teacher": "read",
+    "home.layout": "read",
+    "home.setLayout": "self",
+    "home.resetLayout": "self",
     "units.list": "read",
     "units.save": "not-logged", // Like creating an assignment.
     "units.move": "not-logged",
@@ -2943,7 +3024,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "projects.list": "read",
     "projects.delete": "project.deleted",
     "projects.create": "not-logged",
-    "projects.update": "not-logged",
+    "projects.update": "project.visibility", // Only a change to who can see it.
     "projects.move": "project.moved", // Only a change of stage; a reorder within one isn't logged.
     "projects.comment": "not-logged",
     "groups.list": "read",
@@ -3847,9 +3928,14 @@ describePostgres("forbidden calls on PostgreSQL", () => {
           }),
         subject: "event-science-fair",
       },
-      "calendar.deleteSchoolEvent": {
+      "calendar.deleteEvent": {
         actor: DEMO.principal,
-        call: (c) => c.calendar.deleteSchoolEvent({ id: "event-noon" }),
+        call: (c) => c.calendar.deleteEvent({ id: "event-noon" }),
+        subject: "event-noon",
+      },
+      "calendar.restoreEvent": {
+        actor: DEMO.principal,
+        call: (c) => c.calendar.restoreEvent({ id: "event-noon" }),
         subject: "event-noon",
       },
       "surveys.setRules": {
@@ -3939,6 +4025,11 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       "projects.move": {
         actor: DEMO.principal,
         call: (c) => c.projects.move({ id: "project-science-fair", stage: "doing", nextStep: "x" }),
+        subject: "project-science-fair",
+      },
+      "projects.update": {
+        actor: DEMO.principal,
+        call: (c) => c.projects.update({ id: "project-science-fair", visibility: "people" }),
         subject: "project-science-fair",
       },
       "projects.delete": {

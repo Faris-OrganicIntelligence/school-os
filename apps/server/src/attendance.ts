@@ -400,9 +400,12 @@ export const attendance = {
         ),
       );
     const state = await registersOf(db, today, eq(t.section.id, section.id));
+    const noSchool = (await noSchoolDays(db, today, today)).has(today);
     return {
       date: today,
       taken: state.get(section.id)?.taken ?? false,
+      // Nobody is asked on a no-school day. A register already started stays open (issue 820).
+      ...(noSchool && { noSchool, ...(marks.length === 0 && { meets: false }) }),
       codes: await codesOf(db),
       entries: (await entriesOf(context, students, marks)).map((e) => {
         const day = officeSet.find((x) => x.studentId === e.student.id);
@@ -516,8 +519,12 @@ export const attendance = {
           const to = guardians
             .filter((g) => g.studentId === student.id && (g.language ?? "en") === language)
             .map((g) => g.id);
-          // oxlint-disable-next-line no-await-in-loop -- notify only collects the notice in memory
-          if (to.length > 0) await context.notify?.({ ...text[language], people: to });
+          if (to.length > 0) {
+            // An absence today can't wait: the family may think the child is at school.
+            const atOnce = day === context.today;
+            // oxlint-disable-next-line no-await-in-loop -- notify only collects the notice in memory
+            await context.notify?.({ ...text[language], people: to, atOnce });
+          }
         }
       }
     }

@@ -8,6 +8,17 @@ school-os is in alpha: the app and its server run on a fake school, and no schoo
 
 Issues hold the project's own decisions (the [decision map](https://github.com/Today20092/school-os/issues/1)), so please start in Discussions.
 
+## From idea to ticket
+
+Agents build fast, so the slow part is agreeing on what to build. That happens before any code.
+
+1. **Post the idea** in [Ideas](https://github.com/Today20092/school-os/discussions/categories/ideas): who has the problem, and what they would see when it is solved. Your agent can post it for you.
+2. **An agent answers within minutes**, for the maintainer: whether the app or a ticket already covers it, and what is still unclear. Reply in the thread. Today it answers the maintainer and regular contributors; other threads wait for a person.
+3. **The maintainer says yes or not now.** Nobody builds it before that.
+4. **A yes becomes a ticket** with a "Done when" list and the label `ready-for-agent`. Its first line says who it is offered to. Claim it with `pnpm ticket claim <n>` before you start.
+
+Something that already exists and goes wrong needs no yes: it becomes a ticket straight away.
+
 ## Never post real people's data
 
 Don't put real student, parent or staff information in issues, discussions, commits, screenshots or test data. Use made-up names and numbers.
@@ -37,5 +48,6 @@ We won't merge a pull request that has a commit without a sign-off. Dependabot's
 - Before you start on an issue, claim it with `pnpm ticket claim <n> --scope <paths>` so other contributors and agents see it is taken ([issue tracker](docs/agents/issue-tracker.md#claiming-with-pnpm-ticket)).
 - Keep each pull request to one change, and run `pnpm check` before you open it. The tests need PostgreSQL ([Run it on the server](docs/development.md#run-it-on-the-server)).
 - Follow [AGENTS.md](AGENTS.md). It holds the working rules for people and AI agents alike.
+- If an AI agent writes your code, read [Contributing with an AI agent](docs/working-with-agents.md). It has prompts to paste.
 - Write commit messages as `type: summary`, for example `docs: add attendance research note`.
 - Write pull request titles the same way. The site's [What's new](https://school-os-site.ayoub-abedrabbo.workers.dev/changes/) page shows the title of each `feat`, `fix` and `perf` pull request that changes the app, so write it for school staff: say what changed for them, in plain words.

@@ -151,9 +151,8 @@ for (const phone of [false, true])
     await modal.getByRole("textbox", { name: "Message" }).fill(posted);
     await modal.getByRole("button", { name: "Send", exact: true }).click();
     await expect(teacher.getByRole("article").filter({ hasText: posted })).toBeVisible();
-    await button(teacher, "Resolve").click();
-    await modal.getByRole("button", { name: "Resolve", exact: true }).click();
-    await expect(button(teacher, "Reopen")).toBeVisible();
+    await button(teacher, "Resolve for everyone in Math").click();
+    await expect(button(teacher, "Reopen and reply")).toBeVisible();
     await open(teacher, "/staff-hub?view=all");
     const chip = (name: string) => button(teacher, name).click();
     const list = teacher.getByRole("list", { name: "Conversations" });
@@ -914,6 +913,14 @@ test("a conversation merged or split while someone has it open shows what they h
   await expect(reader.getByRole("article")).toHaveCount(7);
 });
 
+async function shareDevice(reader: Page) {
+  await button(reader, "Staff Hub settings").click();
+  await reader.getByRole("checkbox", { name: "Shared device mode until sign-out" }).click();
+  await reader.getByRole("checkbox", { name: /Clear my saved Staff Hub drafts/ }).click();
+  await button(reader, "Save").click();
+  await expect(reader.getByText(/Shared device\. Send while connected/)).toBeVisible();
+}
+
 test("on a shared device, going to the first unread message keeps an unsent reply, also when nothing loads (issue 989)", async ({
   as,
 }) => {
@@ -923,11 +930,7 @@ test("on a shared device, going to the first unread message keeps an unsent repl
   const { topicId, act } = await longChat(office, "staff-english", words, 65);
   const reader = await as("staff-english", { refused: 400 });
   await open(reader, `/staff-hub?topic=${topicId}`);
-  await button(reader, "Staff Hub settings").click();
-  await reader.getByRole("checkbox", { name: "Shared device mode until sign-out" }).click();
-  await reader.getByRole("checkbox", { name: /Clear my saved Staff Hub drafts/ }).click();
-  await button(reader, "Save").click();
-  await expect(reader.getByText(/Shared device\. Send while connected/)).toBeVisible();
+  await shareDevice(reader);
 
   const { rows, row, place, readAt } = messageList(reader, words);
   await expect(rows).toHaveCount(40);
@@ -1054,4 +1057,510 @@ test("going to a day or the first unread message on the open page never brings o
   await shown();
   await held.letThrough();
   await shown();
+});
+
+for (const phone of [false, true])
+  test(`on a shared device, an unsent reply stays through the pages of its conversation and goes when they leave, ${phone ? "on phones" : "on computers"} (issue 997)`, async ({
+    as,
+  }) => {
+    const words = (n: number) => `Kept ${phone ? "phone" : "computer"} ${n}.`;
+    const office = await as("staff-office");
+    await open(office, "/staff-hub");
+    const third = phone ? "staff-quran" : "staff-islamic";
+    const { topicId, ids, history, openRead } = await longChat(office, third, words, 85);
+    const { audience } = (await history()).topic;
+    const passage = words(10);
+    const reader = await as(third, { phone, refused: 400 });
+    // The settings are in the header, which a phone puts away while a conversation is open.
+    await open(reader, "/staff-hub");
+    await button(reader, "Staff Hub settings").click();
+    await reader.getByRole("checkbox", { name: "Shared device mode until sign-out" }).click();
+    await reader.getByRole("checkbox", { name: /Clear my saved Staff Hub drafts/ }).click();
+    await button(reader, "Save").click();
+    await expect(reader.getByRole("dialog")).toHaveCount(0);
+    await openRead(reader);
+    await expect(reader.getByText(/Shared device\. Send while connected/)).toBeVisible();
+    const { said, row, place, readAt } = messageList(reader, words);
+    await call(office, "send", {
+      clientId: crypto.randomUUID(),
+      senderId: "staff-office",
+      target: { kind: "topic", topicId, audience },
+      body: "Is this still right?",
+      files: [],
+      quote: { messageId: ids.get(passage), passage, sourceEditedAt: null },
+      mentions: [],
+      everyone: false,
+      poll: null,
+      silent: false,
+      scheduledAt: null,
+    });
+    await expect(said("Is this still right?")).toBeInViewport();
+    await expect.poll(async () => (await history({}, reader)).topic.unread).toBe(0);
+    const pane = reader.getByRole("region", { name: "History" });
+
+    // A reply with everything one can hold: a quote, a photo with its caption, a mention and formatting.
+    const reply = reader.getByRole("textbox", { name: /^Reply/ });
+    const caption = reader.getByRole("textbox", { name: "Caption or transcript for shelf.png" });
+    const mention = reader.getByRole("button", { name: /^Remove mention/ });
+    await reply.fill("**Half** a reply to @");
+    await reader.getByRole("group").getByRole("button", { name: "Dina Kamal" }).click();
+    await button(reader, "More sending options").click();
+    await button(reader, "Format text").click();
+    await reader.locator('input[capture="environment"]').setInputFiles({
+      name: "shelf.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "base64",
+      ),
+    });
+    await caption.fill("The empty shelf");
+    await row(80)
+      .getByRole("button", { name: /^Message actions/ })
+      .click();
+    await reader.getByRole("menuitem", { name: "Quote selection" }).click();
+    const text = "**Half** a reply to @Dina Kamal ";
+    const kept = async () => {
+      await expect(reply).toHaveValue(text);
+      await expect(caption).toHaveValue("The empty shelf");
+      await expect(mention).toHaveCount(1);
+      await expect(button(reader, "Remove quote")).toHaveCount(1);
+      await expect(button(reader, "Bold")).toHaveCount(1);
+    };
+    await kept();
+
+    // Back through the older pages and forward again. The pressed button goes, so the messages take the focus.
+    await button(reader, "Older messages").click();
+    await expect(row(45)).toBeInViewport();
+    await kept();
+    await expect(pane).toBeFocused();
+    await button(reader, "Newer messages").press("Enter");
+    await expect(row(47)).toBeInViewport();
+    await kept();
+    await expect(pane).toBeFocused();
+    await button(reader, "Older messages").click();
+    await expect(row(45)).toBeInViewport();
+    await button(reader, "Latest").click();
+    await expect(said("Is this still right?")).toBeInViewport();
+    await expect(button(reader, "Latest")).toHaveCount(0);
+    await kept();
+    await expect(pane).toBeFocused();
+
+    // A day, from a dialog that gives the focus back to its menu.
+    await button(reader, "Conversation actions").click();
+    await reader.getByRole("menuitem", { name: "Jump to date" }).click();
+    await reader.locator('input[type="date"]').fill("2026-01-01");
+    await button(reader, "Jump").click();
+    await expect(row(1)).toBeInViewport();
+    await kept();
+    await expect(button(reader, "Conversation actions")).toBeFocused();
+    await button(reader, "Latest").click();
+    await expect(said("Is this still right?")).toBeInViewport();
+
+    // To the quoted message, back to the reply, and there again but on to the newest.
+    const toQuote = async () => {
+      await button(reader, "Jump to quote").click();
+      await expect(row(10)).toBeInViewport();
+      await kept();
+      await expect(pane).toBeFocused();
+    };
+    for (const back of ["Back to reply", "Latest"]) {
+      await toQuote();
+      await button(reader, back).click();
+      await expect(said("Is this still right?")).toBeInViewport();
+      await kept();
+      await expect(pane).toBeFocused();
+    }
+
+    // A linked message they may not open shows nothing, and Back has the reply.
+    const loads = "**/rpc/staffHub/history";
+    await reader.route(loads, (route) => route.fulfill({ status: 403 }));
+    await button(reader, "Jump to quote").click();
+    await expect(reader.getByText(/^This conversation is unavailable/)).toBeVisible();
+    await expect(reply).toBeHidden();
+    await expect(button(reader, "Back")).toBeFocused();
+    await reader.unroute(loads);
+    await button(reader, "Back").click();
+    await expect(said("Is this still right?")).toBeInViewport();
+    await kept();
+    await expect(pane).toBeFocused();
+
+    await button(reader, "Latest").click();
+    await expect(button(reader, "Back to reply")).toHaveCount(0);
+    await expect(row(47)).toBeAttached();
+
+    // A page that doesn't load, then loads, and one asked for without a connection.
+    await reader.route(loads, (route) => route.fulfill({ status: 400 }));
+    await button(reader, "Older messages").click();
+    await expect(button(reader, "Try again")).toBeVisible();
+    await kept();
+    await expect(pane).toBeFocused();
+    await reader.unroute(loads);
+    await button(reader, "Try again").click();
+    await expect(row(45)).toBeInViewport();
+    await kept();
+    await expect(pane).toBeFocused();
+    await reader.evaluate(() => void window.dispatchEvent(new Event("offline")));
+    await button(reader, "Older messages").click();
+    await expect(row(45)).toHaveCount(0);
+    await kept();
+    await reader.evaluate(() => void window.dispatchEvent(new Event("online")));
+    await expect(row(5)).toBeInViewport();
+    await kept();
+    const saved = () => reader.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+    expect(await saved()).not.toContain("a reply to");
+
+    // The receipt for a reply comes while they read an older page: it leaves them there.
+    let release = () => {};
+    const school = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await reader.route("**/rpc/staffHub/send", async (route) => {
+      await school;
+      await route.continue();
+    });
+    await button(reader, "Latest").click();
+    await expect(said("Is this still right?")).toBeInViewport();
+    await button(reader, "Send").click();
+    await expect(said("Sending…")).toBeVisible();
+    await button(reader, "Older messages").click();
+    await expect(row(46)).toBeInViewport();
+    const at = await readAt(27);
+    release();
+    await expect(reply).toHaveValue("");
+    await expect(caption).toHaveCount(0);
+    await expect(row(46)).toBeAttached();
+    expect(Math.abs((await place(27)) - at)).toBeLessThanOrEqual(2);
+    await expect(pane).toBeFocused();
+
+    // Leaving the conversation is where an unsent reply ends.
+    await reply.fill("Half of another");
+    await button(reader, "Back").click();
+    await expect(reply).toHaveCount(0);
+    await reader.goBack();
+    await expect(said("Half a reply to")).toBeInViewport();
+    await expect(reply).toHaveValue("");
+    expect(await saved()).not.toContain("Half of another");
+  });
+
+test("on a shared device, an unsent reply ends when they are taken out of the channel, also at a linked message (issue 997)", async ({
+  as,
+}) => {
+  const principal = await as("staff-principal");
+  await open(principal, "/staff-hub");
+  const reader = await as("staff-math", { refused: 404 });
+  const both = ["staff-principal", "staff-math"];
+  const { id: channelId } = z.object({ id: z.string() }).parse(
+    await call(principal, "channel", {
+      kind: "create",
+      name: "Journey 997 keys",
+      mode: "managed",
+      members: both,
+      settings: {
+        purpose: "",
+        history: "all",
+        since: null,
+        start: "members",
+        reply: "members",
+        archived: false,
+        idleDays: 0,
+      },
+    }),
+  );
+  const audience = async () =>
+    z
+      .object({ channels: z.array(z.object({ id: z.string(), audience: z.string() })) })
+      .parse(await call(principal, "directory", {}))
+      .channels.find((channel) => channel.id === channelId)?.audience;
+  const members = async (people: string[]) =>
+    call(principal, "channel", {
+      kind: "members",
+      channelId,
+      members: people,
+      audience: await audience(),
+      discloseHistory: true,
+    });
+
+  const title = "Who has the hall key?";
+  const { topicId } = await send(
+    principal,
+    "staff-principal",
+    { kind: "channel", channelId, title, audience: await audience() },
+    title,
+  );
+  const history = async () => HistoryPage.parse(await call(principal, "history", { topicId }));
+  const { topic, messages } = await history();
+  await call(principal, "send", {
+    clientId: crypto.randomUUID(),
+    senderId: "staff-principal",
+    target: { kind: "topic", topicId, audience: topic.audience },
+    body: "Still looking.",
+    files: [],
+    quote: { messageId: messages[0]?.id, passage: title, sourceEditedAt: null },
+    mentions: [],
+    everyone: false,
+    poll: null,
+    silent: false,
+    scheduledAt: null,
+  });
+
+  const reply = reader.getByRole("textbox", { name: /^Reply/ });
+  const closed = reader.getByText(/^This conversation is unavailable/);
+  const toQuote = button(reader, "Jump to quote");
+  const back = button(reader, "Back to reply");
+  const loads = "**/rpc/staffHub/history";
+  const text = "Half a reply about the key";
+  await open(reader, `/staff-hub?topic=${topicId}`);
+  await shareDevice(reader);
+  const steps = [
+    "linked message",
+    "linked message, then Back",
+    "refused link, then Back",
+    "refused link, then Back once taken out",
+  ];
+  for (const where of steps) {
+    await test.step(where, async () => {
+      await open(reader, `/staff-hub?topic=${topicId}`);
+      await reply.fill(text);
+      const refused = where.startsWith("refused");
+      const takenOutFirst = where.endsWith("once taken out");
+      if (refused) {
+        await reader.route(loads, (route) => route.fulfill({ status: 403 }));
+        await toQuote.click();
+        await expect(closed).toBeVisible();
+        await reader.unroute(loads);
+        if (!takenOutFirst) await button(reader, "Back").click();
+      } else {
+        // The same linked message opened again.
+        await toQuote.click();
+        await expect(back).toBeVisible();
+        await button(reader, "Latest").click();
+        await expect(back).toHaveCount(0);
+        await toQuote.click();
+        await expect(back).toBeVisible();
+      }
+      if (!takenOutFirst) await expect(reply).toHaveValue(text);
+      await members(["staff-principal"]);
+      await expect(closed).toBeVisible();
+      if (takenOutFirst || where === "linked message, then Back") {
+        const asked = reader.waitForResponse(loads);
+        await button(reader, "Back").click();
+        await asked;
+        await expect(closed).toBeVisible();
+      }
+      await expect(reply).toHaveCount(0);
+      await members(both);
+      // Without a new page load, which would empty the box anyway.
+      await reader.evaluate(() => void window.dispatchEvent(new Event("visibilitychange")));
+      await expect(reply).toHaveValue("");
+    });
+  }
+});
+
+for (const phone of [false, true])
+  test(`a teacher resolves a conversation in one click, and a colleague with a late answer reopens it, ${phone ? "on phones" : "on computers"} (issue 753)`, async ({
+    as,
+  }) => {
+    const name = `Journey 753 ${phone ? "phone" : "computer"}`;
+    const ask = `${name}: who has the gate key?`;
+    const late = `${name}: it was in my coat.`;
+    const decision = `${name}: the key stays in the office.`;
+    const principal = await as("staff-principal", { phone });
+    await open(principal, "/staff-hub");
+    const settings = {
+      purpose: "",
+      history: "all",
+      since: null,
+      start: "members",
+      reply: "members",
+      archived: false,
+      idleDays: 0,
+    };
+    const { id: channelId } = z.object({ id: z.string() }).parse(
+      await call(principal, "channel", {
+        kind: "create",
+        name,
+        mode: "managed",
+        members: ["staff-principal", "staff-math", "staff-science"],
+        settings,
+      }),
+    );
+    const audience = async () =>
+      z
+        .object({ channels: z.array(z.object({ id: z.string(), audience: z.string() })) })
+        .parse(await call(principal, "directory", {}))
+        .channels.find((channel) => channel.id === channelId)?.audience;
+    const starter = await as("staff-math", { phone });
+    await open(starter, "/staff-hub");
+    const { topicId } = Receipt.parse(
+      await call(starter, "send", {
+        clientId: crypto.randomUUID(),
+        senderId: "staff-math",
+        target: { kind: "channel", channelId, title: "", audience: await audience() },
+        body: ask,
+        files: [],
+        quote: null,
+        mentions: ["staff-science"],
+        everyone: false,
+        poll: null,
+        silent: false,
+        scheduledAt: null,
+      }),
+    );
+    const topic = `/staff-hub?topic=${topicId}`;
+    const resolve = `Resolve for everyone in ${name}`;
+    const reply = (page: Page) => page.getByRole("textbox", { name: /^Reply/ });
+
+    // It waits for the colleague, who can answer but not resolve.
+    const colleague = await as("staff-science", { phone });
+    const waiting = needs(colleague).getByRole("listitem").filter({ hasText: ask });
+    await open(colleague, "/staff-hub");
+    await expect(waiting).toHaveCount(1);
+    await open(colleague, topic);
+    await expect(reply(colleague)).toBeVisible();
+    await expect(button(colleague, resolve)).toHaveCount(0);
+
+    // One press resolves for everyone, says so, and Undo takes it back.
+    await open(starter, topic);
+    await button(starter, resolve).press("Enter");
+    await expect(starter.getByText(`Resolved for everyone in ${name}.`)).toBeVisible();
+    await expect(button(starter, "Undo")).toBeFocused();
+    await expect(reply(colleague)).toHaveCount(0);
+    await button(starter, "Undo").press("Enter");
+    await expect(button(starter, resolve)).toBeFocused();
+    await expect(reply(starter)).toBeVisible();
+    await expect(reply(colleague)).toBeVisible();
+    await open(colleague, "/staff-hub");
+    await expect(waiting).toHaveCount(1);
+    await button(starter, resolve).click();
+    await expect(waiting).toHaveCount(0);
+
+    // What was decided comes after, with the messages behind it as an extra step.
+    await button(starter, "What was decided?").click();
+    const note = starter.getByRole("dialog", { name: "What was decided?" });
+    await note.getByRole("textbox", { name: "What was decided?" }).fill(decision);
+    await note.getByText(/^Choose the messages behind it/).click();
+    await note.getByRole("checkbox", { name: new RegExp(ask.replace("?", "\\?")) }).check();
+    await note.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(note).toHaveCount(0);
+    await expect(starter.getByText(decision, { exact: true })).toBeVisible();
+    await expect(starter.getByText("Supporting messages (1)", { exact: true })).toBeVisible();
+    await expect(button(starter, "Edit what was decided")).toBeVisible();
+
+    // It stays in the channel and in search, marked as resolved.
+    await open(colleague, `/staff-hub?channel=${channelId}`);
+    const kept = colleague.getByRole("list", { name: "Resolved", exact: true });
+    await expect(kept.getByRole("button", { name: new RegExp(decision) })).toContainText(
+      "Resolved ·",
+    );
+    await expect(kept.locator("svg.lucide-check-check")).toHaveCount(1);
+    await colleague.getByRole("searchbox", { name: "Search messages" }).fill(decision);
+    await expect(
+      colleague
+        .getByRole("list", { name: "Activity" })
+        .getByRole("listitem")
+        .filter({ hasText: ask }),
+    ).toContainText("Resolved ·");
+
+    // The late answer: reopen, and write at once.
+    await open(colleague, topic);
+    await expect(colleague.getByText(decision, { exact: true })).toBeVisible();
+    await expect(button(colleague, "Edit what was decided")).toHaveCount(0);
+    await button(colleague, "Reopen and reply").click();
+    await expect(reply(colleague)).toBeFocused();
+    await answer(colleague, late);
+    await expect(starter.getByRole("article").filter({ hasText: late })).toBeVisible();
+    await expect(button(starter, resolve)).toBeVisible();
+
+    // The school lets anyone who can post resolve; the next page the colleague opens has the button.
+    const choose = async (who: string) => {
+      await button(principal, "More options").click();
+      await principal.getByRole("menuitem", { name: "School settings" }).click();
+      const dialog = principal.getByRole("dialog", { name: "School settings" });
+      await dialog.getByRole("combobox", { name: "Who can resolve a conversation" }).click();
+      await principal.getByRole("option", { name: who }).click();
+      await dialog.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+    };
+    await choose("Anyone who can post in the channel");
+    await open(colleague, topic);
+    await button(colleague, resolve).click();
+    await expect(button(colleague, "Undo")).toBeFocused();
+    await choose("Whoever started it and channel managers");
+
+    // Someone who can only read the channel gets no way to reopen it.
+    await call(principal, "channel", {
+      kind: "configure",
+      channelId,
+      settings: { ...settings, reply: "publishers" },
+      audience: await audience(),
+      discloseHistory: false,
+    });
+    await open(colleague, topic);
+    await expect(
+      colleague.getByText("You can read this conversation but can’t reply."),
+    ).toBeVisible();
+    await expect(button(colleague, "Reopen and reply")).toHaveCount(0);
+    await expect(button(colleague, "Reopen")).toHaveCount(0);
+  });
+
+test("a press on Resolve, Undo or Reopen that isn't saved, or that a colleague answers first, can be pressed again (issue 753)", async ({
+  as,
+}) => {
+  const page = await as("staff-principal", { refused: 500 });
+  await open(page, "/staff-hub?channel=demo-math");
+  const { channels } = z
+    .object({ channels: z.array(z.object({ id: z.string(), audience: z.string() })) })
+    .parse(await call(page, "directory", {}));
+  const ask = "Journey 753: which set of rulers do we keep?";
+  const { topicId } = await send(
+    page,
+    "staff-principal",
+    {
+      kind: "channel",
+      channelId: "demo-math",
+      title: "",
+      audience: channels.find((c) => c.id === "demo-math")?.audience,
+    },
+    ask,
+  );
+  const organise = "**/rpc/staffHub/organise";
+  const fails = () => page.route(organise, (route) => route.fulfill({ status: 500 }));
+  const resolve = button(page, "Resolve for everyone in Math");
+  const undo = button(page, "Undo");
+  const reopen = button(page, "Reopen and reply");
+  await open(page, `/staff-hub?topic=${topicId}`);
+  for (const [pressed, then] of [
+    [resolve, undo],
+    [undo, resolve],
+    [resolve, undo],
+    [reopen, page.getByRole("textbox", { name: /^Reply/ })],
+  ] as const) {
+    await fails();
+    await pressed.press("Enter");
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible();
+    await expect(pressed).toBeEnabled();
+    await expect(pressed).toBeFocused();
+    await page.unroute(organise);
+    await pressed.press("Enter");
+    await expect(then).toBeFocused();
+  }
+
+  // A colleague reopens before the page has shown it as resolved.
+  let show = () => {};
+  const held = new Promise<void>((done) => {
+    show = done;
+  });
+  await page.route("**/rpc/staffHub/history", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const saved = page.waitForResponse(organise);
+  await resolve.click();
+  await saved;
+  await call(page, "organise", { topicId, action: { kind: "reopen" } });
+  show();
+  await expect(resolve).toBeEnabled();
+  await resolve.click();
+  await expect(undo).toBeFocused();
 });

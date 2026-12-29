@@ -57,6 +57,7 @@ import {
   setSessionOnly,
   useSessionOnly,
 } from "./draft.ts";
+import { createPageHistory } from "./optimistic.ts";
 
 const liveReads = [
   "staffHub.directory",
@@ -750,14 +751,7 @@ export function useHistory(input: HubHistory, atEnd: AtEnd) {
       const shown = client.getQueryData<HistoryData>(queryKey);
       // An older page, and one around a linked message, answer the same when asked again.
       const again = shown?.messages.length && !input.before && !input.anchor;
-      const data = await (
-        again ? refreshed(load, input, shown, atEnd, me, marked) : load(input)
-      ).catch((error: unknown) => {
-        // Forget a page the reader lost, so a later error can't bring it back.
-        if (refused(error))
-          client.getQueryCache().find({ queryKey })?.setState({ data: undefined });
-        throw error;
-      });
+      const data = await (again ? refreshed(load, input, shown, atEnd, me, marked) : load(input));
       // A page asked for after the receipt has the last word. Once it is on screen, stop waiting.
       if (!signal.aborted)
         setTimeout(() =>
@@ -829,28 +823,29 @@ type Snapshot = [QueryKey, unknown][];
 function snapshot(client: QueryClient, keys: QueryKey[]): Snapshot {
   return keys.flatMap((queryKey) => client.getQueriesData({ queryKey }));
 }
-type Undo = { queryKey: QueryKey; before: object; after: object };
-/** Each page an unconfirmed change made, with the page it was made from. */
-const madeFrom = new WeakMap<object, object>();
+const pageHistory = createPageHistory();
+type Undo = { queryKey: QueryKey; before: object; position: ReturnType<typeof pageHistory.record> };
 function optimistic(client: QueryClient, keys: QueryKey[], patch: () => void): Undo[] {
   const old = keys.flatMap((queryKey) => client.getQueriesData<object>({ queryKey }));
   patch();
   return old.flatMap(([queryKey, before]) => {
     const after = client.getQueryData<object>(queryKey);
     if (!before || !after || before === after) return [];
-    madeFrom.set(after, before);
-    return [{ queryKey, before, after }];
+    return [{ queryKey, before, position: pageHistory.record(before, after) }];
   });
 }
 /** Take a failed change back, with any made on top of it, unless the school has answered with a newer page. */
 function restore(client: QueryClient, saved: Undo[]) {
-  for (const { queryKey, before, after } of saved) {
+  for (const { queryKey, before, position } of saved) {
     const query = client.getQueryCache().find<object>({ queryKey });
-    let page = query?.state.data;
-    while (page && page !== after) page = madeFrom.get(page);
+    const page = query?.state.data;
     // Not setQueryData: it stores a copy, which an earlier change could no longer recognise as its own.
-    if (page) query?.setState({ data: before });
+    if (page && pageHistory.distance(page, position) !== undefined)
+      query?.setState({ data: before });
   }
+}
+function settleUndo(saved: Undo[] | undefined) {
+  for (const { position } of saved ?? []) pageHistory.settle(position);
 }
 /** Stop a load already on its way from overwriting the change. Pages still loading keep loading. */
 const settle = (client: QueryClient, keys: QueryKey[]) =>
@@ -1012,7 +1007,7 @@ export function useSend(savedKey: string) {
   const { api, client } = useWrite();
   const history = api.history.key();
   const inbox = api.inbox.key();
-  type Pending = { id: string; inbox: Snapshot } | undefined;
+  type Pending = { id: string; inbox: Snapshot; undo: Undo[] } | undefined;
   // Put the old preview back only where nothing newer has replaced it.
   const resetPreview = (pending: Pending) => {
     for (const [key, old] of pending?.inbox ?? [])
@@ -1045,10 +1040,10 @@ export function useSend(savedKey: string) {
           ...replies.filter(({ row }) => row.id !== latest.id),
           { row: latest, received: false },
         ]);
-        optimistic(client, [history, inbox], () =>
+        const undo = optimistic(client, [history, inbox], () =>
           patchTopic(client, api, target.topicId, (t) => ({ ...t, latest })),
         );
-        return { id: latest.id, inbox: saved };
+        return { id: latest.id, inbox: saved, undo };
       },
       onSuccess: (receipt, submitted, pending) => {
         finishStaffDraft(submitted, savedKey);
@@ -1068,6 +1063,7 @@ export function useSend(savedKey: string) {
         // The optimistic preview may have held back a list that was loading.
         else if (pending) void refresh(client, changedBySend);
       },
+      onSettled: (_answer, _error, _input, pending) => settleUndo(pending?.undo),
     }),
   );
 }
@@ -1096,8 +1092,16 @@ const changedBySend = [
 ] as const;
 export function useOrganise() {
   // A topic promoted to a channel changes the directory.
-  const { api, onSuccess } = useWrite(liveReads);
-  return useMutation(api.organise.mutationOptions({ onSuccess }));
+  const { api, client } = useWrite();
+  return useMutation(
+    api.organise.mutationOptions({
+      onSuccess: (_, { action }) => {
+        const shown = refresh(client, liveReads);
+        // Pending until the page shows it: the button for one is where the button for the other was.
+        return action.kind === "resolve" || action.kind === "reopen" ? shown : undefined;
+      },
+    }),
+  );
 }
 const instantActs = new Set<HubAction["kind"]>(["react", "save", "pin", "vote"]);
 const messageViews = [
@@ -1142,6 +1146,7 @@ export function useAct() {
         drawLatest(act, undefined);
         onSuccess();
       },
+      onSettled: (_answer, _error, _input, saved) => settleUndo(saved),
     }),
   );
 }
@@ -1178,6 +1183,7 @@ export function useTopicState() {
         restore(client, saved);
         void refresh(client, viewReads, action.kind === "read" ? worthReloading : undefined);
       },
+      onSettled: (_answer, _error, _input, saved) => settleUndo(saved),
     }),
   );
 }

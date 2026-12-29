@@ -5,9 +5,10 @@ import {
   useQuery,
   useQueryClient,
   useSuspenseQuery,
+  useMutationState,
 } from "@tanstack/react-query";
-import { errorKind } from "@school-os/contract";
-import { useApi } from "@school-os/contract/react";
+import { errorKind, type QuietHours, type SchoolHours } from "@school-os/contract";
+import { useApi, readNow } from "@school-os/contract/react";
 import { forgetAlerts, noteAlertStarted } from "./alert-marker.ts";
 
 /** Who is signed in. The shell has already loaded it, so this never waits. */
@@ -56,14 +57,34 @@ export function useDeleteRole() {
   );
 }
 
+/** One staff group as it is stored now; null once it is gone. */
+export function useLoadStaffGroup() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return async (groupId: string) => {
+    const now = await readNow(queryClient, api.core.permissions.queryOptions());
+    return now.groups.find((g) => g.id === groupId) ?? null;
+  };
+}
+
+/** The groups whose save is on its way: until then the list shows them from before it. */
+export function useSavingGroups() {
+  const mutationKey = useApi().core.saveGroup.mutationKey();
+  return useMutationState({
+    filters: { mutationKey, status: "pending" },
+    select: ({ state: { variables: v } }) =>
+      typeof v === "object" && v && "id" in v ? v.id : undefined,
+  });
+}
+
 /** Makes a staff group, or changes who is in one and the roles they get. */
 export function useSaveGroup() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation(
     api.core.saveGroup.mutationOptions({
-      // The announcement form lists staff groups too.
-      onSuccess: () =>
+      // The announcement form lists staff groups too. After a failure too: an answer can be lost.
+      onSettled: () =>
         Promise.all([
           queryClient.invalidateQueries({ queryKey: api.core.key() }),
           queryClient.invalidateQueries({ queryKey: api.announcements.staffGroups.key() }),
@@ -501,6 +522,67 @@ export function useSetStaffAlerts() {
   );
 }
 
+/** For how many days news stays on Home (issue 771). */
+export function useSetNewsDays() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation(
+    api.core.setNewsDays.mutationOptions({
+      onSuccess: (_, { days }) => {
+        queryClient.setQueryData(
+          api.core.me.queryKey(),
+          (me) => me && { ...me, school: { ...me.school, newsDays: days } },
+        );
+        return Promise.all([
+          queryClient.invalidateQueries({ queryKey: api.announcements.list.key() }),
+          queryClient.invalidateQueries({ queryKey: api.home.key() }),
+        ]);
+      },
+    }),
+  );
+}
+
+/** Saves the school's hours or its starting quiet hours (issue 759); core.me carries both. */
+export function useSetHours() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const key = api.core.me.queryKey();
+  const show = (hours: {
+    quietHours?: QuietHours | undefined;
+    schoolHours?: SchoolHours | undefined;
+  }) =>
+    queryClient.setQueryData(
+      key,
+      (me) =>
+        me && {
+          ...me,
+          school: {
+            ...me.school,
+            quietHours: hours.quietHours ?? me.school.quietHours,
+            // Null is a choice too: the school doesn't say.
+            schoolHours:
+              hours.schoolHours === undefined ? me.school.schoolHours : hours.schoolHours,
+          },
+        },
+    );
+  return useMutation(
+    api.core.setHours.mutationOptions({
+      // One save after another, so the last choice made is the one kept.
+      scope: { id: "school-hours" },
+      onMutate: (hours) => {
+        const before = queryClient.getQueryData(key)?.school;
+        show(hours);
+        return before;
+      },
+      onError: (_error, _hours, before) => {
+        if (before) show({ quietHours: before.quietHours, schoolHours: before.schoolHours });
+      },
+      // The viewer's own quiet hours follow the school's until they choose.
+      onSettled: () => queryClient.invalidateQueries({ queryKey: api.core.me.key() }),
+    }),
+  );
+}
+
 /** The school's curriculum standard sets (issue 606). */
 export function useStandardSets() {
   const api = useApi();
@@ -572,4 +654,11 @@ export function useSetPrintSettings() {
       },
     }),
   );
+}
+
+/** The school's standard categories as stored now. */
+export function useLoadStandardCategories() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return () => readNow(queryClient, api.gradebook.standardCategories.queryOptions());
 }

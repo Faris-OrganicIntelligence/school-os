@@ -1,7 +1,12 @@
 // Core procedures the server serves so far: who is signed in, View as, and classes with their rosters.
 // The access rules are ADR 0007's and docs/privacy.md's.
 import { ORPCError } from "@orpc/server";
-import { type PersonId, type SectionId, seesGroupsByRole } from "@school-os/contract";
+import {
+  type PersonId,
+  type SectionId,
+  seesGroupsByRole,
+  mayManageGroup,
+} from "@school-os/contract";
 import {
   limitsCustody,
   Person,
@@ -38,7 +43,7 @@ import { schoolSchema as t, type SchoolDb } from "./db/index.ts";
 import { batched, both, byId, shared } from "./db/share.ts";
 import * as audit from "./audit.ts";
 import { runsAnyGroup } from "./groups.ts";
-import { STAFF_ROLE, staffRoles } from "./staff-roles.ts";
+import { STAFF_ROLE, staffRoles, versionOfGroup } from "./staff-roles.ts";
 import { config } from "./config.ts";
 import { inbox, savePushSubscription } from "./notifications.ts";
 
@@ -186,6 +191,7 @@ export const core = {
       today: context.today,
       singleKeyShortcuts: person.singleKeyShortcuts,
       enterToSend: person.enterToSend,
+      quietHours: person.quietHours ?? school.quietHours,
     };
   }),
 
@@ -236,6 +242,20 @@ export const core = {
     return { ok: true };
   }),
 
+  setQuietHours: os.core.setQuietHours.handler(async ({ context, input }) => {
+    await context.db
+      .update(t.person)
+      .set({ quietHours: input })
+      .where(eq(t.person.id, context.viewer.id));
+    return { ok: true };
+  }),
+
+  /** Everyone who chose their own quiet hours keeps them: theirs are on their row. */
+  setHours: os.core.setHours.handler(async ({ context, input }) => {
+    can.changeSchoolSettings(context.viewer);
+    if (Object.keys(input).length) await context.db.update(t.school).set(input);
+  }),
+
   setPrintSettings: os.core.setPrintSettings.handler(async ({ context, input }) => {
     can.changeSchoolSettings(context.viewer);
     // Merged in the database, so a save changes only what it names (jsonb ||).
@@ -247,6 +267,11 @@ export const core = {
   setStaffAlerts: os.core.setStaffAlerts.handler(async ({ context, input }) => {
     can.changeSchoolSettings(context.viewer);
     await context.db.update(t.school).set({ staffAlerts: input.on });
+  }),
+
+  setNewsDays: os.core.setNewsDays.handler(async ({ context, input }) => {
+    can.changeSchoolSettings(context.viewer);
+    await context.db.update(t.school).set({ newsDays: input.days });
   }),
 
   sections: os.core.sections.handler(({ context, input }) => sectionsFor(context, input)),
@@ -442,7 +467,17 @@ export const core = {
       .from(t.section)
       .orderBy(asc(t.section.gradeLevel), asc(t.section.courseName));
     const members = await membersOf(db, groupRows, [...admins, ...staff]);
-    const groups = groupRows.map((g) => ({ ...g, memberIds: [...(members.get(g.id) ?? [])] }));
+    const groups = groupRows.map((g) => {
+      const memberIds = members.get(g.id) ?? new Set<PersonId>();
+      const given = roles.filter((r) => g.roles.some((held) => held.roleId === r.id));
+      return {
+        ...g,
+        memberIds: [...memberIds],
+        ...(mayManageGroup(context.viewer, given, memberIds) && {
+          version: versionOfGroup(g).version,
+        }),
+      };
+    });
     return {
       roles,
       grants,

@@ -27,6 +27,7 @@
     "check:e2e:server": "pnpm --filter @school-os/web e2e:server",
     "check:journeys": "pnpm --filter @school-os/web journeys",
     "verify:screen": "node scripts/verify-screen.mjs",
+    "compare:shots": "node scripts/compare-shots.mjs",
     "screenshots": "node scripts/screenshots/main.mjs",
     "check:db": "node scripts/check-db.mjs",
     "load": "node apps/server/load.ts",
