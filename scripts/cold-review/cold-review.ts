@@ -11,16 +11,20 @@ const READ_BY_CODE = [
   "docs/usability.md",
 ];
 
-// Text and pictures in docs/, and the Markdown at the root. Anything else is code, even when harmless.
-const DOC =
-  /^(?:docs\/(?:[^./][^/]*\/)*)?[^./][^/]*\.md$|^docs\/(?:[^./][^/]*\/)*[^./][^/]*\.(?:png|webp|jpg|svg)$/;
+// Text and pictures in docs/, and three root files by name: server code reads GLOSSARY.md, and agents load
+// others as instructions. Anything else is code, even when harmless.
+const ROOT_DOCS = ["README.md", "CONTRIBUTING.md", "PRODUCT.md"];
+const DOC = /^docs\/(?:[^./][^/]*\/)*[^./][^/]*\.(?:md|png|webp|jpg|svg)$/;
 const AGENT_RULES = /(?:^|\/)(?:AGENTS|CLAUDE)(?:\.[^/]*)?\.md$/i;
 
 /** `paths` holds the old and the new name of a renamed file. No paths means something went wrong: not docs. */
 export const isDocsOnly = (paths: string[]) =>
   paths.length > 0 &&
   paths.every(
-    (p) => DOC.test(p) && !AGENT_RULES.test(p) && !READ_BY_CODE.some((read) => p.startsWith(read)),
+    (p) =>
+      (ROOT_DOCS.includes(p) || DOC.test(p)) &&
+      !AGENT_RULES.test(p) &&
+      !READ_BY_CODE.some((read) => p.startsWith(read)),
   );
 
 export type Verdict = "PASS" | "FIX";

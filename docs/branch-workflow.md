@@ -60,7 +60,7 @@ A child agent that may not start subagents leaves auto-merge off, and the agent 
 
 `.github/workflows/cold-review.yml` sets this commit status on the head of each pull request into `main`, using only `main`'s code:
 
-- **Docs-only: green by itself.** That means only text and pictures in `docs/` and the Markdown files at the root. `AGENTS.md`, `CLAUDE.md` and the docs that a check or the website reads (`READ_BY_CODE` in `scripts/cold-review/cold-review.ts`) count as code, and so do translations and help pages. A moved file counts under its old name too, and a file counts even when a later commit on the branch puts it back.
+- **Docs-only: green by itself.** That means only text and pictures in `docs/`, `README.md`, `CONTRIBUTING.md` and `PRODUCT.md`. Agent instructions, docs that a check or the website reads (`READ_BY_CODE` in `scripts/cold-review/cold-review.ts`), `GLOSSARY.md`, translations and help pages count as code. A moved file counts under its old name too, and a file counts even when a later commit on the branch puts it back.
 - **Anything else: pending** until someone with write access records a `PASS` for that commit. A `FIX` turns it red. A new push needs a new `PASS`, also when it only merges `main`.
 - **Dependabot** changes the lockfile or a workflow, so its pull requests wait for a recorded review as well.
 
@@ -97,6 +97,7 @@ These pull requests follow the same rules as any other; checks are [sensitive fi
 
 ## Repository settings
 
-- `main` needs a pull request and passing `check`, `signoff` and `image` jobs. When `cold-review` is required too, its source must be "any source": the workflow sets it as GitHub Actions, and a recorded verdict as the person who ran the command. Force pushes and deleting `main` are blocked.
+- `main` needs a pull request and passing `check`, `signoff` and `image` jobs. Force pushes and deleting `main` are blocked.
 - A branch does not have to be up to date with `main` before it merges. CI runs again on `main` after each merge, so a conflict shows there, and with many open pull requests this saves a round of updates and re-runs for each one. Turn the rule on if a deploy ever runs from `main` without waiting for that CI run.
 - Auto-merge is on, and merged branches are deleted.
+- When `cold-review` is required too, its source must be "any source": the workflow sets it as GitHub Actions, and a recorded verdict as the person who ran the command.

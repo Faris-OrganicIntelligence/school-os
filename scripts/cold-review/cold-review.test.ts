@@ -35,6 +35,8 @@ describe("isDocsOnly", () => {
     [["docs/AGENTS.md"], false],
     [["AGENTS.md"], false],
     [["docs/images/screenshots/parent-grades.webp"], false],
+    [["GLOSSARY.md"], false],
+    [["GEMINI.md"], false],
     [["CLAUDE.local.md"], false],
     [["AGENTS.override.md"], false],
     [["Docs/privacy.md"], false],
