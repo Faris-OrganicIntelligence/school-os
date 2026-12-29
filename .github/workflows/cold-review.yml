@@ -27,6 +27,8 @@ concurrency:
 jobs:
   # Not named `cold-review`: that is the status, and a job by that name would add a second check.
   set-status:
+    # The timer and DCO always use main; a run by hand could pick another branch's code.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
