@@ -98,7 +98,7 @@ These pull requests follow the same rules as any other; checks are [sensitive fi
 
 ## Repository settings
 
-- `main` needs a pull request and passing `check`, `signoff` and `image` jobs. Force pushes and deleting `main` are blocked.
+- `main` needs a pull request and passing `check`, `signoff`, `image` and `cold-review`, for admins too. Force pushes and deleting `main` are blocked.
 - A branch does not have to be up to date with `main` before it merges. CI runs again on `main` after each merge, so a conflict shows there, and with many open pull requests this saves a round of updates and re-runs for each one. Deploys wait for that CI run ([What a merge runs](#what-a-merge-runs)); turn the rule on if one ever doesn't.
 - Auto-merge is on, and merged branches are deleted.
-- When `cold-review` is required too, its source must be "any source": the workflow sets it as GitHub Actions, and a recorded verdict as the person who ran the command.
+- Keep the source of `cold-review` at "any source": the workflow sets it as GitHub Actions, and a recorded verdict as the person who ran the command.
