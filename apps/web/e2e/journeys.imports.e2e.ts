@@ -578,6 +578,21 @@ test("the office reviews missing students before marking anyone as leaving @staf
   await expect(principal.getByText("يبدو أن هذا الملف غير مكتمل")).toBeVisible();
   await expect(principal.getByRole("checkbox", { name: /Departing/ })).toHaveCount(0);
 
+  await principal.getByRole("button", { name: "اختر ملفًا آخر" }).click();
+  await choose(
+    principal,
+    "grade-twelve.csv",
+    csv(STUDENTS, ...continuing.slice(1), `${f.id("new")},NewStudent,${f.name},12,,,,`),
+    "اختر ملف CSV",
+  );
+  const principalMissing = principal.getByRole("checkbox", { name: /Continuing0/ });
+  await expect(principalMissing).not.toBeChecked();
+  await principalMissing.check();
+  await principal.getByLabel("آخر يوم في المدرسة").fill("2026-12-08");
+  await principal.getByRole("button", { name: "حفظ آخر يوم للطلاب المحددين" }).click();
+  await expect(principal.getByText("تم حفظ آخر يوم لطالب واحد.")).toBeVisible();
+  await expect(principalMissing).toHaveCount(0);
+
   const billing = await as("staff-billing");
   await open(billing, "/import");
   await expect(billing.getByText("Only the office and the principal can import.")).toBeVisible();
