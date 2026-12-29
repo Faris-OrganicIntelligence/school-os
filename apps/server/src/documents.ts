@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import {
   type PersonId,
@@ -41,6 +40,15 @@ const view = (s: Slip, today: string) => ({
   revision: s.revision,
   closed: s.details.answerBy < today,
 });
+
+/** Slips still waiting for answers first, then by trip date. */
+const openFirst = <T extends { id: string; closed: boolean; date: string }>(slips: T[]) =>
+  slips.toSorted(
+    (a, b) =>
+      Number(a.closed) - Number(b.closed) ||
+      a.date.localeCompare(b.date) ||
+      a.id.localeCompare(b.id),
+  );
 
 async function received({ db, today, viewer }: SignedIn): Promise<ReceivedSlip[]> {
   const rows = await db
@@ -213,26 +221,38 @@ export const documents = {
             .where(inArray(t.section.id, ids))
             .orderBy(t.section.courseName)
         : [],
-      sent: ids.length ? await sent(context, ids, requireAll) : [],
-      received: parent ? await received(context) : [],
+      sent: ids.length ? openFirst(await sent(context, ids, requireAll)) : [],
+      received: parent ? openFirst(await received(context)) : [],
       requireAll,
       canSetRules: principal,
     };
   }),
   create: os.create.handler(async ({ context, input }) => {
     await can.sendSlip(context, input.sectionId);
-    const [s] = await context.db
-      .insert(t.tripSlip)
-      .values({
-        schoolId: context.schoolId,
-        id: randomUUID(),
-        authorId: context.viewer.id,
-        sectionId: input.sectionId,
-        details: details(input, context.today),
-      })
+    const { db, schoolId, viewer, today } = context;
+    const slip = {
+      id: input.newId,
+      sectionId: input.sectionId,
+      details: details(input, today),
+    };
+    const s = t.tripSlip;
+    const [added] = await db
+      .insert(s)
+      .values({ ...slip, schoolId, authorId: viewer.id })
+      .onConflictDoNothing()
       .returning();
-    await requestAnswers(context, mustExist(s));
-    return { id: mustExist(s).id };
+    if (added) await requestAnswers(context, added);
+    else {
+      // Sent before: families were asked then. Changed words never pass for saved.
+      const [first] = await db
+        .select({ id: s.id })
+        .from(s)
+        .where(
+          and(eq(s.id, slip.id), eq(s.sectionId, slip.sectionId), eq(s.details, slip.details)),
+        );
+      if (!first) throw new ORPCError("CONFLICT");
+    }
+    return { id: slip.id };
   }),
   revise: os.revise.handler(async ({ context, input }) => {
     const s = await managed(context, input);

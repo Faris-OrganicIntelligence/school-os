@@ -191,6 +191,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       c.staffHub.review({ reportId: "unknown", reason: "Investigate report", decision: "dismiss" }),
     "staffHub.pulse": (c) => c.staffHub.pulse({ after: "", wait: false }),
   };
+  const newId = "7f1c0f3e-5f0a-4c53-9c1e-0a4f6f3b2d10";
   const trip = {
     title: "Museum",
     place: "Town",
@@ -579,7 +580,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "links.delete": (c) => c.links.delete({ id: "any" }),
     "links.pin": (c) => c.links.pin({ id: "any", pinned: true }),
     "documents.list": (c) => c.documents.list(),
-    "documents.create": (c) => c.documents.create({ ...trip, sectionId: A.section }),
+    "documents.create": (c) => c.documents.create({ ...trip, sectionId: A.section, newId }),
     "documents.revise": (c) => c.documents.revise({ ...trip, id: "any", revision: 1 }),
     "documents.remind": (c) => c.documents.remind({ id: "any", revision: 1 }),
     "documents.answer": (c) =>
@@ -2613,7 +2614,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "documents.list": [{ ...nobody, parent: "yes", teacher: "yes" }],
     "documents.create": [
       nobody,
-      (c, f) => c.documents.create({ ...trip, sectionId: f.notTaught.id }),
+      (c, f) => c.documents.create({ ...trip, sectionId: f.notTaught.id, newId }),
     ],
     "documents.revise": [unchangeable],
     "documents.remind": [unchangeable],

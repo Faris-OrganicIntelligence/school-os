@@ -52,7 +52,8 @@ export const documentsProcedures = {
       summary: "Send a permission slip to one class you teach",
     })
     .errors(errors)
-    .input(TripDetails.extend({ sectionId: SectionId }))
+    // `newId` names the new slip, so one sent again after a lost answer is the first, not a second.
+    .input(TripDetails.extend({ sectionId: SectionId, newId: z.uuid() }))
     .output(z.object({ id: z.string() })),
   revise: api
     .route({

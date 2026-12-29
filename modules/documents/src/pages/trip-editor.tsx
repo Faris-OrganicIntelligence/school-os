@@ -1,5 +1,12 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { errorKind, TripDetails, type SectionId, type SentSlip } from "@school-os/contract";
+import {
+  errorKind,
+  newRequestId,
+  TripDetails,
+  type SectionId,
+  type SentSlip,
+} from "@school-os/contract";
 import { Button } from "@school-os/ui/components/button";
 import { ErrorText } from "@school-os/ui/components/error-text";
 import { Field, FieldGroup, FieldLabel } from "@school-os/ui/components/field";
@@ -31,6 +38,8 @@ export function TripEditor({
   const create = useCreateSlip();
   const revise = useReviseSlip();
   const save = slip ? revise : create;
+  // Kept while the form is open, so pressing Send again sends the same slip.
+  const [newId] = useState(newRequestId);
   const form = useSchoolForm({
     values: {
       sectionId: slip?.sectionId ?? "",
@@ -64,7 +73,8 @@ export function TripEditor({
           { onSuccess },
         );
       const section = sections.find((s) => s.id === form.values.sectionId);
-      if (section) return create.mutateAsync({ ...details, sectionId: section.id }, { onSuccess });
+      if (section)
+        return create.mutateAsync({ ...details, sectionId: section.id, newId }, { onSuccess });
       return undefined;
     },
   });

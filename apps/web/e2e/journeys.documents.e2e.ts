@@ -4,7 +4,7 @@ import { open, test, toast } from "./people.ts";
 test("a teacher collects field trip permission for siblings and asks again after a change", async ({
   as,
 }) => {
-  const teacher = await as("staff-science");
+  const teacher = await as("staff-science", { refused: 500 });
   const trip = "Science museum visit";
   await open(teacher, "/documents");
   await teacher.getByRole("button", { name: "New permission slip" }).click();
@@ -18,8 +18,21 @@ test("a teacher collects field trip permission for siblings and asks again after
   await sheet.getByLabel("Return at").fill("14:30");
   await sheet.getByLabel("Answer by").fill("2026-12-15");
   await sheet.getByLabel("Note").fill("Bring a packed lunch.");
+  // The server saves the slip, but its answer is lost: sending again doesn't make a second one.
+  await teacher.route(
+    "**/rpc/documents/create",
+    async (route) => {
+      await route.fetch();
+      await route.fulfill({ status: 500, body: "{}" });
+    },
+    { times: 1 },
+  );
   await sheet.getByRole("button", { name: "Send slip" }).click();
+  await expect(sheet.getByText(/^We couldn't confirm this/)).toBeVisible();
+  await sheet.getByRole("button", { name: "Send slip" }).click();
+  await expect(sheet).toBeHidden();
   const sent = teacher.getByRole("listitem").filter({ hasText: trip });
+  await expect(sent).toHaveCount(1);
   const responses = sent.getByRole("button", { name: "View responses" });
   await expect(responses).toBeVisible();
 
