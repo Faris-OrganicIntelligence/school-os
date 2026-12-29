@@ -32,6 +32,7 @@
     "@school-os/module-rubrics": "workspace:*",
     "@school-os/module-staff-hub": "workspace:*",
     "@school-os/module-standards": "workspace:*",
+    "@school-os/module-documents": "workspace:*",
     "@school-os/module-surveys": "workspace:*",
     "@school-os/module-units": "workspace:*",
     "@school-os/ui": "workspace:*",

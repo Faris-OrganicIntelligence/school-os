@@ -1,0 +1,312 @@
+import { randomUUID } from "node:crypto";
+import { ORPCError } from "@orpc/server";
+import {
+  type PersonId,
+  type SectionId,
+  type SentSlip,
+  type ReceivedSlip,
+  TripDetails,
+} from "@school-os/contract";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import {
+  atSchool,
+  authed,
+  can,
+  memberOn,
+  mustExist,
+  sectionIdsOf,
+  type SignedIn,
+} from "./access.ts";
+import * as audit from "./audit.ts";
+import { school } from "./clock.ts";
+import { schoolSchema as t, type SchoolDb } from "./db/index.ts";
+import { noticeText } from "./notice-text.ts";
+
+type Slip = typeof t.tripSlip.$inferSelect;
+const g = t.guardianship,
+  r = t.tripReply,
+  m = t.sectionMember,
+  p = t.person;
+const childFields = {
+  id: p.id,
+  givenName: p.givenName,
+  familyName: p.familyName,
+  arabicName: p.arabicName,
+};
+const currentStudent = (today: string) => and(eq(m.kind, "student"), memberOn(today));
+const view = (s: Slip, today: string) => ({
+  ...s.details,
+  id: s.id,
+  sectionId: s.sectionId,
+  revision: s.revision,
+  closed: s.details.answerBy < today,
+});
+
+async function received({ db, today, viewer }: SignedIn): Promise<ReceivedSlip[]> {
+  const rows = await db
+    .selectDistinctOn([t.tripSlip.id, p.id], {
+      slip: t.tripSlip,
+      child: childFields,
+      allow: r.allow,
+      signature: r.signature,
+    })
+    .from(g)
+    .innerJoin(p, eq(g.studentId, p.id))
+    .innerJoin(m, eq(m.personId, p.id))
+    .innerJoin(t.tripSlip, eq(m.sectionId, t.tripSlip.sectionId))
+    .leftJoin(
+      r,
+      and(
+        eq(r.slipId, t.tripSlip.id),
+        eq(r.revision, t.tripSlip.revision),
+        eq(r.childId, p.id),
+        eq(r.guardianId, g.guardianId),
+      ),
+    )
+    .where(and(eq(g.guardianId, viewer.id), currentStudent(today)))
+    .orderBy(t.tripSlip.id, p.id, desc(r.id));
+  return rows.map(({ slip, child, allow, signature }) => ({
+    ...view(slip, today),
+    child: { ...child, arabicName: child.arabicName ?? undefined },
+    answer: allow === null || signature === null ? null : { allow, signature },
+  }));
+}
+
+// Only current guardians count. Notice preferences affect delivery, never permission to sign.
+async function families(db: SchoolDb, today: string, sectionIds: SectionId[]) {
+  const links = await db
+    .select({ guardianId: g.guardianId, childId: g.studentId, notify: g.receivesNotices })
+    .from(g)
+    .innerJoin(p, eq(p.id, g.guardianId))
+    .innerJoin(m, eq(m.personId, g.studentId))
+    .where(and(inArray(m.sectionId, sectionIds), currentStudent(today), atSchool(today)));
+  return Map.groupBy(links, (l) => l.childId);
+}
+type Guardians = Awaited<ReturnType<typeof families>>;
+async function replies(db: SchoolDb, slips: Slip[]) {
+  const rows = await db
+    .selectDistinctOn([r.slipId, r.childId, r.guardianId], {
+      slipId: r.slipId,
+      childId: r.childId,
+      guardianId: r.guardianId,
+      allow: r.allow,
+    })
+    .from(r)
+    .innerJoin(t.tripSlip, and(eq(t.tripSlip.id, r.slipId), eq(r.revision, t.tripSlip.revision)))
+    .where(
+      inArray(
+        r.slipId,
+        slips.map((s) => s.id),
+      ),
+    )
+    .orderBy(r.slipId, r.childId, r.guardianId, desc(r.id));
+  return Map.groupBy(rows, (row) => row.slipId);
+}
+function decisions(
+  childId: PersonId,
+  links: Guardians,
+  answers: Awaited<ReturnType<typeof replies>> extends Map<string, infer Rows> ? Rows : never,
+  requireAll: boolean,
+) {
+  const guardians = links.get(childId) ?? [];
+  const choices = new Map(
+    answers.filter((a) => a.childId === childId).map((a) => [a.guardianId, a.allow]),
+  );
+  const yes = guardians.some((l) => choices.get(l.guardianId) === true);
+  const no = guardians.some((l) => choices.get(l.guardianId) === false);
+  const missing = guardians.filter((l) => !choices.has(l.guardianId));
+  const status: SentSlip["students"][number]["status"] = no
+    ? yes
+      ? "conflict"
+      : "denied"
+    : yes && (!requireAll || !missing.length)
+      ? "allowed"
+      : "pending";
+  return { status, missing };
+}
+
+async function sent(
+  { db, today }: SignedIn,
+  ids: SectionId[],
+  requireAll: boolean,
+): Promise<SentSlip[]> {
+  const slips = await db.select().from(t.tripSlip).where(inArray(t.tripSlip.sectionId, ids));
+  if (!slips.length) return [];
+  const roster = await db
+    .select({ sectionId: m.sectionId, ...childFields })
+    .from(m)
+    .innerJoin(p, eq(p.id, m.personId))
+    .where(and(inArray(m.sectionId, ids), currentStudent(today)))
+    .orderBy(p.familyName, p.givenName, p.id);
+  const links = await families(db, today, ids);
+  const answers = await replies(db, slips);
+  return slips.map((s) => ({
+    ...view(s, today),
+    students: roster
+      .filter((row) => row.sectionId === s.sectionId)
+      .map(({ id, givenName, familyName, arabicName }) => ({
+        student: { id, givenName, familyName, arabicName: arabicName ?? undefined },
+        status: decisions(id, links, answers.get(s.id) ?? [], requireAll).status,
+      })),
+  }));
+}
+
+async function requestAnswers(context: SignedIn, s: Slip, reminder = false) {
+  const { db, today } = context;
+  const links = await families(db, today, [s.sectionId]);
+  const answers = reminder ? ((await replies(db, [s])).get(s.id) ?? []) : [];
+  const { requireAllGuardians } = await school(db);
+  const notified = new Map<PersonId, PersonId>();
+  for (const childId of links.keys()) {
+    const { status, missing } = decisions(childId, links, answers, requireAllGuardians);
+    if (status === "pending")
+      for (const l of missing) if (l.notify) notified.set(l.guardianId, childId);
+  }
+  const byChild = Map.groupBy(notified, ([, childId]) => childId);
+  for (const [childId, entries] of byChild) {
+    await context.notify?.({
+      ...noticeText.tripSlip(s.details.answerBy),
+      people: entries.map(([id]) => id),
+      path: `/documents#slip-${s.id}-${encodeURIComponent(childId)}`,
+    });
+  }
+  return { sent: notified.size };
+}
+
+function details(input: TripDetails, today: string) {
+  if (input.answerBy < today || input.answerBy > input.date || input.leavesAt >= input.returnsAt)
+    throw new ORPCError("BAD_REQUEST", { message: "Check the trip dates and times." });
+  return TripDetails.parse(input);
+}
+
+async function managed(context: SignedIn, input: { id: string; revision: number }) {
+  const [s] = await context.db.select().from(t.tripSlip).where(eq(t.tripSlip.id, input.id));
+  if (!s) throw new ORPCError("NOT_FOUND");
+  await can.sendSlip(context, s.sectionId);
+  if (s.revision !== input.revision) throw new ORPCError("CONFLICT");
+  return s;
+}
+
+const os = authed.documents;
+export const documents = {
+  list: os.list.handler(async ({ context }) => {
+    const { db, viewer, today } = context;
+    const { teacher, parent, principal } = can.documentAccess(viewer);
+    const ids = teacher ? await sectionIdsOf(db, viewer.id, "teacher", today) : [];
+    const requireAll = (await school(db)).requireAllGuardians;
+    return {
+      sections: ids.length
+        ? await db
+            .select({ id: t.section.id, name: t.section.courseName })
+            .from(t.section)
+            .where(inArray(t.section.id, ids))
+            .orderBy(t.section.courseName)
+        : [],
+      sent: ids.length ? await sent(context, ids, requireAll) : [],
+      received: parent ? await received(context) : [],
+      requireAll,
+      canSetRules: principal,
+    };
+  }),
+  create: os.create.handler(async ({ context, input }) => {
+    await can.sendSlip(context, input.sectionId);
+    const [s] = await context.db
+      .insert(t.tripSlip)
+      .values({
+        schoolId: context.schoolId,
+        id: randomUUID(),
+        authorId: context.viewer.id,
+        sectionId: input.sectionId,
+        details: details(input, context.today),
+      })
+      .returning();
+    await requestAnswers(context, mustExist(s));
+    return { id: mustExist(s).id };
+  }),
+  revise: os.revise.handler(async ({ context, input }) => {
+    const s = await managed(context, input);
+    const [saved] = await context.db
+      .update(t.tripSlip)
+      .set({ revision: s.revision + 1, details: details(input, context.today) })
+      .where(and(eq(t.tripSlip.id, s.id), eq(t.tripSlip.revision, s.revision)))
+      .returning();
+    if (!saved) throw new ORPCError("CONFLICT");
+    await requestAnswers(context, saved);
+    return { id: s.id };
+  }),
+  remind: os.remind.handler(async ({ context, input }) => {
+    const s = await managed(context, input);
+    if (s.details.answerBy < context.today) throw new ORPCError("CONFLICT");
+    return requestAnswers(context, s, true);
+  }),
+  answer: os.answer.handler(async ({ context, input }) => {
+    const { viewer, today, schoolId } = context;
+    const { id, childId, revision, allow, signature } = input;
+    await can.signSlip(context, childId);
+    await context.db.transaction(async (tx) => {
+      // Serialize retries and revisions so an old screen cannot sign a replacement slip.
+      const [s] = await tx.select().from(t.tripSlip).where(eq(t.tripSlip.id, id)).for("update");
+      if (!s) throw new ORPCError("NOT_FOUND");
+      const [member] = await tx
+        .select({ id: m.personId })
+        .from(m)
+        .where(and(eq(m.sectionId, s.sectionId), eq(m.personId, childId), currentStudent(today)));
+      if (!member) throw new ORPCError("FORBIDDEN");
+      if (s.revision !== revision || s.details.answerBy < today) throw new ORPCError("CONFLICT");
+      const [last] = await tx
+        .select({ allow: r.allow, signature: r.signature })
+        .from(r)
+        .where(
+          and(
+            eq(r.slipId, id),
+            eq(r.revision, revision),
+            eq(r.childId, childId),
+            eq(r.guardianId, viewer.id),
+          ),
+        )
+        .orderBy(desc(r.id))
+        .limit(1);
+      if (last?.allow === allow && last.signature === signature) return;
+      await tx
+        .insert(r)
+        .values({
+          schoolId,
+          slipId: id,
+          revision,
+          childId,
+          guardianId: viewer.id,
+          allow,
+          signature,
+          details: s.details,
+        });
+    });
+    return { ok: true };
+  }),
+  setRules: os.setRules.handler(async ({ context, input }) => {
+    const { viewer, db, schoolId } = context;
+    can.setSlipRules(viewer);
+    await audit.change(db, async (tx) => {
+      const [before] = await tx
+        .select({ requireAll: t.school.requireAllGuardians })
+        .from(t.school)
+        .where(eq(t.school.id, schoolId))
+        .for("update");
+      await tx
+        .update(t.school)
+        .set({ requireAllGuardians: input.requireAll })
+        .where(eq(t.school.id, schoolId));
+      return {
+        result: null,
+        audit: {
+          schoolId,
+          actorId: viewer.id,
+          subjectId: schoolId,
+          action: "tripRules.changed",
+          before: mustExist(before),
+          after: input,
+        },
+      };
+    });
+    return input;
+  }),
+};

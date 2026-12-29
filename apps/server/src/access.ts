@@ -1220,6 +1220,20 @@ export const can = {
     ...(hasRole(person, "student") ? (["students"] as const) : []),
   ],
   /** The school's survey rules (issue 516): full access only, not a role manager, nor whoever runs surveys. */
+  documentAccess: (viewer: Viewer) => {
+    const teacher = hasRole(viewer, "teacher"),
+      parent = hasRole(viewer, "parent"),
+      principal = policy.hasFullAccess(viewer);
+    allow(!isStudent(viewer) && (teacher || parent || principal));
+    return { teacher, parent, principal };
+  },
+  sendSlip: async (v: Viewing, sectionId: SectionId) =>
+    allow(
+      !isStudent(v.viewer) && hasRole(v.viewer, "teacher") && (await teachesToday(v, sectionId)),
+    ),
+  signSlip: async (v: Viewing, childId: PersonId) =>
+    allow(!isStudent(v.viewer) && hasRole(v.viewer, "parent") && (await isOwnChild(v, childId))),
+  setSlipRules: (viewer: Viewer) => allow(!isStudent(viewer) && policy.hasFullAccess(viewer)),
   setSurveyRules: (actor: Viewer) => allow(policy.hasFullAccess(actor)),
   /** Granting admin permission sets: Principal only (#26). */
   setPermissions: (actor: Viewer) => allow(holds(actor, "manageRoles")),

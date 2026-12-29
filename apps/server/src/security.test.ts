@@ -191,6 +191,15 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       c.staffHub.review({ reportId: "unknown", reason: "Investigate report", decision: "dismiss" }),
     "staffHub.pulse": (c) => c.staffHub.pulse({ after: "", wait: false }),
   };
+  const trip = {
+    title: "Museum",
+    place: "Town",
+    date: "2026-12-22",
+    leavesAt: "09:00",
+    returnsAt: "14:00",
+    answerBy: "2026-12-18",
+    note: "",
+  };
   const unauthenticated: Record<string, ((c: ApiClient) => Promise<unknown>) | "public"> = {
     ...staffCalls,
     "students.list": (c) => c.students.list({}),
@@ -569,6 +578,19 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "links.create": (c) => c.links.create({ title: "x", url: "https://example.com" }),
     "links.delete": (c) => c.links.delete({ id: "any" }),
     "links.pin": (c) => c.links.pin({ id: "any", pinned: true }),
+    "documents.list": (c) => c.documents.list(),
+    "documents.create": (c) => c.documents.create({ ...trip, sectionId: A.section }),
+    "documents.revise": (c) => c.documents.revise({ ...trip, id: "any", revision: 1 }),
+    "documents.remind": (c) => c.documents.remind({ id: "any", revision: 1 }),
+    "documents.answer": (c) =>
+      c.documents.answer({
+        id: "any",
+        revision: 1,
+        childId: DEMO.student612,
+        allow: true,
+        signature: "Example Guardian",
+      }),
+    "documents.setRules": (c) => c.documents.setRules({ requireAll: false }),
     "surveys.list": (c) => c.surveys.list(),
     "surveys.create": (c) =>
       c.surveys.create({
@@ -2588,6 +2610,25 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "links.delete": [officeOnly, (c) => c.links.delete({ id: "link-lunch" })],
     "links.pin": [staff, (c) => c.links.pin({ id: "link-handbook", pinned: true })],
     // Each person sees only the surveys they were asked; a survey they weren't asked is NOT_FOUND.
+    "documents.list": [{ ...nobody, parent: "yes", teacher: "yes" }],
+    "documents.create": [
+      nobody,
+      (c, f) => c.documents.create({ ...trip, sectionId: f.notTaught.id }),
+    ],
+    "documents.revise": [unchangeable],
+    "documents.remind": [unchangeable],
+    "documents.answer": [
+      nobody,
+      (c, f) =>
+        c.documents.answer({
+          id: "any",
+          revision: 1,
+          childId: f.notTaught.student,
+          allow: true,
+          signature: "Example Guardian",
+        }),
+    ],
+    "documents.setRules": [nobody],
     "surveys.list": [everyone],
     "surveys.create": [
       nobody,
@@ -3069,6 +3110,12 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "links.create": "not-logged",
     "links.delete": "not-logged",
     "links.pin": "self",
+    "documents.list": "read",
+    "documents.create": "not-logged",
+    "documents.revise": "not-logged",
+    "documents.remind": "not-logged",
+    "documents.answer": "not-logged",
+    "documents.setRules": "tripRules.changed",
     "surveys.list": "read",
     "surveys.create": "not-logged",
     "surveys.answer": "not-logged", // Never logged: an entry would tie the person to the moment they answered.
@@ -3937,6 +3984,11 @@ describePostgres("forbidden calls on PostgreSQL", () => {
         actor: DEMO.principal,
         call: (c) => c.calendar.restoreEvent({ id: "event-noon" }),
         subject: "event-noon",
+      },
+      "documents.setRules": {
+        actor: DEMO.principal,
+        call: (c) => c.documents.setRules({ requireAll: true }),
+        subject: schoolA,
       },
       "surveys.setRules": {
         actor: DEMO.principal,
