@@ -1,0 +1,35 @@
+name: Cold review
+
+# Sets the `cold-review` status on a pull request's head commit (docs/branch-workflow.md#cold-verifier).
+# pull_request_target, because a fork's own run can't set a status. It holds a token that can, so it runs
+# only main's code: never check out or run the pull request here, and pass nothing from it but its SHA.
+on:
+  pull_request_target:
+    # Only main: the status sits on the commit, so a docs-only diff to another branch must not turn it green.
+    branches: [main]
+    # `edited` covers a pull request that is pointed at main later.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  # Not named `cold-review`: that is the status, and a job by that name would add a second check.
+  set-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/cold-review/main.ts check "$HEAD_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
