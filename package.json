@@ -38,6 +38,7 @@
     "check:unused": "knip --no-progress",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm check:unused && pnpm test && pnpm check:ui && pnpm check:rtl",
     "fix": "oxfmt && oxlint --fix",
+    "cold-review": "node scripts/cold-review/main.ts",
     "ticket": "node scripts/ticket/main.ts",
     "worktrees": "node scripts/worktrees/main.ts"
   },

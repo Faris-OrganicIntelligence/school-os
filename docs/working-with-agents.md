@@ -174,6 +174,8 @@ pull request #<N> for issue #<M>. Change nothing.
 
 Fix what would go wrong for a real person. Answer a far-fetched case with one sentence instead of more code. Stop after three rounds and ask for help on the pull request.
 
+The `cold-review` check on your pull request stays yellow until a maintainer records a review of your newest commit ([how it works](branch-workflow.md#the-cold-review-status)). You can't turn it green yourself, and you don't need to.
+
 ## 5. Turn a repeated mistake into a check
 
 When an agent makes the same mistake twice, don't only correct it again. Ask:
