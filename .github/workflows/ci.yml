@@ -119,7 +119,7 @@ jobs:
       - run: pnpm check:layout --shard ${{ matrix.shard }}/2
         env:
           E2E_PREBUILT: "1"
-      # Traces of failed journeys; the school is fake, so they hold no real data.
+      # What failed journeys leave: the error, the page and screenshots. The school is fake, so no real data.
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

@@ -37,7 +37,8 @@ const journeys = {
     // Without a limit of its own, a click that waits forever uses up the whole test and hides its step
     // (issue 998). Longer than `expect` waits, so it never fails a step that a check would still pass.
     actionTimeout: 30_000,
-    trace: "retain-on-failure" as const,
+    // Taken only when a journey fails, so passing ones cost nothing; a trace records every run.
+    screenshot: "only-on-failure" as const,
   },
 };
 
