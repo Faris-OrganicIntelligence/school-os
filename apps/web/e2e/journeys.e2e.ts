@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { ThreadWithPeople } from "@school-os/contract";
+import { toastGone } from "./people.ts";
 import { signIn } from "./sign-in.ts";
 import { slowFrames } from "./slow-frames.ts";
 
@@ -4852,6 +4853,7 @@ test("curriculum standards: the principal imports, updates and turns off sets, a
   await page.getByRole("button", { name: "Check this file" }).click();
   await expect(change("Added")).toHaveText("2");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(toast(page, "Quran journey is saved")).toBeVisible();
 
   // The download has the IDs filled in, and updating from it matches every row.
   await expect(main.getByText("Keep the spreadsheet with its IDs")).toBeVisible();
@@ -4877,6 +4879,7 @@ test("curriculum standards: the principal imports, updates and turns off sets, a
   await main.getByText("Reworded or changed (1)").click();
   await expect(main.getByText(/^Grades: .*Grade 4.* \(before: .*Grade 5.*\)$/)).toBeVisible();
   await expect(main.getByText(/^Parent: none \(before: .*Q.*\)$/)).toBeVisible();
+  await toastGone(page, "Quran journey is saved");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(toast(page, "Quran journey is saved")).toBeVisible();
 
