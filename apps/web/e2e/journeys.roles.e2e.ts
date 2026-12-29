@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { holdSave } from "./hold-save.ts";
-import { open, test, toast } from "./people.ts";
+import { open, test, toast, toastGone } from "./people.ts";
 
 // Roles and permissions (issue 595). The staff used here hold no extra role in the fake school and
 // appear in no other journey that looks at roles, so these run beside the rest.
@@ -159,7 +159,7 @@ test("a teaching assistant opens only the classes the principal chose, and none 
   });
   await changing.getByRole("checkbox", { name: /^US Government/ }).uncheck();
   // Closed and opened again while it saves: the late answer says "Saved" and leaves what is ticked since.
-  await expect(toast(principal, /^Saved\. Hana Saleh/)).toHaveCount(0);
+  await toastGone(principal, /Saved\. Hana Saleh/);
   const save = await holdSave(principal, "core/giveRole");
   try {
     await changing.getByRole("button", { name: "Save", exact: true }).click();
