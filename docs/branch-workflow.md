@@ -75,13 +75,14 @@ Some files can expose records, lose data or switch off a check when they are wro
 - access rules and sign-in: `apps/server/src/access.ts`, `apps/server/src/auth.ts`
 - exports: `apps/server/src/exports.ts`
 - database schemas and migrations: `apps/server/src/db/*-schema.ts`, `apps/server/drizzle/`
-- the checks themselves: `.github/`, `scripts/cold-review/`, `.oxlintrc.json`, `tsconfig*.json`, `scripts/check-*`, `scripts/architecture.test.ts`, `scripts/guard/`
+- the checks themselves: `.github/`, `scripts/ci-jobs.ts`, `scripts/cold-review/`, `.oxlintrc.json`, `tsconfig*.json`, `scripts/check-*`, `scripts/architecture.test.ts`, `scripts/guard/`
 
 Agents review these; the owner doesn't read code. A pull request that changes one needs a `PASS` from the [cold verifier](#cold-verifier), which reads it against [Privacy rules](privacy.md). A change that weakens a check (deletes or skips a test, loosens a lint rule, adds to an allowlist or baseline) needs the verifier to say why the old rule was wrong; "so CI passes" is not a reason.
 
 ## What a merge runs
 
-- CI (`.github/workflows/ci.yml`) runs `pnpm check` and `pnpm build` on every pull request and on every push to `main`.
+- CI (`.github/workflows/ci.yml`) runs `pnpm check`, `pnpm build` and the browser, demo and image jobs.
+- A pull request runs only the CI jobs its files can affect; [`scripts/ci-jobs.ts`](../scripts/ci-jobs.ts) holds the list. Plain docs need none, and a file it doesn't know runs them all. App code (`apps/web`, `apps/server`, `modules/`, `packages/`) still runs every app check. `main` always runs everything. If you make a job read a file it didn't read before, check that its rule still holds.
 - When that CI run on `main` passes, its commit is deployed to the website (`deploy-site.yml`) and [the public demo](development.md#the-public-demo) (`deploy-demo.yml`). If CI fails, both keep their last version: rerun the failed job, or merge the fix. A commit is skipped when a newer one has passed or was deployed by hand, since runs can finish out of order. To deploy the tip of `main` without waiting for CI, run `gh workflow run deploy-site.yml --ref main` (or `deploy-demo.yml`). No school's server deploys from here, and there are no tags or releases. For version numbers, stages and releases, see [the versioning policy](releasing.md).
 
 ## Weekly look back
