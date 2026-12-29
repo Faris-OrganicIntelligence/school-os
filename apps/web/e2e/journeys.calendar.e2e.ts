@@ -295,12 +295,18 @@ test("a delete answered after the pop-up is closed still offers Undo, or says it
   await agenda(page, "2027-02-11");
   let answer: (fail: boolean) => void = () => {};
   await page.route("**/rpc/calendar/deleteEvent", async (route) => {
-    const fail = await new Promise<boolean>((resolve) => (answer = resolve));
+    const fail = await new Promise<boolean>((resolve) => {
+      answer = resolve;
+      held();
+    });
     await (fail ? route.fulfill({ status: 500, body: "{}" }) : route.continue());
   });
+  // Set anew by each press. The browser's own request event can come before the route has this delete's
+  // `answer`, and then the test would answer the one before it (issue 998).
+  let held = () => {};
   const press = async () => {
     await row(page, "Journey: slow fair").click();
-    const sent = page.waitForRequest("**/rpc/calendar/deleteEvent");
+    const sent = new Promise<void>((resolve) => (held = resolve));
     await popup(page).getByRole("button", { name: "Delete for everyone" }).click();
     await sent;
   };
