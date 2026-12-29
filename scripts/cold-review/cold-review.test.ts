@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { check, isDocsOnly, record, type Repo } from "./cold-review.ts";
+import { check, checkAll, isDocsOnly, record, type Repo } from "./cold-review.ts";
 
 const X = "a".repeat(40);
 const Y = "b".repeat(40);
@@ -12,7 +12,8 @@ function fake(over: Partial<Repo> = {}) {
   const calls: string[] = [];
   const repo: Repo = {
     changedPaths: () => ["apps/server/src/access.ts"],
-    hasVerdict: () => false,
+    status: () => ({ state: "", byPerson: false }),
+    openHeads: () => [X, Y],
     pullRequest: () => ({ head: X, base: "main", state: "open" }),
     comment: (pr, body) => {
       calls.push(`comment ${pr} ${body}`);
@@ -96,9 +97,33 @@ describe("check", () => {
   });
 
   it("keeps a verdict a person recorded", () => {
-    const { repo, calls } = fake({ hasVerdict: () => true, changedPaths: () => ["docs/a.md"] });
+    const { repo, calls } = fake({
+      status: () => ({ state: "failure", byPerson: true }),
+      changedPaths: () => ["docs/a.md"],
+    });
     check(repo, X);
     expect(calls).toEqual([]);
+  });
+
+  it("writes only when the status changes", () => {
+    const same = fake({ status: () => ({ state: "pending", byPerson: false }) });
+    check(same.repo, X);
+    expect(same.calls).toEqual([]);
+    const other = fake({ status: () => ({ state: "success", byPerson: false }) });
+    check(other.repo, X);
+    expect(other.calls).toEqual([`pending ${X}`]);
+  });
+
+  it("checks every open pull request, also after one that fails", () => {
+    const { repo, calls } = fake({
+      status: (sha) => {
+        if (sha === X) throw new Error("GitHub is down");
+        return { state: "", byPerson: false };
+      },
+    });
+    expect(checkAll(repo)).toBe(false);
+    expect(calls).toEqual([`pending ${Y}`]);
+    expect(checkAll(fake().repo)).toBe(true);
   });
 });
 
@@ -159,11 +184,11 @@ describe("the workflow's command", () => {
   };
   const status = (sha: string) =>
     /state=(\w+)/.exec(
-      execFileSync("node", [join(import.meta.dirname, "main.ts"), "check", sha], {
+      execFileSync("node", [join(import.meta.dirname, "main.ts"), "check"], {
         cwd: dir,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
-        env: { ...process.env, PATH: `${dir}/.git/bin:${process.env["PATH"]}` },
+        env: { ...process.env, OPEN_HEAD: sha, PATH: `${dir}/.git/bin:${process.env["PATH"]}` },
       }) + readFileSync(join(dir, ".git/status"), "utf8"),
     )?.[1];
 
@@ -174,7 +199,7 @@ describe("the workflow's command", () => {
     mkdirSync(join(dir, ".git/bin"));
     writeFileSync(
       join(dir, ".git/bin/gh"),
-      `#!/bin/sh\ncase "$2" in *per_page*) ;; *) echo "$@" > "${dir}/.git/status" ;; esac\n`,
+      `#!/bin/sh\ncase "$2" in */pulls[?]*) echo "$OPEN_HEAD" ;; */statuses[?]*) echo " " ;; *) echo "$@" > "${dir}/.git/status" ;; esac\n`,
       { mode: 0o755 },
     );
     mkdirSync(join(dir, "docs"));

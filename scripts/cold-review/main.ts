@@ -1,7 +1,7 @@
-// `pnpm cold-review`: see docs/branch-workflow.md#cold-verifier. The workflow runs `check <sha>`.
+// `pnpm cold-review`: see docs/branch-workflow.md#cold-verifier. The workflow runs `check`.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { check, CONTEXT, record, type Repo } from "./cold-review.ts";
+import { checkAll, CONTEXT, record, type Repo } from "./cold-review.ts";
 
 const USAGE = `Usage: pnpm cold-review <PR> <reviewed commit, all 40 characters> <PASS|FIX> <notes.md>`;
 
@@ -15,6 +15,8 @@ const run = (command: string, ...args: string[]) =>
 const api = (path: string, ...args: string[]) =>
   run("gh", "api", `repos/{owner}/{repo}/${path}`, ...args).trim();
 
+const isSha = (text: string | undefined) => text !== undefined && /^[0-9a-f]{40}$/.test(text);
+
 const repo: Repo = {
   changedPaths: (sha) => {
     // Fetched as data, never checked out. --no-renames lists a moved file under both names.
@@ -26,12 +28,18 @@ const repo: Repo = {
     const commits = run("git", "log", "-c", "--format=", ...names, `origin/main..${sha}`);
     return `${result}\0${commits}`.split("\0").filter((path) => path !== "");
   },
-  hasVerdict: (sha) =>
-    api(
+  status: (sha) => {
+    const [state = "", creator = ""] = api(
       `commits/${sha}/statuses?per_page=100`,
       "--jq",
-      `[.[] | select(.context == "${CONTEXT}")][0].creator.type // ""`,
-    ) === "User",
+      `[.[] | select(.context == "${CONTEXT}")][0] | "\\(.state // "") \\(.creator.type // "")"`,
+    ).split(" ");
+    return { state, byPerson: creator === "User" };
+  },
+  openHeads: () =>
+    api("pulls?state=open&per_page=100", "--paginate", "--jq", ".[].head.sha")
+      .split("\n")
+      .filter((sha) => isSha(sha)),
   pullRequest: (pr) => {
     const [head = "", state = "", base = ""] = api(
       `pulls/${pr}`,
@@ -50,12 +58,10 @@ const repo: Repo = {
   },
 };
 
-const isSha = (text: string | undefined) => text !== undefined && /^[0-9a-f]{40}$/.test(text);
-
 try {
   const [first, sha, verdict, notes, ...extra] = process.argv.slice(2);
-  if (first === "check" && sha !== undefined && isSha(sha) && verdict === undefined) {
-    console.log(check(repo, sha));
+  if (first === "check" && sha === undefined) {
+    if (!checkAll(repo)) process.exitCode = 1;
   } else if (
     first !== undefined &&
     /^[1-9]\d*$/.test(first) &&
