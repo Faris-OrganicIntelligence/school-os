@@ -58,15 +58,15 @@ A child agent that may not start subagents leaves auto-merge off, and the agent 
 
 ### The `cold-review` status
 
-`.github/workflows/cold-review.yml` sets this commit status on the head of each pull request into `main`, using only `main`'s code:
+`.github/workflows/cold-review.yml` sets this commit status on the head of every open pull request, using only `main`'s code. It always compares with `main`, whatever branch the pull request goes into. It runs after each `DCO` run and every 15 minutes:
 
 - **Docs-only: green by itself.** That means only text and pictures in `docs/`, `README.md`, `CONTRIBUTING.md` and `PRODUCT.md`. Agent instructions, docs that a check or the website reads (`READ_BY_CODE` in `scripts/cold-review/cold-review.ts`), `GLOSSARY.md`, translations and help pages count as code. A moved file counts under its old name too, and a file counts even when a later commit on the branch puts it back.
 - **Anything else: pending** until someone with write access records a `PASS` for that commit. A `FIX` turns it red. A new push needs a new `PASS`, also when it only merges `main`.
 - **Dependabot** changes the lockfile or a workflow, so its pull requests wait for a recorded review as well.
 
-A contributor without write access can't set it. All agents share the owner's GitHub account, so it catches a forgotten review, not an agent that records one that never happened.
+A contributor without write access can't set it. A fork can add its own job named `cold-review`, and GitHub accepts that job until the status is there, so never merge a pull request that has no recorded verdict or docs-only status yet. All agents share the owner's GitHub account, so it catches a forgotten review, not an agent that records one that never happened.
 
-If a pull request has no `cold-review` status (it was open before the workflow existed, or the workflow failed), edit its description to run the workflow, or record a verdict.
+If a pull request has no `cold-review` status, run the workflow by hand: `gh workflow run cold-review.yml`.
 
 ## Sensitive files
 

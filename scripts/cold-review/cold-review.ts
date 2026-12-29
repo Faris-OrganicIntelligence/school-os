@@ -34,8 +34,10 @@ type State = "pending" | "success" | "failure";
 export interface Repo {
   /** Every path that differs between `sha` and where it left main. Throws when git can't tell. */
   changedPaths(sha: string): string[];
-  /** Whether the newest `cold-review` status on `sha` was set by a person, not by the workflow. */
-  hasVerdict(sha: string): boolean;
+  /** The newest `cold-review` status on `sha`, and whether a person set it, not the workflow. */
+  status(sha: string): { state: string; byPerson: boolean };
+  /** The head commit of every open pull request, whatever branch it goes into. */
+  openHeads(): string[];
   pullRequest(pr: number): { head: string; base: string; state: string };
   /** Returns the comment's URL. */
   comment(pr: number, body: string): string;
@@ -44,7 +46,8 @@ export interface Repo {
 
 /** The workflow's half: green for docs, pending for the rest, and a recorded verdict stays. */
 export function check(repo: Repo, sha: string): string {
-  if (repo.hasVerdict(sha)) return "A verdict is already recorded for this commit.";
+  const now = repo.status(sha);
+  if (now.byPerson) return "A verdict is already recorded for this commit.";
   let docs = false;
   try {
     docs = isDocsOnly(repo.changedPaths(sha));
@@ -55,8 +58,24 @@ export function check(repo: Repo, sha: string): string {
   const text = docs
     ? "Only docs changed: no cold review needed"
     : "Needs a cold review of this commit, then: pnpm cold-review <PR> <SHA> PASS <notes.md>";
-  repo.setStatus(sha, docs ? "success" : "pending", text);
+  const state = docs ? "success" : "pending";
+  // GitHub takes at most 1000 statuses per commit, and this runs every few minutes.
+  if (now.state !== state) repo.setStatus(sha, state, text);
   return text;
+}
+
+/** Checks every open pull request. One that fails doesn't stop the others; false when any did. */
+export function checkAll(repo: Repo): boolean {
+  let ok = true;
+  for (const sha of new Set(repo.openHeads())) {
+    try {
+      console.log(`${sha} ${check(repo, sha)}`);
+    } catch (error) {
+      console.error(sha, error);
+      ok = false;
+    }
+  }
+  return ok;
 }
 
 /** The reviewer's half: a note on the pull request, then the status on exactly the reviewed commit. */
