@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LastDay, type ImportPreview, type PersonId } from "@school-os/contract";
 import { Alert, AlertDescription, AlertTitle } from "@school-os/ui/components/alert";
@@ -24,6 +24,7 @@ export function MissingStudents({
   const [saved, setSaved] = useState<PersonId[]>([]);
   const [lastDay, setLastDay] = useState("");
   const [failed, setFailed] = useState(false);
+  const status = useRef<HTMLOutputElement>(null);
 
   if (review.kind !== "missing")
     return (
@@ -56,6 +57,8 @@ export function MissingStudents({
                   setSaved((old) => [...old, ...confirmed]);
                   setSelected((old) => old.filter((studentId) => !confirmed.includes(studentId)));
                   setFailed(confirmed.length < choices.length);
+                  // The button goes away with the last saved student.
+                  if (confirmed.length === choices.length) status.current?.focus();
                 },
                 onError: () => setFailed(true),
               },
@@ -105,7 +108,10 @@ export function MissingStudents({
           )}
         </form>
       )}
-      {saved.length > 0 && <output>{t("import.rosterSaved", { count: saved.length })}</output>}
+      {/* Always here, so a screen reader hears the result when it appears. */}
+      <output ref={status} tabIndex={-1} className="outline-none">
+        {saved.length > 0 && t("import.rosterSaved", { count: saved.length })}
+      </output>
       {failed && <p role="alert">{t("import.rosterSaveFailed")}</p>}
     </PageSection>
   );

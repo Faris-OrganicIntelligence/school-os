@@ -588,7 +588,7 @@ test("the office reviews missing students before marking anyone as leaving @staf
   } finally {
     release();
   }
-  await expect(office.getByText("Saved the last day for 1 student.")).toBeVisible();
+  await expect(office.getByText("Saved the last day for 1 student.")).toBeFocused();
   await expect(missing).toHaveCount(0);
 
   await office.getByRole("button", { name: "Choose another file" }).click();
