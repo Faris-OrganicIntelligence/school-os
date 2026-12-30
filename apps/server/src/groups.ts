@@ -920,8 +920,9 @@ export const groups = {
       const [row] = await tx.select().from(g).where(eq(g.id, input.id)).for("update");
       if (!row) throw new ORPCError("NOT_FOUND");
       const before = toGroup(row);
-      // Its owner, as the owner decided (issue 511), or whoever manages groups.
-      if (before.ownerId !== viewer.id) can.manageGroups(viewer);
+      // Its owner while they are staff, as the owner decided (issue 511), or whoever manages groups.
+      const runs = runsGroup(await factsOf({ ...context, db: tx }), before);
+      if (!runs || before.ownerId !== viewer.id) can.manageGroups(viewer);
       if (input.on && !(await settingsOf(tx, schoolId)).attendance)
         throw refuse("groupAttendanceOff", "The school hasn't let groups take attendance.");
       await tx.update(g).set({ takesAttendance: input.on }).where(eq(g.id, row.id));

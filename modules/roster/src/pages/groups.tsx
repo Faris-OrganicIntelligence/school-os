@@ -672,7 +672,7 @@ function OneGroup({ groupId }: { groupId: string }) {
         </section>
         {/* Above everything the families' names change when they come: a late answer never moves it from
             under a finger (issue 998). It waits for the register, whose button can move it. */}
-        {data.attendance && (group.ownerId === me.person.id || manages) && (
+        {data.attendance && ((runs && group.ownerId === me.person.id) || manages) && (
           <label className="flex min-h-6 items-center gap-3 text-sm">
             <input
               type="checkbox"

@@ -263,11 +263,19 @@ describePostgres("a former teacher (issue 1089)", () => {
           e.id.startsWith("group-meeting-" + reading.id),
         ).length,
         callOff: await code(as(id).groups.callOffChoices({ id: reading.id })),
+        attendance: await code(as(id).groups.setAttendance({ id: reading.id, on: false })),
       };
     };
-    expect(await groupAccess()).toEqual({ students: 4, runs: true, meetings: 2, callOff: "ok" });
+    const all = { students: 4, runs: true, meetings: 2, callOff: "ok", attendance: "ok" };
+    expect(await groupAccess()).toEqual(all);
     await setTeacher(id, false);
-    const none = { students: 0, runs: false, meetings: 0, callOff: "NOT_FOUND" };
+    const none = {
+      students: 0,
+      runs: false,
+      meetings: 0,
+      callOff: "NOT_FOUND",
+      attendance: "FORBIDDEN",
+    };
     expect(await groupAccess()).toEqual(none);
 
     // Named in a staff group, a parent is staff, so the group is theirs to run again.
@@ -276,7 +284,7 @@ describePostgres("a former teacher (issue 1089)", () => {
       members: { kind: "people", personIds: [id] },
       roles: [],
     });
-    expect(await groupAccess()).toEqual({ students: 4, runs: true, meetings: 2, callOff: "ok" });
+    expect(await groupAccess()).toEqual(all);
     await as(DEMO.principal).core.deleteGroup({ groupId: team.id });
     expect(await groupAccess()).toEqual(none);
   });
