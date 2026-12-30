@@ -81,7 +81,7 @@ When unsure, use the browser. Before you move a browser test, break the product 
 
 ### Checking a rule with an oracle
 
-An oracle (`*.oracle.test.ts`, with [TanStack Oracles](https://github.com/TanStack/oracles)) states a rule in one sentence, works out the right answer from that sentence alone, and compares it with the code on hundreds of made-up cases. `packages/contract/src/access.oracle.test.ts` holds who may see a student, their work and school news. `pnpm test` runs it like any other test.
+An oracle (`*.oracle.test.ts`, with [TanStack Oracles](https://github.com/TanStack/oracles)) states a rule in one sentence, works out the right answer from that sentence alone, and compares it with the code on hundreds of made-up cases. `packages/contract/src/access.oracle.test.ts` holds who may see a student, their work and school news. `apps/server/src/class-access.oracle.test.ts` asks the running server the same kind of question after roles, teaching, covers and family links change one after another, so it also checks how those facts are read from the database (about 20 seconds). `pnpm test` runs both like any other test.
 
 - **Worth writing** for a rule about privacy, access or grades where several things combine (roles, dates, classes, family links), so nobody can list every case by hand. For one screen, one message or a rule with a few cases, write an ordinary test.
 - **Every rule quotes its written source** in `authority`: a document here, an issue, or words the app shows people. Never take a rule from the code, since the code is what it checks. When no document decides a case, leave it out, say so in `limits`, and open an issue for the owner.
