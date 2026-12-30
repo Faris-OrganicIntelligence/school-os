@@ -52,15 +52,13 @@ describePostgres("a former teacher (issue 1089)", () => {
   /** A class notice this person posted while they could. */
   const ownNotice = async (authorId: PersonId, sectionId: SectionId) => {
     const t = index.schoolSchema.announcement;
-    const [{ schoolId }] = (await db().select({ schoolId: t.schoolId }).from(t).limit(1)) as [
-      { schoolId: string },
-    ];
+    const [some] = await db().select().from(t).limit(1);
     const id = crypto.randomUUID();
     await db()
       .insert(t)
       .values({
         id,
-        schoolId,
+        schoolId: some!.schoolId,
         authorId,
         audience: { scope: "section", sectionId },
         title: "Mine",
