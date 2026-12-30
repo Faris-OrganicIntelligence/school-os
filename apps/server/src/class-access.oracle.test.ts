@@ -165,14 +165,23 @@ const STATES = [
   "role given back",
   "assignment over",
   "cover over",
+  "cover taken back",
+  "class not started",
   "teacher of their own child",
   "no grades by guardianship",
 ] as const;
 const reached = (changes: readonly Change[]) => {
   const found = new Set<(typeof STATES)[number]>();
   let taken = false;
-  for (const w of worlds(changes)) {
+  const all = worlds(changes);
+  for (const [i, w] of all.entries()) {
     const now = (s: Span | undefined) => !!s && s.from <= w.day && w.day <= s.to;
+    const c = changes[i];
+    // In force until this change. Taking it back needs no other day, so `now` is right for both.
+    if (c?.kind === "takeCoverBack" && w.teacher && all[i - 1]?.covers[c.class].some(now))
+      found.add("cover taken back");
+    if (w.teacher && CLASSES.some((k) => (w.teaches[k]?.from ?? w.day) > w.day))
+      found.add("class not started");
     const over = (s: Span | undefined) => !!s && s.to < w.day;
     const taught = CLASSES.filter((k) => now(w.teaches[k]));
     const covers = CLASSES.flatMap((k) => w.covers[k]);
@@ -354,7 +363,7 @@ describePostgres("who the server lets into a class", () => {
       statement:
         "After every change, a person opens a class list exactly while they hold the teacher role and teach or cover the class that day, its gradebook only while they teach it, and a student's attendance and grades only as the student's guardian, or as a teacher of the student's class, for that class; a guardian without seesGrades gets no grades.",
       authority:
-        "docs/privacy.md: 'Class means students in sections the teacher teaches this term'; 'a substitute gets the class list and the register on the covered days only, never the gradebook'; 'a teacher who is also a parent sees their own child only as a parent, never with staff powers'; 'the substitute's next request is refused'. Issue 120: 'A guardian without seesGrades cannot read that child's grades or work'. Permissions page, for issue 284: 'will see no school data until you make them a teacher again.'",
+        "docs/privacy.md: 'Class means students in sections the teacher teaches this term'; 'a substitute gets the class list and the register on the covered days only, never the gradebook'; 'a teacher who is also a parent sees their own child only as a parent, never with staff powers'; 'the substitute's next request is refused'. Issue 120: 'A guardian without seesGrades cannot read that child's grades or work'. docs/privacy.md: 'Someone without the teacher role gets nothing of a class through having taught or covered it, whatever other role they hold; giving the role back brings the classes back'.",
       limits:
         "One person, one student and two classes. Staff roles and students who leave are other tests' work.",
     },
@@ -380,6 +389,22 @@ describePostgres("who the server lets into a class", () => {
           build: (): Change[] => [
             { kind: "teach", class: "math", from: null, to: 0 },
             { kind: "cover", class: "art", from: 0, days: 0 },
+            { kind: "nextDay" },
+          ],
+        },
+        {
+          name: "a cover is taken back the same day",
+          enters: ["cover taken back"],
+          build: (): Change[] => [
+            { kind: "cover", class: "art", from: 0, days: 1 },
+            { kind: "takeCoverBack", class: "art" },
+          ],
+        },
+        {
+          name: "a class starts tomorrow",
+          enters: ["class not started"],
+          build: (): Change[] => [
+            { kind: "teach", class: "math", from: 1, to: null },
             { kind: "nextDay" },
           ],
         },
