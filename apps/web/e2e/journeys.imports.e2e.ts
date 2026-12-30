@@ -543,6 +543,16 @@ test("the office reviews missing students before marking anyone as leaving @staf
   await expect(office.getByRole("checkbox", { name: /Departing/ })).toHaveCount(0);
   await office.getByRole("button", { name: "Choose another file" }).click();
 
+  // A row that can't import may be the student who seems missing, so the screen says it can't tell.
+  await choose(
+    office,
+    "wrong-grade.csv",
+    csv(STUDENTS, ...continuing, leaving.replace(",12,", ",14,")),
+  );
+  await expect(office.getByText("Missing students can't be checked")).toBeVisible();
+  await expect(office.getByRole("checkbox", { name: /Departing/ })).toHaveCount(0);
+  await office.getByRole("button", { name: "Choose another file" }).click();
+
   await choose(office, "grade-twelve.csv", csv(STUDENTS, ...continuing));
   const missing = office.getByRole("checkbox", { name: `Departing ${f.name} (Grade 12)` });
   await expect(missing).toBeVisible();
@@ -552,26 +562,30 @@ test("the office reviews missing students before marking anyone as leaving @staf
     office.getByRole("button", { name: "Save last day for selected students" }),
   ).toHaveCount(0);
   await missing.check();
+  // Said before the button can be pressed: what saving does beyond this screen.
+  await expect(
+    office.getByText(
+      /conferences and lunches after that day are cancelled\. The teacher and the family are told/,
+    ),
+  ).toBeVisible();
   await office.getByLabel("Last day at school").fill("2026-12-08");
-  const leavingSaved = Promise.withResolvers<void>();
-  const leavingStarted = Promise.withResolvers<void>();
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
   await office.route(
     "**/rpc/students/setLeaving",
     async (route) => {
-      leavingStarted.resolve();
-      await leavingSaved.promise;
+      await held;
       await route.continue();
     },
     { times: 1 },
   );
   await office.getByRole("button", { name: "Save last day for selected students" }).click();
   try {
-    await leavingStarted.promise;
     await expect(office.getByRole("button", { name: "Choose another file" })).toBeDisabled();
     await expect(office.getByRole("button", { name: "Check what will happen" })).toBeDisabled();
     await expect(office.getByRole("button", { name: "Staff", exact: true })).toBeDisabled();
   } finally {
-    leavingSaved.resolve();
+    release();
   }
   await expect(office.getByText("Saved the last day for 1 student.")).toBeVisible();
   await expect(missing).toHaveCount(0);

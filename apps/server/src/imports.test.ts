@@ -105,6 +105,11 @@ describePostgres("import on PostgreSQL", () => {
     expect((await office.imports.preview({ csv: file(grade.slice(0, 1)) })).rosterReview).toEqual({
       kind: "incomplete",
     });
+    // A row left out may be the student who seems missing, so nobody is named.
+    const faulty = file([...grade.slice(1), "RG-0,Roster0,Review,14,,,,"]);
+    expect((await office.imports.preview({ csv: faulty })).rosterReview).toEqual({
+      kind: "rowsSkipped",
+    });
     if (!missing) throw new Error("Expected the missing student.");
     await office.imports.commit({ csv: partial, decisions: {} });
     const students = await office.students.get({ studentId: missing.id });

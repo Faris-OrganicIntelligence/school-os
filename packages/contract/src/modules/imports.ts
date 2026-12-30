@@ -85,6 +85,7 @@ export const ImportPreview = z.object({
   rosterReview: z
     .discriminatedUnion("kind", [
       z.object({ kind: z.literal("incomplete") }),
+      z.object({ kind: z.literal("rowsSkipped") }),
       z.object({
         kind: z.literal("missing"),
         students: z.array(

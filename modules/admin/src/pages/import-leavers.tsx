@@ -1,4 +1,4 @@
-﻿import { useId, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LastDay, type ImportPreview, type PersonId } from "@school-os/contract";
 import { Alert, AlertDescription, AlertTitle } from "@school-os/ui/components/alert";
@@ -25,11 +25,11 @@ export function MissingStudents({
   const [lastDay, setLastDay] = useState("");
   const [failed, setFailed] = useState(false);
 
-  if (review.kind === "incomplete")
+  if (review.kind !== "missing")
     return (
       <Alert>
-        <AlertTitle>{t("import.rosterIncomplete")}</AlertTitle>
-        <AlertDescription>{t("import.rosterIncompleteHelp")}</AlertDescription>
+        <AlertTitle>{t(`import.roster.${review.kind}`)}</AlertTitle>
+        <AlertDescription>{t(`import.roster.${review.kind}Help`)}</AlertDescription>
       </Alert>
     );
 

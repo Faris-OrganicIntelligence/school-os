@@ -52,8 +52,10 @@ function reviewRoster(
   grades: ReadonlySet<number>,
   plan: ReturnType<typeof importPlanFor>,
 ): ImportPreview["rosterReview"] {
-  // A rejected or unresolved row could account for someone missing. Wait for a usable roster.
-  if (!grades.size || plan.undecided || plan.rowsSkipped.length) return undefined;
+  if (plan.undecided) return undefined;
+  // A row left out could be someone who seems missing.
+  if (plan.rowsSkipped.length) return { kind: "rowsSkipped" };
+  if (!grades.size) return undefined;
   const covered = roster.filter(({ gradeLevel }) => grades.has(gradeLevel));
   const mentioned = new Set(
     plan.families.flatMap(({ students }) => students.flatMap(({ existingId }) => existingId ?? [])),

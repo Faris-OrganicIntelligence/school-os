@@ -1,14 +1,19 @@
 export const importStrings = {
-  rosterIncomplete: "This file looks incomplete",
-  rosterIncompleteHelp:
-    "More than half the students in the grades on this file are missing. Check the file before marking anyone as leaving.",
+  roster: {
+    incomplete: "This file looks incomplete",
+    incompleteHelp:
+      "More than half the students in the grades on this file are missing. Check the file before marking anyone as leaving.",
+    rowsSkipped: "Missing students can't be checked",
+    rowsSkippedHelp:
+      "Some rows in this file are left out, and one of them may be a student who seems to be missing. To check, choose a file with no rows left out.",
+  },
   rosterHeading_one: "{{count}} student isn't on this list",
   rosterHeading_other: "{{count}} students aren't on this list",
   rosterHelp:
     "Missing students may still attend. Select only students you know have left or are leaving.",
   rosterLastDay: "Last day at school",
   rosterLeavingEffect:
-    "After the last day, students leave class lists and families stop getting news about them.",
+    "After the last day, students leave class lists and families stop getting news about them. Their conferences and lunches after that day are cancelled. The teacher and the family are told about each cancelled conference.",
   rosterSave: "Save last day for selected students",
   rosterSaving: "Saving last days…",
   rosterSaved_one: "Saved the last day for {{count}} student.",
