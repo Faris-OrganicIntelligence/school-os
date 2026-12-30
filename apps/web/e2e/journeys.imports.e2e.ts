@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 import { expect, type Page } from "@playwright/test";
+import { holdSave } from "./hold-save.ts";
 import {
   choose,
   CLASS_LIST,
@@ -600,9 +601,18 @@ test("the office reviews missing students before marking anyone as leaving @staf
     office.getByText(/students aren't on this list|student isn't on this list/),
   ).toBeVisible();
   await expect(missing).toHaveCount(0);
+  // Nobody can be marked as leaving while the file is checked again or imported.
+  const absent = office.getByRole("checkbox", { name: /Continuing0/ });
+  const recheck = await holdSave(office, "imports/preview");
   await office.getByRole("button", { name: "Check what will happen" }).click();
+  await expect(absent).toBeDisabled();
+  recheck.release();
   await expect(office.getByText("What the import will do")).toBeVisible();
+  await expect(absent).toBeEnabled();
+  const importing = await holdSave(office, "imports/commit");
   await office.getByRole("button", { name: /^Import \d+ changes?$/ }).click();
+  await expect(absent).toBeDisabled();
+  importing.release();
   await finished(office, "1 student added");
 
   const principal = await as("staff-principal", { phone: true, language: "ar" });

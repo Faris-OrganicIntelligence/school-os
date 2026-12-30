@@ -67,6 +67,7 @@ describeServer("importing students and families", () => {
     const parent = "Rima,Sabbagh,rima.s@example.com,";
     await upload(header, [`N-1,Nabil,Sabbagh,3,${parent}`, `N-2,Lina,Sabbagh,5,${parent}`]);
     await findText("2 rows are ready to import");
+    await findText("This file looks incomplete");
     await fakeSchool(DEMO.principal).client.imports.commit({
       csv: [header, `OTHER-1,Nabil,Sabbagh,3,${parent}`].join("\n"),
       decisions: {},
@@ -79,6 +80,8 @@ describeServer("importing students and families", () => {
     // The answer stays on the page, and the next check has something to do.
     await click(await findButton("Same student"));
     expect((await findButton("Same student")).getAttribute("aria-pressed")).toBe("true");
+    // Who is missing depends on the answer, so the first check's result doesn't come back.
+    expect(queryText("This file looks incomplete")).toBe(false);
     await click(await findButton("Check what will happen"));
     await click(await findButton("Import 2 changes"));
     await findText("Import finished");
