@@ -50,12 +50,12 @@ describeServer("importing students and families", () => {
     expect(queryText("more to import")).toBe(false);
     await click(check()!);
     await findButton(/^Import \d+ changes?$/);
-    await findText("This file looks incomplete");
+    await findText("Missing students can't be checked");
 
     // Changing a decision throws the checked plan away, so the import can't run on a stale one.
     await click(groups()[0]!.querySelectorAll("button")[1]!);
     expect(buttons(/^Import \d+ changes?$/)).toHaveLength(0);
-    expect(queryText("This file looks incomplete")).toBe(false);
+    expect(queryText("Missing students can't be checked")).toBe(false);
     await click(check()!);
     await click(await findButton(/^Import \d+ changes?$/));
     await findText("Import finished");
