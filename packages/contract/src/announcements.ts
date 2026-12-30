@@ -48,7 +48,10 @@ export const mayPostToStaff = (person: Poster) =>
 /** Only the office may mark a notice urgent; emergency texts go through Alerts. */
 export const canMarkUrgent = (person: Poster) => holds(person, "sendAnnouncements");
 
-/** Read-all access includes old staff notices. It grants no right to manage them. */
+/**
+ * Read-all access includes old staff notices. It grants no right to manage them. Whoever wrote a
+ * class notice may change it only while they could post one: as a teacher, or for the office (#1089).
+ */
 export function canChangeAnnouncement(
   person: Poster,
   announcement: Pick<Announcement, "authorId" | "audience">,
@@ -59,7 +62,14 @@ export function canChangeAnnouncement(
     !canAnnounce(person, announcement.audience, undefined, staffGroupIds)
   )
     return false;
-  return announcement.authorId === person.id || holds(person, "changeAnnouncements");
+  if (holds(person, "changeAnnouncements")) return true;
+  const { audience } = announcement;
+  return (
+    announcement.authorId === person.id &&
+    (audience.scope !== "section" ||
+      hasRole(person, "teacher") ||
+      holds(person, "sendAnnouncements", audience.sectionId))
+  );
 }
 
 /** Who sent a notice, as readers see it: the principal or the office by role on school and grade notices. */

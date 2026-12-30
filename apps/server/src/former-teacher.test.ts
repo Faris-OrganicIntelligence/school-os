@@ -49,9 +49,32 @@ describePostgres("a former teacher (issue 1089)", () => {
     return { own, other, student: stranger(own)! };
   };
 
+  /** A class notice this person posted while they could. */
+  const ownNotice = async (authorId: PersonId, sectionId: SectionId) => {
+    const t = index.schoolSchema.announcement;
+    const [{ schoolId }] = (await db().select({ schoolId: t.schoolId }).from(t).limit(1)) as [
+      { schoolId: string },
+    ];
+    const id = crypto.randomUUID();
+    await db()
+      .insert(t)
+      .values({
+        id,
+        schoolId,
+        authorId,
+        audience: { scope: "section", sectionId },
+        title: "Mine",
+        body: "Old text.",
+        publishedAt: FAKE_SCHOOL_NOW,
+        urgent: false,
+      });
+    return id;
+  };
+
   /** What this person gets of a class, asked of the server as the app would. */
   const access = async (id: PersonId, sectionId: SectionId, studentId: PersonId, news: string) => {
     const me = as(id);
+    const own = await ownNotice(id, sectionId);
     const [item] = data.lineItems.filter((x) => x.sectionId === sectionId);
     return {
       grades: await code(me.gradebook.section({ sectionId })),
@@ -69,6 +92,14 @@ describePostgres("a former teacher (issue 1089)", () => {
           body: "Bring a pencil.",
         }),
       ),
+      editOwnPost: await code(
+        me.announcements.update({
+          id: own,
+          title: "New",
+          body: "New text.",
+        }),
+      ),
+      deleteOwnPost: await code(me.announcements.delete({ id: own })),
       calendar: (await me.calendar.sections()).some((s) => s.id === sectionId),
     };
   };
@@ -82,6 +113,8 @@ describePostgres("a former teacher (issue 1089)", () => {
     news: true,
     finalGrade: "ok",
     post: "ok",
+    editOwnPost: "ok",
+    deleteOwnPost: "ok",
     calendar: true,
   };
   const nothing = {
@@ -185,6 +218,37 @@ describePostgres("a former teacher (issue 1089)", () => {
     expect(await covers()).toEqual(["ok", "ok", "FORBIDDEN"]);
     await setTeacher(id, false);
     expect(await covers()).toEqual(["FORBIDDEN", "FORBIDDEN", "FORBIDDEN"]);
+  });
+
+  it("leaves no child of theirs to the office in the class they no longer teach", async () => {
+    const t = index.schoolSchema;
+    const id = DEMO.teacherParent;
+    const roles = (list: ("teacher" | "parent")[]) =>
+      db().update(t.person).set({ roles: list }).where(eq(t.person.id, id));
+    await roles(["teacher", "parent"]);
+    const kids = data.guardianships.filter((g) => g.guardianId === id).map((g) => g.studentId);
+    const section = data.sections.find(
+      (s) =>
+        s.days.includes(3) &&
+        s.teacherIds.includes(id) &&
+        s.studentIds.length > 1 &&
+        s.studentIds.some((x) => kids.includes(x)),
+    )!;
+    const child = section.studentIds.find((x) => kids.includes(x))!;
+    await db().delete(t.attendanceMark);
+    await as(DEMO.office).attendance.take({
+      sectionId: section.id,
+      date: TODAY,
+      entries: section.studentIds
+        .filter((x) => x !== child)
+        .map((studentId) => ({ studentId, status: "present" as const })),
+    });
+    const waiting = async () =>
+      (await as(DEMO.office).attendance.absencesToday()).needsMark.map((n) => n.student.id);
+    expect(await waiting()).toEqual([child]);
+    // The class's teacher marks the child like any other, so its register isn't taken yet.
+    await roles(["parent"]);
+    expect(await waiting()).toEqual([]);
   });
 
   it("is not named among those who may change a closed quarter's grades", async () => {

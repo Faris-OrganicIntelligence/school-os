@@ -498,7 +498,7 @@ export const inForceOn = (startsOn: Column, endsOn: Column, day: string) =>
  * SQL: does this person hold the teacher role now? Only that makes a class theirs to teach or cover.
  * Taking the role leaves the rows, so giving it back brings the classes back (issue 1089).
  */
-const holdsTeacherRole = (personId: Column) =>
+export const holdsTeacherRole = (personId: Column) =>
   sql`exists (select 1 from ${t.person} where ${t.person.id} = ${personId} and ${t.person.roles} @> '{teacher}')`;
 
 /**
