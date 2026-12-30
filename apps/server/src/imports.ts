@@ -9,6 +9,7 @@ import {
   dueAtFor,
   type FamilyLinks,
   type ImportPreview,
+  nameKey,
   planClassroom,
   type RecordOp,
   type RecordsPlan,
@@ -57,10 +58,15 @@ function reviewRoster(
   if (plan.rowsSkipped.length) return { kind: "rowsSkipped" };
   if (!grades.size) return undefined;
   const covered = roster.filter(({ gradeLevel }) => grades.has(gradeLevel));
-  const mentioned = new Set(
-    plan.families.flatMap(({ students }) => students.flatMap(({ existingId }) => existingId ?? [])),
+  const students = plan.families.flatMap((family) => family.students);
+  const mentioned = new Set(students.flatMap(({ existingId }) => existingId ?? []));
+  // Without a student ID, a row with a new or blank grade counts as a new student, but its name is on the list.
+  const added = new Set(
+    students.flatMap((student) => (student.existingId ? [] : nameKey(student))),
   );
-  const missing = covered.filter(({ id }) => !mentioned.has(id));
+  const missing = covered.filter(
+    (student) => !mentioned.has(student.id) && !added.has(nameKey(student)),
+  );
   if (missing.length * 2 > covered.length) return { kind: "incomplete" };
   return missing.length ? { kind: "missing", students: missing } : undefined;
 }

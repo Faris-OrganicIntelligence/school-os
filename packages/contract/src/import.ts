@@ -488,7 +488,7 @@ export function proposeFamilies(
 
 const lower = (v: string) => v.trim().toLowerCase();
 /** A name to compare. Its first space ends the given name: "Mary Ann White" can be split in two ways. */
-const nameKey = (p: { givenName: string; familyName: string }) =>
+export const nameKey = (p: { givenName: string; familyName: string }) =>
   `${lower(p.givenName).replaceAll(/\s+/g, "_")} ${lower(p.familyName)}`;
 /** Several values as one map key. */
 const keyOf = (...parts: (string | number | undefined)[]) => JSON.stringify(parts);

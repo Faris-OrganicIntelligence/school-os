@@ -121,6 +121,20 @@ describePostgres("import on PostgreSQL", () => {
     );
   });
 
+  it("lists no student as missing whose name is in a file without student IDs", async () => {
+    const office = await as(DEMO.office);
+    const row = (i: number, grade: number | "") => `NoId${i},Review,${grade},,,,`;
+    const rows = Array.from({ length: 30 }, (_, i) => row(i, 10));
+    const file = (all: string[]) => [IMPORT_COLUMNS.join(","), ...all].join("\n");
+    await office.imports.commit({ csv: file(rows), decisions: {} });
+    // One grade left blank, one changed, and one student really gone.
+    const next = file([row(0, ""), row(1, 11), ...rows.slice(3)]);
+    const review = (await office.imports.preview({ csv: next })).rosterReview;
+    if (review?.kind !== "missing") throw new Error("Expected the roster review.");
+    const names = review.students.map((student) => student.givenName);
+    expect(names.filter((name) => name.startsWith("NoId"))).toEqual(["NoId2"]);
+  });
+
   it("previews families without changing anything", async () => {
     const office = await as(DEMO.office);
     const before = (await schoolDb.select().from(index.schoolSchema.person)).length;
