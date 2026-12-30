@@ -23,7 +23,6 @@ import { differs, type Observation, oracleProperty, pass } from "@tanstack/oracl
 import { and, eq } from "drizzle-orm";
 import { array, constant, constantFrom, integer, oneof, record } from "fast-check";
 import { afterAll, beforeAll, vi } from "vitest";
-import { addDays } from "./clock.ts";
 import { describePostgres } from "./testing.ts";
 import { FAKE_SCHOOL_NOW, serverAs, suiteDatabases } from "./test-databases.ts";
 
@@ -231,7 +230,7 @@ describePostgres("who the server lets into a class", () => {
   }, 60_000);
 
   const setDay = (day: number) =>
-    clock.setNow(`${addDays(FIRST_DAY, day)}${FAKE_SCHOOL_NOW.slice(FIRST_DAY.length)}`);
+    clock.setNow(`${clock.addDays(FIRST_DAY, day)}${FAKE_SCHOOL_NOW.slice(FIRST_DAY.length)}`);
 
   const person = () => index.schoolSchema.person;
   const setRoles = (roles: Role[]) =>
@@ -257,7 +256,7 @@ describePostgres("who the server lets into a class", () => {
     const t = index.schoolSchema;
     const principal = as(DEMO.principal);
     const on = (offset: number | null) =>
-      offset === null ? null : addDays(FIRST_DAY, day + offset);
+      offset === null ? null : clock.addDays(FIRST_DAY, day + offset);
     switch (c.kind) {
       case "takeRole":
         // Taking it twice answers NOT_FOUND: they are no teacher any more.
@@ -290,8 +289,8 @@ describePostgres("who the server lets into a class", () => {
           .grantCover({
             sectionId: idOf[c.class],
             teacherId: me,
-            startsOn: addDays(FIRST_DAY, day + c.from),
-            endsOn: addDays(FIRST_DAY, day + c.from + c.days),
+            startsOn: clock.addDays(FIRST_DAY, day + c.from),
+            endsOn: clock.addDays(FIRST_DAY, day + c.from + c.days),
           })
           .catch((e: unknown) => {
             if (!(e instanceof ORPCError && e.code === "BAD_REQUEST")) throw e;
