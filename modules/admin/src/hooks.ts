@@ -215,12 +215,19 @@ export function useImportPreview() {
   return useMutation(api.imports.preview.mutationOptions());
 }
 
+const importLeaversKey = ["importLeavers"];
+
+export function useSavingImportLeavers() {
+  return useIsMutating({ mutationKey: importLeaversKey }) > 0;
+}
+
 /** Use the usual leaving procedure so every change has its own conflict check and audit entry. */
 export function useMarkImportLeavers() {
   const api = useApi();
   const save = useMutation(api.students.setLeaving.mutationOptions());
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: importLeaversKey,
     mutationFn: async ({ students, lastDay }: { students: PersonId[]; lastDay: string }) => {
       const saved: PersonId[] = [];
       for (const studentId of students) {

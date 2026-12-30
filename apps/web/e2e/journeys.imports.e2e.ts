@@ -553,7 +553,26 @@ test("the office reviews missing students before marking anyone as leaving @staf
   ).toHaveCount(0);
   await missing.check();
   await office.getByLabel("Last day at school").fill("2026-12-08");
+  const leavingSaved = Promise.withResolvers<void>();
+  const leavingStarted = Promise.withResolvers<void>();
+  await office.route(
+    "**/rpc/students/setLeaving",
+    async (route) => {
+      leavingStarted.resolve();
+      await leavingSaved.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await office.getByRole("button", { name: "Save last day for selected students" }).click();
+  try {
+    await leavingStarted.promise;
+    await expect(office.getByRole("button", { name: "Choose another file" })).toBeDisabled();
+    await expect(office.getByRole("button", { name: "Check what will happen" })).toBeDisabled();
+    await expect(office.getByRole("button", { name: "Staff", exact: true })).toBeDisabled();
+  } finally {
+    leavingSaved.resolve();
+  }
   await expect(office.getByText("Saved the last day for 1 student.")).toBeVisible();
   await expect(missing).toHaveCount(0);
 

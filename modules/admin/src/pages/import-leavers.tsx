@@ -11,8 +11,10 @@ import { useMarkImportLeavers } from "../hooks.ts";
 
 export function MissingStudents({
   review,
+  disabled,
 }: {
   review: NonNullable<ImportPreview["rosterReview"]>;
+  disabled: boolean;
 }) {
   const id = useId();
   const { t } = useTranslation();
@@ -33,6 +35,7 @@ export function MissingStudents({
 
   const students = review.students.filter((student) => !saved.includes(student.id));
   const choices = students.filter((student) => selected.includes(student.id)).map((s) => s.id);
+  const busy = disabled || mark.isPending;
   const validDate = LastDay.safeParse(lastDay);
   return (
     <PageSection
@@ -44,7 +47,7 @@ export function MissingStudents({
           className="flex flex-col items-start gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!validDate.success || !choices.length || mark.isPending) return;
+            if (!validDate.success || !choices.length || busy) return;
             setFailed(false);
             mark.mutate(
               { students: choices, lastDay: validDate.data },
@@ -67,7 +70,7 @@ export function MissingStudents({
                   <Checkbox
                     id={checkboxId}
                     checked={selected.includes(student.id)}
-                    disabled={mark.isPending}
+                    disabled={busy}
                     onCheckedChange={(on) =>
                       setSelected((old) =>
                         on ? [...old, student.id] : old.filter((value) => value !== student.id),
@@ -91,15 +94,11 @@ export function MissingStudents({
                 max="2100-12-31"
                 value={lastDay}
                 onChange={(event) => setLastDay(event.target.value)}
-                disabled={mark.isPending}
+                disabled={busy}
                 required
               />
               <p className="text-sm text-muted-foreground">{t("import.rosterLeavingEffect")}</p>
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={mark.isPending || !validDate.success}
-              >
+              <Button type="submit" variant="outline" disabled={busy || !validDate.success}>
                 {t(mark.isPending ? "import.rosterSaving" : "import.rosterSave")}
               </Button>
             </>
