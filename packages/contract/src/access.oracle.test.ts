@@ -472,7 +472,7 @@ oracleProperty<Case, ClassName[]>({
     statement:
       "For every person without the teacher role, the classes they are still listed as teaching bring no class news.",
     authority:
-      "Permissions page (apps/web/src/locales/en/permissions.ts, confirmRemoveBody), for issue 284: '{{name}} will see no school data until you make them a teacher again.'; docs/privacy.md: 'Only the principal gives or takes the teacher role, on the Permissions page'.",
+      "Permissions page (apps/web/src/locales/en/permissions.ts, confirmRemoveBody), for issue 284: '{{name}} will see no school data until you make them a teacher again.'; docs/privacy.md: 'Someone without the teacher role gets nothing of a class through having taught or covered it, whatever other role they hold'.",
     limits: "What their other roles still show is access.reach's.",
   },
   owns: ["src/access.ts"],
@@ -516,7 +516,7 @@ oracleProperty<Told, boolean>({
     statement:
       "For every notice, the whole school's reaches everyone but a family with no student left, a grade's reaches whoever has a student in that grade, and a class's whoever has that class.",
     authority:
-      "docs/privacy.md: 'a class announcement reaches only its families'; When a student leaves: 'A parent or guardian keeps all of it for a child who is still at the school. With none left, they also get no school-wide news.'",
+      "docs/privacy.md: 'a class announcement reaches only its families'; 'school, grade and class events; each audience sees its events'; 'Calendar: a teacher sees their own classes, a parent their children's, the office school and grade events'; When a student leaves: 'A parent or guardian keeps all of it for a child who is still at the school. With none left, they also get no school-wide news.'",
     limits: "Leaving out students who left is the server's job, before this rule.",
   },
   owns: ["src/access.ts"],
@@ -614,8 +614,9 @@ oracleProperty<Span, boolean>({
     statement:
       "For every day and dated row, the row counts from its first day to its last, both included; a missing date is open.",
     authority:
-      "issue 121: 'Give student section enrolments start and end dates', 'cannot ... view the section after the cover expires'; docs/privacy.md: 'on the covered days only'; apps/server/src/db/school-schema.ts: 'both dates inclusive', 'Null ends_on means still enrolled'.",
-    limits: "Real ISO dates only.",
+      "issue 121: 'Give student section enrolments start and end dates', 'cannot ... view the section after the cover expires'; docs/privacy.md: 'on the covered days only'.",
+    limits:
+      "Real ISO dates only. That a missing date is open is written only beside the columns, in apps/server/src/db/school-schema.ts ('Null ends_on means still enrolled'); no document says it.",
   },
   owns: ["src/access.ts"],
   histories: SPANS,
