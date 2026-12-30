@@ -50,10 +50,12 @@ describeServer("importing students and families", () => {
     expect(queryText("more to import")).toBe(false);
     await click(check()!);
     await findButton(/^Import \d+ changes?$/);
+    await findText("This file looks incomplete");
 
     // Changing a decision throws the checked plan away, so the import can't run on a stale one.
     await click(groups()[0]!.querySelectorAll("button")[1]!);
     expect(buttons(/^Import \d+ changes?$/)).toHaveLength(0);
+    expect(queryText("This file looks incomplete")).toBe(false);
     await click(check()!);
     await click(await findButton(/^Import \d+ changes?$/));
     await findText("Import finished");
@@ -76,6 +78,7 @@ describeServer("importing students and families", () => {
     expect(buttons(/^Import( \d+ changes?)?$/, document.querySelector("main")!)).toHaveLength(0);
     // The answer stays on the page, and the next check has something to do.
     await click(await findButton("Same student"));
+    expect((await findButton("Same student")).getAttribute("aria-pressed")).toBe("true");
     await click(await findButton("Check what will happen"));
     await click(await findButton("Import 2 changes"));
     await findText("Import finished");

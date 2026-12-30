@@ -226,8 +226,9 @@ function StudentsImport() {
       ) : preview.data ? (
         <Review
           data={checked ?? preview.data}
+          // A changed answer resets the plan: who is missing is unknown until the next check.
           rosterReview={
-            (checked ?? (!Object.keys(decisions).length ? preview.data : undefined))?.rosterReview
+            (plan.data ?? (!Object.keys(decisions).length ? preview.data : undefined))?.rosterReview
           }
           decisions={decisions}
           resumed={resumed}
@@ -236,7 +237,6 @@ function StudentsImport() {
             setDecisions(next);
             if (file) setSaved(savedReview(file, next));
             plan.reset();
-            setChecked(undefined);
           }}
           onBack={reset}
           onCheck={() => plan.mutate({ csv, decisions, mapping }, { onSuccess: setChecked })}
