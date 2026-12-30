@@ -49,12 +49,11 @@ const os = authed;
 
 function reviewRoster(
   roster: Awaited<ReturnType<typeof known>>["roster"],
-  rows: ReturnType<typeof readRows>["rows"],
+  grades: ReadonlySet<number>,
   plan: ReturnType<typeof importPlanFor>,
 ): ImportPreview["rosterReview"] {
   // A rejected or unresolved row could account for someone missing. Wait for a usable roster.
-  if (!rows.length || plan.undecided || plan.rowsSkipped.length) return undefined;
-  const grades = new Set(rows.map(({ student }) => student.gradeLevel));
+  if (!grades.size || plan.undecided || plan.rowsSkipped.length) return undefined;
   const covered = roster.filter(({ gradeLevel }) => grades.has(gradeLevel));
   const mentioned = new Set(
     plan.families.flatMap(({ students }) => students.flatMap(({ existingId }) => existingId ?? [])),
@@ -491,10 +490,10 @@ export const imports = {
 
   preview: os.imports.preview.handler(async ({ context, input }) => {
     can.importPeople(context.viewer);
-    const { rows, problems } = readRows(input.csv, input.mapping);
+    const { rows, problems, explicitGrades } = readRows(input.csv, input.mapping);
     const { people, roster, ...rest } = await known(context.db);
     const plan = importPlanFor(input.csv, people, input.decisions ?? {}, rest, input.mapping);
-    const rosterReview = reviewRoster(roster, rows, plan);
+    const rosterReview = reviewRoster(roster, explicitGrades, plan);
     return {
       ...(rosterReview ? { rosterReview } : {}),
       rows,

@@ -95,7 +95,7 @@ describePostgres("import on PostgreSQL", () => {
       csv: file([...grade, "RG-other,OtherGrade,Review,11,,,,"]),
       decisions: {},
     });
-    const partial = file(grade.slice(1));
+    const partial = file([...grade.slice(1), "RG-blank,BlankGrade,Review,,,,,"]);
     const review = (await office.imports.preview({ csv: partial })).rosterReview;
     expect(review?.kind).toBe("missing");
     if (review?.kind !== "missing") throw new Error("Expected the roster review.");
