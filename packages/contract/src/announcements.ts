@@ -50,7 +50,7 @@ export const canMarkUrgent = (person: Poster) => holds(person, "sendAnnouncement
 
 /**
  * Read-all access includes old staff notices. It grants no right to manage them. Whoever wrote a
- * class notice may change it only while they could post one: as a teacher, or for the office (#1089).
+ * class notice may change it only while they are a teacher or send notices for the office (issue 1089).
  */
 export function canChangeAnnouncement(
   person: Poster,
