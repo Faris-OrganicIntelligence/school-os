@@ -6,7 +6,7 @@ import {
   type ReceivedSlip,
   TripDetails,
 } from "@school-os/contract";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import {
   atSchool,
   authed,
@@ -100,13 +100,7 @@ async function replies(db: SchoolDb, slips: Slip[]) {
       allow: r.allow,
     })
     .from(r)
-    .innerJoin(t.tripSlip, and(eq(t.tripSlip.id, r.slipId), eq(r.revision, t.tripSlip.revision)))
-    .where(
-      inArray(
-        r.slipId,
-        slips.map((s) => s.id),
-      ),
-    )
+    .where(or(...slips.map((s) => and(eq(r.slipId, s.id), eq(r.revision, s.revision)))))
     .orderBy(r.slipId, r.childId, r.guardianId, desc(r.id));
   return rows;
 }

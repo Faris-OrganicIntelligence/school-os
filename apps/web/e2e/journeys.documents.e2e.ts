@@ -53,7 +53,6 @@ test("a teacher collects field trip permission for siblings and asks again after
   }
   await answer(mother, "Ismail", true, "Elif Diallo");
   await answer(mother, "Idris", false, "Elif Diallo");
-  await open(teacher, "/documents");
   await responses.click();
   const student = (name: string) => sheet.getByRole("listitem").filter({ hasText: name });
   await expect(student("Ismail")).toContainText("Allowed");
@@ -62,11 +61,15 @@ test("a teacher collects field trip permission for siblings and asks again after
   await expect(sheet.getByRole("status")).toContainText(/Reminders sent: [1-9]/);
   await teacher.keyboard.press("Escape");
 
+  await answer(mother, "Ismail", false, "Elif Diallo");
+  await responses.click();
+  await expect(student("Ismail")).toContainText("Not allowed");
+  await teacher.keyboard.press("Escape");
+  await answer(mother, "Ismail", true, "Elif Diallo");
   await answer(mother, "Idris", true, "Elif Diallo");
   const father = await as("guardian-33", { phone: true });
   await open(father, "/documents");
   await answer(father, "Ismail", false, "James Diallo");
-  await open(teacher, "/documents");
   await responses.click();
   await expect(student("Ismail")).toContainText("Ask the office");
   await expect(student("Idris")).toContainText("Allowed");

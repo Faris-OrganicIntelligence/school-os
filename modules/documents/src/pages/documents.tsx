@@ -116,7 +116,12 @@ export function DocumentsPage() {
                 </h3>
                 <Details slip={s} />
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => setOpen({ kind: "responses", id: s.id })}>
+                  <Button
+                    onClick={() => {
+                      void query.refetch();
+                      setOpen({ kind: "responses", id: s.id });
+                    }}
+                  >
                     {t("documents.responses")}
                   </Button>
                   <Button variant="outline" onClick={() => setOpen({ kind: "edit", slip: s })}>
@@ -138,7 +143,7 @@ export function DocumentsPage() {
         />
       )}
       {open?.kind === "answer" && <Answer slip={open.slip} close={close} />}
-      {responses && <Responses slip={responses} close={close} />}
+      {responses && <Responses slip={responses} close={close} query={query} />}
     </Page>
   );
 }
@@ -241,7 +246,15 @@ function Answer({ slip, close }: { slip: ReceivedSlip; close: () => void }) {
   );
 }
 
-function Responses({ slip, close }: { slip: SentSlip; close: () => void }) {
+function Responses({
+  slip,
+  close,
+  query,
+}: {
+  slip: SentSlip;
+  close: () => void;
+  query: ReturnType<typeof useDocuments>;
+}) {
   const { t } = useTranslation();
   const remind = useRemind();
   return (
@@ -252,26 +265,40 @@ function Responses({ slip, close }: { slip: SentSlip; close: () => void }) {
           <SheetDescription>{t("documents.responses")}</SheetDescription>
         </SheetHeader>
         <div className="flex-1 space-y-4 overflow-y-auto px-4">
-          <dl className="grid grid-cols-2 gap-3">
-            {(["allowed", "denied", "pending", "conflict"] as const).map((status) => (
-              <div key={status}>
-                <dt className="text-sm text-muted-foreground">{t(`documents.status.${status}`)}</dt>
-                <dd className="text-xl font-semibold tabular-nums">
-                  {slip.students.filter((s) => s.status === status).length}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <ul className="divide-y">
-            {slip.students.map(({ student, status }) => (
-              <li key={student.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
-                <span>{personName(student)}</span>
-                <span className="font-medium">{t(`documents.status.${status}`)}</span>
-              </li>
-            ))}
-          </ul>
+          {query.fetchStatus !== "idle" ? (
+            <ListSkeleton announce />
+          ) : query.isError ? (
+            <QueryError kind={errorKind(query.error)} onRetry={query.refetch} />
+          ) : (
+            <>
+              {" "}
+              <dl className="grid grid-cols-2 gap-3">
+                {(["allowed", "denied", "pending", "conflict"] as const).map((status) => (
+                  <div key={status}>
+                    <dt className="text-sm text-muted-foreground">
+                      {t(`documents.status.${status}`)}
+                    </dt>
+                    <dd className="text-xl font-semibold tabular-nums">
+                      {slip.students.filter((s) => s.status === status).length}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <ul className="divide-y">
+                {slip.students.map(({ student, status }) => (
+                  <li
+                    key={student.id}
+                    className="flex flex-wrap justify-between gap-2 py-3 text-sm"
+                  >
+                    <span>{personName(student)}</span>
+                    <span className="font-medium">{t(`documents.status.${status}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
-        {!slip.closed && (
+        {query.isSuccess && query.fetchStatus === "idle" && !slip.closed && (
           <SheetFooter>
             {remind.isError && <ErrorText>{t("documents.failed")}</ErrorText>}
             {remind.data && <output>{t("documents.reminded", { count: remind.data.sent })}</output>}
