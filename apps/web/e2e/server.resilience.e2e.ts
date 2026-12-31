@@ -259,8 +259,8 @@ test("an ended session shows the sign-in screen without a storm of retries", asy
 }) => {
   await signIn(page, TEACHER);
   await page.goto("/");
-  const calendar = page.getByRole("link", { name: "Calendar", exact: true });
-  await expect(calendar).toBeVisible();
+  const messages = page.getByRole("link", { name: /^Messages/ }).first();
+  await expect(messages).toBeVisible();
   const refused: string[] = [];
   page.on("response", (r) => {
     // The URL names the procedure and the body its input, so one key is one query.
@@ -269,9 +269,9 @@ test("an ended session shows the sign-in screen without a storm of retries", asy
 
   // The session ends: from now on the server answers 401.
   await context.clearCookies();
-  // Opening Calendar loads a fresh date range; a background refetch can get the 401 first and swap the
+  // Opening Messages asks the server; a background refetch can get the 401 first and swap the
   // page for the sign-in screen, taking the link away, so a missed click is fine.
-  await calendar.click({ timeout: 5_000 }).catch(() => undefined);
+  await messages.click({ timeout: 5_000 }).catch(() => undefined);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
   expect(refused.length).toBeGreaterThan(0);
