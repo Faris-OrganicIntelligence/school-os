@@ -1,7 +1,13 @@
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@school-os/ui/components/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@school-os/ui/components/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  PHONE_FULL,
+} from "@school-os/ui/components/dialog";
 
 export function MessageAudience({
   trigger,
@@ -17,7 +23,7 @@ export function MessageAudience({
   const { t } = useTranslation();
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent finalFocus={() => trigger.current}>
+      <DialogContent className={PHONE_FULL} finalFocus={() => trigger.current}>
         <DialogHeader>
           <DialogTitle className="pe-8">{t("common.messageAudience.title")}</DialogTitle>
         </DialogHeader>

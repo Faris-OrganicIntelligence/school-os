@@ -14,7 +14,7 @@ import {
 } from "@school-os/contract";
 import { ReadingTopic, StaffStatus, useStaffLive } from "@school-os/module-staff-hub";
 import { MarksLeft } from "@school-os/module-attendance";
-import { useRecipients, useUnreadCount } from "@school-os/module-messages";
+import { useCanStartFamily, useUnreadCount } from "@school-os/module-messages";
 import { CloudOffIcon, EllipsisIcon, SquarePenIcon } from "lucide-react";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@school-os/ui/components/alert";
 import { AppShell } from "@school-os/ui/components/app-shell";
@@ -171,19 +171,17 @@ function Menu({ me }: { me: ReturnType<typeof useMe> }) {
     hasRole(person, "teacher") ||
     (hasRole(person, "admin") &&
       person.access.some((grant) => grant.abilities.includes("startConversations")));
-  const recipients = useRecipients(mayWriteFamily);
-  const family =
-    mayWriteFamily &&
-    recipients.data?.some(({ students }) => students.some(({ guardians }) => guardians.length > 0));
+  const familyAvailability = useCanStartFamily(mayWriteFamily);
+  const family = mayWriteFamily && familyAvailability.data === true;
   const staffOnly = staff && live?.enabled === true;
   const writeFamily = () => {
     setComposing(undefined);
     void navigate({ to: "/inbox", search: { compose: true } });
   };
   const writeStaff = () => setComposing("staff");
-  const familyUnconfirmed = mayWriteFamily && recipients.data === undefined;
+  const familyUnconfirmed = mayWriteFamily && familyAvailability.data === undefined;
   const staffUnconfirmed = staff && !revoked && live === undefined;
-  const familyUnavailable = familyUnconfirmed && recipients.isError;
+  const familyUnavailable = familyUnconfirmed && familyAvailability.isError;
   const staffUnavailable = staffUnconfirmed && reconnecting;
   const waiting =
     (familyUnconfirmed && !familyUnavailable) || (staffUnconfirmed && !staffUnavailable);

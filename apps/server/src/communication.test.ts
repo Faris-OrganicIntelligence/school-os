@@ -1015,6 +1015,8 @@ describePostgres("communication on PostgreSQL", () => {
     const t = index.schoolSchema;
     const db = index.schoolDb(dbUrl("school"));
     const teacher = as(DEMO.teacher);
+    expect(await teacher.messaging.canStartFamily()).toBe(true);
+    expect(await as(DEMO.parent).messaging.canStartFamily()).toBe(false);
     const classes = await teacher.messaging.recipients();
     const split = await db
       .select()

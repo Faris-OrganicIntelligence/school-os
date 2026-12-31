@@ -90,7 +90,7 @@ test("with Staff Hub switched off, the header takes a teacher straight to famili
 
 test("a family availability failure leaves an explicit staff choice @staffing", async ({ as }) => {
   const teacher = await as("staff-math", { refused: 500 });
-  await teacher.route("**/rpc/messaging/recipients", (route) => route.fulfill({ status: 500 }));
+  await teacher.route("**/rpc/messaging/canStartFamily", (route) => route.fulfill({ status: 500 }));
   await open(teacher, "/");
   await teacher
     .getByRole("banner")
@@ -108,10 +108,20 @@ test("the Arabic chooser keeps Staff Hub usable after family availability fails 
   as,
 }) => {
   const teacher = await as("staff-math", { phone: true, language: "ar", refused: 500 });
-  await teacher.route("**/rpc/messaging/recipients", (route) => route.fulfill({ status: 500 }));
+  await teacher.route("**/rpc/messaging/canStartFamily", (route) => route.fulfill({ status: 500 }));
   await open(teacher, "/");
   await teacher.getByRole("banner").getByRole("button", { name: "رسالة جديدة", exact: true }).tap();
   const audience = teacher.getByRole("dialog", { name: "لمن هذه الرسالة؟" });
+  await expect
+    .poll(() =>
+      audience.evaluate((dialog) => ({
+        width: dialog.clientWidth,
+        height: dialog.clientHeight,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+      })),
+    )
+    .toEqual({ width: 375, height: 700, viewportWidth: 375, viewportHeight: 700 });
   await expect(audience.getByRole("button", { name: /إحدى العائلات.*غير متاح الآن/ })).toBeDisabled();
   await audience.getByRole("button", { name: /للموظفين فقط/ }).tap();
   await expect(teacher.getByRole("dialog", { name: "رسالة جديدة للموظفين" })).toBeVisible();
@@ -119,6 +129,10 @@ test("the Arabic chooser keeps Staff Hub usable after family availability fails 
 
 test("the office can start a family message from the header chooser @staffing", async ({ as }) => {
   const office = await as("staff-office");
+  const rosterRequests: string[] = [];
+  office.on("request", (request) => {
+    if (request.url().endsWith("/rpc/messaging/recipients")) rosterRequests.push(request.url());
+  });
   await open(office, "/");
   await office
     .getByRole("banner")
@@ -126,6 +140,8 @@ test("the office can start a family message from the header chooser @staffing", 
     .click();
   const audience = office.getByRole("dialog", { name: "Who is this for?" });
   await expect(audience.getByRole("button", { name: /Staff only/ })).toBeEnabled();
+  expect(rosterRequests).toHaveLength(0);
   await audience.getByRole("button", { name: /A family/ }).click();
   await expect(office.getByRole("form", { name: "New message" })).toBeVisible();
+  expect(rosterRequests.length).toBeGreaterThan(0);
 });
