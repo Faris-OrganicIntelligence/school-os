@@ -1,0 +1,59 @@
+﻿import { expect } from "@playwright/test";
+import { open, test } from "./people.ts";
+
+test("the header and palette choose the audience without sharing drafts @staffing", async ({
+  as,
+}) => {
+  const teacher = await as("staff-math");
+  await open(teacher, "/");
+  const header = teacher
+    .getByRole("banner")
+    .getByRole("button", { name: "New message", exact: true });
+  await header.press("Enter");
+  const audience = teacher.getByRole("dialog", { name: "Who is this for?" });
+  await expect(audience.getByRole("button", { name: /A family/ })).toContainText(
+    "Parents of your students will read it",
+  );
+  await audience.getByRole("button", { name: /Staff only/ }).press("Enter");
+  const staff = teacher.getByRole("dialog", { name: "New staff message" });
+  await staff.getByRole("button", { name: /^Grade 6 team/ }).click();
+  await staff
+    .getByRole("textbox", { name: "Message", exact: true })
+    .fill("Staff draft for this test");
+  await teacher.keyboard.press("Escape");
+  await expect(staff).toBeHidden();
+
+  await teacher.keyboard.press("Control+k");
+  const palette = teacher.getByRole("dialog").filter({ has: teacher.getByRole("combobox") });
+  await palette.getByRole("combobox").fill("New message");
+  await palette.getByRole("option", { name: "New message" }).click();
+  await audience.getByRole("button", { name: /A family/ }).click();
+  const family = teacher.getByRole("form", { name: "New message" });
+  const familyText = family.getByRole("textbox", { name: "Message", exact: true });
+  await expect(familyText).toHaveValue("");
+  await familyText.fill("Family draft for this test");
+
+  await header.click();
+  await audience.getByRole("button", { name: /Staff only/ }).click();
+  await staff.getByRole("button", { name: /^Grade 6 team/ }).click();
+  await expect(staff.getByRole("textbox", { name: "Message", exact: true })).toHaveValue(
+    "Staff draft for this test",
+  );
+  await teacher.keyboard.press("Escape");
+  await expect(familyText).toHaveValue("Family draft for this test");
+
+  const billing = await as("staff-billing", { phone: true });
+  await open(billing, "/");
+  await billing.getByRole("banner").getByRole("button", { name: "New message", exact: true }).tap();
+  await expect(billing.getByRole("dialog", { name: "New staff message" })).toBeVisible();
+  await expect(billing.getByRole("dialog", { name: "Who is this for?" })).toHaveCount(0);
+
+  const guardian = await as("guardian-demo-1");
+  await open(guardian, "/");
+  await expect(
+    guardian.getByRole("banner").getByRole("button", { name: "New message" }),
+  ).toHaveCount(0);
+  await guardian.keyboard.press("Control+k");
+  await guardian.getByRole("combobox").fill("New message");
+  await expect(guardian.getByRole("option", { name: "New message" })).toHaveCount(0);
+});

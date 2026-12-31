@@ -1,5 +1,12 @@
 // The app shell's own strings. Module and screen strings go in their own file here (ADR 0011).
 export const shell = {
+  messageAudience: {
+    title: "Who is this for?",
+    family: "A family",
+    familyHint: "Parents of your students will read it",
+    staff: "Staff only",
+    staffHint: "Families never see it",
+  },
   common: {
     close: "Close",
     skipToContent: "Skip to content",

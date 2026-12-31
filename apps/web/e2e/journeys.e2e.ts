@@ -2311,7 +2311,8 @@ test.describe("Staff Hub", () => {
     await expect(grade).toBeVisible();
     const previous = await grade.inputValue();
     await grade.fill("4");
-    await button(page, "New staff message").click();
+    await page.getByRole("banner").getByRole("button", { name: "New message" }).click();
+    await button(page, /^Staff only/).click();
     const composeDialog = page.getByRole("dialog", { name: "New staff message" });
     await composeDialog.getByRole("searchbox", { name: "To", exact: true }).fill("grade 6");
     await composeDialog.getByRole("button", { name: /^Grade 6 team/ }).click();

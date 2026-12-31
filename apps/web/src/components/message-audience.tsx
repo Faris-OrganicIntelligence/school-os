@@ -1,0 +1,47 @@
+﻿import type { RefObject } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@school-os/ui/components/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@school-os/ui/components/dialog";
+
+export function MessageAudience({
+  trigger,
+  onFamily,
+  onStaff,
+  onClose,
+}: {
+  trigger: RefObject<HTMLButtonElement | null>;
+  onFamily: () => void;
+  onStaff: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent finalFocus={() => trigger.current}>
+        <DialogHeader>
+          <DialogTitle className="pe-8">{t("messageAudience.title")}</DialogTitle>
+        </DialogHeader>
+        <div className="grid gap-3">
+          {(
+            [
+              ["family", onFamily],
+              ["staff", onStaff],
+            ] as const
+          ).map(([audience, choose]) => (
+            <Button
+              key={audience}
+              variant="outline"
+              className="h-auto min-h-12 flex-col items-start gap-1 whitespace-normal py-3 text-start"
+              onClick={choose}
+            >
+              {t(`messageAudience.${audience}`)}
+              <span className="font-normal text-muted-foreground">
+                {t(`messageAudience.${audience}Hint`)}
+              </span>
+            </Button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

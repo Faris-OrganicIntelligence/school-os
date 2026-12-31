@@ -61,9 +61,9 @@ export function useUnreadCount() {
   return { ...q, data: first ? { count: first.unread } : undefined };
 }
 
-export function useRecipients() {
+export function useRecipients(enabled = true) {
   const api = useApi();
-  return useQuery(api.messaging.recipients.queryOptions());
+  return useQuery({ ...api.messaging.recipients.queryOptions(), enabled });
 }
 
 /** A group's name and the families the viewer may write to from its page (issue 962). */
