@@ -261,7 +261,12 @@ describeServer("a failed refresh keeps editors open", () => {
     const { topics } = await school.client.staffHub.inbox({ phrase: "" });
     const topic = topics.find((t) => t.channelId && t.canReply)!;
     const app = await renderApp("/staff-hub", school);
-    await click(await findButton("New message", document.querySelector("main")!));
+    await click(
+      await findButton(
+        "New message",
+        await waitFor(() => document.querySelector("main"), "the Staff Hub main area"),
+      ),
+    );
     await click(
       await findButton(new RegExp(topic.title), document.querySelector("[role=dialog]")!),
     );

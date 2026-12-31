@@ -4031,7 +4031,10 @@ test.describe("Staff Hub", () => {
     await start(page, "staff-english", "ar");
     await go(page, "/staff-hub");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await button(page, "رسالة جديدة").press("Enter");
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "رسالة جديدة", exact: true })
+      .press("Enter");
     await page.getByRole("searchbox", { name: "إلى", exact: true }).fill("grade 6");
     await page
       .getByRole("dialog")
@@ -4539,7 +4542,7 @@ for (const [language, viewer, title] of [
 }
 
 test("palette commands: Arabic keywords match with harakat and either alef", async ({ page }) => {
-  await start(page, "guardian-demo-1", "ar");
+  await start(page, "staff-math", "ar");
   await page.keyboard.press("ControlOrMeta+k");
   const dialog = page.getByRole("dialog");
   for (const query of ["إرسال", "ارسال", "إِرْسَال"]) {

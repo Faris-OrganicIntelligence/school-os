@@ -19,7 +19,7 @@ export function MessageAudience({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent finalFocus={() => trigger.current}>
         <DialogHeader>
-          <DialogTitle className="pe-8">{t("messageAudience.title")}</DialogTitle>
+          <DialogTitle className="pe-8">{t("common.messageAudience.title")}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-3">
           {(
@@ -35,9 +35,11 @@ export function MessageAudience({
               disabled={!choose}
               onClick={choose}
             >
-              {t(`messageAudience.${audience}`)}
+              {t(`common.messageAudience.${audience}`)}
               <span className="font-normal text-muted-foreground">
-                {choose ? t(`messageAudience.${audience}Hint`) : t("messageAudience.unavailable")}
+                {choose
+                  ? t(`common.messageAudience.${audience}Hint`)
+                  : t("common.messageAudience.unavailable")}
               </span>
             </Button>
           ))}

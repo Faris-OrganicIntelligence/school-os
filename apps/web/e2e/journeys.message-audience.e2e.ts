@@ -1,5 +1,4 @@
-import { expect, type Page } from "@playwright/test";
-import { z } from "zod";
+import { expect } from "@playwright/test";
 import { open, test } from "./people.ts";
 
 test("the header and palette choose the audience without sharing drafts @staffing", async ({
@@ -59,37 +58,34 @@ test("the header and palette choose the audience without sharing drafts @staffin
   await expect(guardian.getByRole("option", { name: "New message" })).toHaveCount(0);
 });
 
-async function hub(page: Page, procedure: string, input: object) {
-  const response = await page.request.post("/rpc/staffHub/" + procedure, {
-    headers: { origin: new URL(page.url()).origin },
-    data: { json: input },
-  });
-  expect(response.ok()).toBe(true);
-  return response.json();
-}
-
 test("with Staff Hub switched off, the header takes a teacher straight to families @staffing", async ({
   as,
 }) => {
-  const principal = await as("staff-principal");
-  await open(principal, "/");
-  const { policy } = z
-    .object({ json: z.object({ policy: z.looseObject({ enabled: z.boolean() }) }) })
-    .parse(await hub(principal, "directory", {})).json;
-  expect(policy.enabled).toBe(true);
-  await hub(principal, "policy", { ...policy, enabled: false });
-  try {
-    const teacher = await as("staff-math", { phone: true });
-    await open(teacher, "/");
-    await teacher
-      .getByRole("banner")
-      .getByRole("button", { name: "New message", exact: true })
-      .tap();
-    await expect(teacher.getByRole("form", { name: "New message" })).toBeVisible();
-    await expect(teacher.getByRole("dialog", { name: "Who is this for?" })).toHaveCount(0);
-  } finally {
-    await hub(principal, "policy", policy);
-  }
+  const teacher = await as("staff-math", { phone: true });
+  // A school policy change would affect the other parallel journeys in this database.
+  const status = {
+    kind: "updated",
+    version: "staff-hub-disabled",
+    enabled: false,
+    unread: 0,
+    alerts: 0,
+    reminders: 0,
+    latest: null,
+    reminder: null,
+  };
+  await teacher.route("**/staff-hub/events", (route) =>
+    route.fulfill({
+      contentType: "text/event-stream",
+      body: `event: status\ndata: ${JSON.stringify(status)}\n\n`,
+    }),
+  );
+  await teacher.route("**/rpc/staffHub/pulse", (route) =>
+    route.fulfill({ json: { json: status } }),
+  );
+  await open(teacher, "/");
+  await teacher.getByRole("banner").getByRole("button", { name: "New message", exact: true }).tap();
+  await expect(teacher.getByRole("form", { name: "New message" })).toBeVisible();
+  await expect(teacher.getByRole("dialog", { name: "Who is this for?" })).toHaveCount(0);
 });
 
 test("a family availability failure leaves an explicit staff choice @staffing", async ({ as }) => {
