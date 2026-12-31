@@ -41,13 +41,19 @@ test("the header and palette choose the audience without sharing drafts @staffin
   );
   await teacher.keyboard.press("Escape");
   await expect(familyText).toHaveValue("Family draft for this test");
+});
 
+test("the header opens Staff Hub directly for a staff-only sender on touch @staffing", async ({
+  as,
+}) => {
   const billing = await as("staff-billing", { phone: true });
   await open(billing, "/");
   await billing.getByRole("banner").getByRole("button", { name: "New message", exact: true }).tap();
   await expect(billing.getByRole("dialog", { name: "New staff message" })).toBeVisible();
   await expect(billing.getByRole("dialog", { name: "Who is this for?" })).toHaveCount(0);
+});
 
+test("a reply-only guardian has no header or palette compose action @staffing", async ({ as }) => {
   const guardian = await as("guardian-demo-1");
   await open(guardian, "/");
   await expect(
