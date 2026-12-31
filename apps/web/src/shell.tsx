@@ -275,7 +275,11 @@ function Menu({ me }: { me: ReturnType<typeof useMe> }) {
           )}
           {composing === "staff" && staffOnly && (
             <Suspense fallback={<FullPageSpinner />}>
-              <QuickMessage context={pathname} close={() => setComposing(undefined)} />
+              <QuickMessage
+                context={pathname}
+                close={() => setComposing(undefined)}
+                finalFocus={() => composeButton.current}
+              />
             </Suspense>
           )}
           <CommandPalette

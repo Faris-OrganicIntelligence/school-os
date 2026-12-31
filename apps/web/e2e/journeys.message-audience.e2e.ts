@@ -40,6 +40,8 @@ test("the header and palette choose the audience without sharing drafts @staffin
     "Staff draft for this test",
   );
   await teacher.keyboard.press("Escape");
+  // The chooser that opened it is gone, so focus goes back to the button before it.
+  await expect(header).toBeFocused();
   await expect(familyText).toHaveValue("Family draft for this test");
 });
 
