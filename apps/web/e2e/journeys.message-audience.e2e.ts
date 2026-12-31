@@ -108,6 +108,19 @@ test("a family availability failure leaves an explicit staff choice @staffing", 
   await expect(teacher.getByRole("dialog", { name: "New staff message" })).toBeVisible();
 });
 
+test("the Arabic chooser keeps Staff Hub usable after family availability fails @staffing", async ({
+  as,
+}) => {
+  const teacher = await as("staff-math", { phone: true, language: "ar", refused: 500 });
+  await teacher.route("**/rpc/messaging/recipients", (route) => route.fulfill({ status: 500 }));
+  await open(teacher, "/");
+  await teacher.getByRole("banner").getByRole("button", { name: "رسالة جديدة", exact: true }).tap();
+  const audience = teacher.getByRole("dialog", { name: "لمن هذه الرسالة؟" });
+  await expect(audience.getByRole("button", { name: /إحدى العائلات.*غير متاح الآن/ })).toBeDisabled();
+  await audience.getByRole("button", { name: /للموظفين فقط/ }).tap();
+  await expect(teacher.getByRole("dialog", { name: "رسالة جديدة للموظفين" })).toBeVisible();
+});
+
 test("the office can start a family message from the header chooser @staffing", async ({ as }) => {
   const office = await as("staff-office");
   await open(office, "/");
