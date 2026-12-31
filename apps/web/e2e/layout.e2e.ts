@@ -616,7 +616,9 @@ for (const language of languages) {
     await page.keyboard.press("Escape");
     await expect(preferences).toBeFocused();
     const start = ar ? "رسالة جديدة" : "New message";
-    await action(start).press("Enter");
+    // The header has a "New message" too; this is Staff Hub's own.
+    const compose = page.getByRole("main").getByRole("button", { name: start, exact: true });
+    await compose.press("Enter");
     await check(start);
     const to = page.getByRole("searchbox", { name: ar ? "إلى" : "To", exact: true });
     await to.fill("grade 6");
@@ -645,7 +647,7 @@ for (const language of languages) {
       await expect(trigger).toBeFocused();
     }
     await page.keyboard.press("Escape");
-    await expect(action(start)).toBeFocused();
+    await expect(compose).toBeFocused();
   });
   test(`Staff Hub keeps Send reachable when rotating a short screen (${language})`, async ({
     page,

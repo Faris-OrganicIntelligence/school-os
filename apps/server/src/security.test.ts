@@ -395,6 +395,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "messaging.threads": (c) => c.messaging.threads(),
     "messaging.inbox": (c) => c.messaging.inbox({}),
     "messaging.history": (c) => c.messaging.history({ threadId: A.thread }),
+    "messaging.canStartFamily": (c) => c.messaging.canStartFamily(),
     "messaging.recipients": (c) => c.messaging.recipients(),
     "messaging.groupRecipients": (c) => c.messaging.groupRecipients({ groupId: "group-reading" }),
     "messaging.start": (c) =>
@@ -2190,6 +2191,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "staffHub.inspect": [{ ...nobody, office: "hidden" }],
     "staffHub.review": [{ ...nobody, office: "hidden" }],
     "staffHub.pulse": [staff],
+    "messaging.canStartFamily": [everyone],
     "messaging.recipients": [everyone],
     "messaging.start": [
       officeOnly,
@@ -2957,6 +2959,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "staffHub.forward": "not-logged",
     "staffHub.inspect": "not-logged",
     "staffHub.review": "not-logged",
+    "messaging.canStartFamily": "read",
     "messaging.recipients": "read",
     "messaging.groupRecipients": "read",
     "messaging.start": "self",

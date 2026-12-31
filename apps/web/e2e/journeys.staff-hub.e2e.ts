@@ -21,7 +21,11 @@ const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: true });
 
 async function write(page: Page, to: string, text: string) {
-  await button(page, "New message").first().click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "New message", exact: true })
+    .first()
+    .click();
   const dialog = page.getByRole("dialog", { name: "New message" });
   await dialog.getByRole("searchbox", { name: "To", exact: true }).fill(to);
   await dialog.getByRole("button", { name: new RegExp(to) }).click();
