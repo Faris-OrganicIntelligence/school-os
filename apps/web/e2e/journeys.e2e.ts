@@ -636,9 +636,10 @@ test.describe("announcements on Home", () => {
     ).toBeVisible();
 
     await go(page, "/inbox");
-    await page
+    const messages = page.getByRole("main");
+    await messages
       .getByRole("link", { name: "New message" })
-      .or(page.getByRole("button", { name: "New message" }))
+      .or(messages.getByRole("button", { name: "New message" }))
       .first()
       .click();
     const compose = page.getByRole("form", { name: "New message" });
@@ -1931,7 +1932,7 @@ test.describe("Staff Hub", () => {
     await target.dispatchEvent("pointerup", end);
   }
   async function compose(page: Page, audience: RegExp, query: string) {
-    await button(page, "New message").click();
+    await page.getByRole("main").getByRole("button", { name: "New message", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "New message" });
     await dialog.getByRole("searchbox", { name: "To", exact: true }).fill(query);
     await dialog.getByRole("button", { name: audience }).click();
@@ -2312,7 +2313,10 @@ test.describe("Staff Hub", () => {
     const previous = await grade.inputValue();
     await grade.fill("4");
     await page.getByRole("banner").getByRole("button", { name: "New message" }).click();
-    await button(page, /^Staff only/).click();
+    await page
+      .getByRole("dialog", { name: "Who is this for?" })
+      .getByRole("button", { name: /^Staff only/ })
+      .click();
     const composeDialog = page.getByRole("dialog", { name: "New staff message" });
     await composeDialog.getByRole("searchbox", { name: "To", exact: true }).fill("grade 6");
     await composeDialog.getByRole("button", { name: /^Grade 6 team/ }).click();
@@ -3944,7 +3948,9 @@ test.describe("Staff Hub", () => {
     await viewAs(page, parent);
     await go(page, "/staff-hub" + link);
     await expect(page.getByText("Staff Hub is for current staff.", { exact: false })).toBeVisible();
-    await expect(button(page, "New message")).toHaveCount(0);
+    await expect(
+      page.getByRole("main").getByRole("button", { name: "New message", exact: true }),
+    ).toHaveCount(0);
   });
 
   test("the principal posts a named lunch poll, votes from activity and resolves then reopens it", async ({

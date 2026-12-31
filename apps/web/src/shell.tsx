@@ -172,7 +172,9 @@ function Menu({ me }: { me: ReturnType<typeof useMe> }) {
     (hasRole(person, "admin") &&
       person.access.some((grant) => grant.abilities.includes("startConversations")));
   const recipients = useRecipients(mayWriteFamily);
-  const family = mayWriteFamily && (recipients.data?.length ?? 0) > 0;
+  const family =
+    mayWriteFamily &&
+    recipients.data?.some(({ students }) => students.some(({ guardians }) => guardians.length > 0));
   const staffOnly = staff && live?.enabled === true;
   const writeFamily = () => {
     setComposing(undefined);

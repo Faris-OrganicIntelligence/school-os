@@ -616,7 +616,7 @@ for (const language of languages) {
     await page.keyboard.press("Escape");
     await expect(preferences).toBeFocused();
     const start = ar ? "رسالة جديدة" : "New message";
-    await action(start).press("Enter");
+    await page.getByRole("main").getByRole("button", { name: start, exact: true }).press("Enter");
     await check(start);
     const to = page.getByRole("searchbox", { name: ar ? "إلى" : "To", exact: true });
     await to.fill("grade 6");

@@ -1,4 +1,4 @@
-﻿import type { RefObject } from "react";
+import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@school-os/ui/components/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@school-os/ui/components/dialog";
