@@ -161,7 +161,7 @@ function Menu({ me }: { me: ReturnType<typeof useMe> }) {
   const search = useRouterState({ select: (state) => state.location.search });
   const [reading, setReading] = useState<string>();
   const watching = pathname === "/staff-hub" ? (reading ?? search.topic) : undefined;
-  const { status: live, reconnecting } = useStaffLive(staff, watching);
+  const { status: live, reconnecting, revoked } = useStaffLive(staff, watching);
   useStaffAlerts(live, watching, search.message);
   const navigate = useNavigate();
   const [composing, setComposing] = useState<"audience" | "staff">();
@@ -181,17 +181,21 @@ function Menu({ me }: { me: ReturnType<typeof useMe> }) {
     void navigate({ to: "/inbox", search: { compose: true } });
   };
   const writeStaff = () => setComposing("staff");
-  const audiencesKnown =
-    (!mayWriteFamily || recipients.isSuccess) && (!staff || live !== undefined);
-  const startMessage = audiencesKnown
-    ? family && staffOnly
+  const familyUnconfirmed = mayWriteFamily && recipients.data === undefined;
+  const staffUnconfirmed = staff && !revoked && live === undefined;
+  const familyUnavailable = familyUnconfirmed && recipients.isError;
+  const staffUnavailable = staffUnconfirmed && reconnecting;
+  const waiting =
+    (familyUnconfirmed && !familyUnavailable) || (staffUnconfirmed && !staffUnavailable);
+  const startMessage = waiting
+    ? undefined
+    : (family && (staffOnly || staffUnavailable)) || (staffOnly && familyUnavailable)
       ? () => setComposing("audience")
       : family
         ? writeFamily
         : staffOnly
           ? writeStaff
-          : undefined
-    : undefined;
+          : undefined;
   const entries = navFor(manifests, me.person);
   // The child on screen, whether the address picks one or the page is about one.
   const { studentId } = useParams({ strict: false });
@@ -263,10 +267,10 @@ function Menu({ me }: { me: ReturnType<typeof useMe> }) {
               <SquarePenIcon aria-hidden />
             </Button>
           )}
-          {composing === "audience" && family && staffOnly && (
+          {composing === "audience" && startMessage && (
             <MessageAudience
-              onFamily={writeFamily}
-              onStaff={writeStaff}
+              onFamily={family ? writeFamily : undefined}
+              onStaff={staffOnly ? writeStaff : undefined}
               onClose={() => setComposing(undefined)}
               trigger={composeButton}
             />

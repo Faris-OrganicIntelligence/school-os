@@ -91,3 +91,32 @@ test("with Staff Hub switched off, the header takes a teacher straight to famili
     await hub(principal, "policy", policy);
   }
 });
+
+test("a family availability failure leaves an explicit staff choice @staffing", async ({ as }) => {
+  const teacher = await as("staff-math", { refused: 500 });
+  await teacher.route("**/rpc/messaging/recipients", (route) => route.fulfill({ status: 500 }));
+  await open(teacher, "/");
+  await teacher
+    .getByRole("banner")
+    .getByRole("button", { name: "New message", exact: true })
+    .click();
+  const audience = teacher.getByRole("dialog", { name: "Who is this for?" });
+  await expect(
+    audience.getByRole("button", { name: /A family.*Unavailable right now/ }),
+  ).toBeDisabled();
+  await audience.getByRole("button", { name: /Staff only/ }).click();
+  await expect(teacher.getByRole("dialog", { name: "New staff message" })).toBeVisible();
+});
+
+test("the office can start a family message from the header chooser @staffing", async ({ as }) => {
+  const office = await as("staff-office");
+  await open(office, "/");
+  await office
+    .getByRole("banner")
+    .getByRole("button", { name: "New message", exact: true })
+    .click();
+  const audience = office.getByRole("dialog", { name: "Who is this for?" });
+  await expect(audience.getByRole("button", { name: /Staff only/ })).toBeEnabled();
+  await audience.getByRole("button", { name: /A family/ }).click();
+  await expect(office.getByRole("form", { name: "New message" })).toBeVisible();
+});

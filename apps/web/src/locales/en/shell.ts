@@ -1,6 +1,7 @@
 // The app shell's own strings. Module and screen strings go in their own file here (ADR 0011).
 export const shell = {
   messageAudience: {
+    unavailable: "Unavailable right now",
     title: "Who is this for?",
     family: "A family",
     familyHint: "Parents of your students will read it",

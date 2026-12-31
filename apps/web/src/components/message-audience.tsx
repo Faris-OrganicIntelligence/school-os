@@ -10,8 +10,8 @@ export function MessageAudience({
   onClose,
 }: {
   trigger: RefObject<HTMLButtonElement | null>;
-  onFamily: () => void;
-  onStaff: () => void;
+  onFamily: (() => void) | undefined;
+  onStaff: (() => void) | undefined;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -32,11 +32,12 @@ export function MessageAudience({
               key={audience}
               variant="outline"
               className="h-auto min-h-12 flex-col items-start gap-1 whitespace-normal py-3 text-start"
+              disabled={!choose}
               onClick={choose}
             >
               {t(`messageAudience.${audience}`)}
               <span className="font-normal text-muted-foreground">
-                {t(`messageAudience.${audience}Hint`)}
+                {choose ? t(`messageAudience.${audience}Hint`) : t("messageAudience.unavailable")}
               </span>
             </Button>
           ))}
