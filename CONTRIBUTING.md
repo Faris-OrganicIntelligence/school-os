@@ -45,7 +45,7 @@ We won't merge a pull request that has a commit without a sign-off. Dependabot's
 
 ## Pull requests
 
-- Before you start on an issue, claim it with `pnpm ticket claim <n> --scope <paths>` so other contributors and agents see it is taken ([issue tracker](docs/agents/issue-tracker.md#claiming-with-pnpm-ticket)).
+- Before you start on an issue, claim it with `pnpm ticket claim <n> --scope <paths>`. It first shows related work and asks whether [this is the same job](docs/branch-workflow.md#same-job) as something that exists; answer with `--same-job`. Build on what is there instead of adding a second solution. The claim is saved on the issue, so other contributors and agents see it is taken ([issue tracker](docs/agents/issue-tracker.md#claiming-with-pnpm-ticket)).
 - Keep each pull request to one change, and run `pnpm check` before you open it. The tests need PostgreSQL ([Run it on the server](docs/development.md#run-it-on-the-server)).
 - Follow [AGENTS.md](AGENTS.md). It holds the working rules for people and AI agents alike.
 - If an AI agent writes your code, read [Contributing with an AI agent](docs/working-with-agents.md). It has prompts to paste.
