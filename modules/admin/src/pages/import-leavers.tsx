@@ -47,6 +47,8 @@ export function MissingStudents({
   const [back, setBack] = useState<{ review: Review; students: Student[] }>();
   const [done, setDone] = useState<GroupLeavingDone>();
   const [lastDay, setLastDay] = useState("");
+  // Made before the press, so a double press is one save to the server and keeps its Undo.
+  const [saveId, setSaveId] = useState(newRequestId);
   // A save with no answer. Sent again with the same ID, the server never does it twice.
   const [unconfirmed, setUnconfirmed] = useState<{
     input: Parameters<typeof save.mutate>[0];
@@ -89,12 +91,13 @@ export function MissingStudents({
         seen: { lastDay: null, reason: null },
       })),
       lastDay,
-      saveId: newRequestId(),
+      saveId,
     };
     const sent = students.filter((s) => choices.includes(s.id));
     save.mutate(input, {
       onSuccess: (result) => {
         setUnconfirmed(undefined);
+        setSaveId(newRequestId());
         setSaved((old) => [...old, ...sent]);
         setSelected([]);
         setDone({ kind: "saved", result });

@@ -169,6 +169,18 @@ describeServer("students missing from a file", () => {
     expect(await lastDays()).toEqual([null, "2026-12-20"]);
   });
 
+  it("saves once when pressed twice at once, and keeps Undo", async () => {
+    const { lastDays } = await open("Tamimi", 10);
+    const save = await findButton(SAVE);
+    // The second press lands before the button can turn itself off.
+    save.click();
+    await click(save);
+    await findText("Last day saved for 2 students");
+    await click(await findButton("Undo"));
+    await findText("Undone for 2 students");
+    expect(await lastDays()).toEqual([null, null]);
+  });
+
   it("sends a save with no answer again without doing it twice, then undoes it for all", async () => {
     const { school, lastDays } = await open("Barakat", 11);
     school.network.lost = "students/setLeavingGroup";
