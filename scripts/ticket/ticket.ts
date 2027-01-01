@@ -50,6 +50,8 @@ export interface GitHub {
   /** Open issues with `label`, in map order when `map` is given. */
   issues(label: string, map?: number): Issue[];
   openPullRequests(): PullRequest[];
+  /** The other open tickets under this ticket's parent. */
+  siblings(issue: number): Pick<Issue, "number" | "title">[];
 }
 
 export type Deps = { github: GitHub; agent: string; branch: string; now: () => Date };
@@ -255,8 +257,11 @@ export function board(deps: Deps, map?: number): Board {
   };
 }
 
+/** A ticket in progress under the same parent: it may be the same job in other files. */
+type Related = { issue: number; title: string; where: string };
+
 export type ClaimResult =
-  | { kind: "claimed"; lease: Lease; warnings: Overlap[] }
+  | { kind: "claimed"; lease: Lease; warnings: Overlap[]; related: Related[] }
   | { kind: "refused"; reason: "already_claimed"; lease: Lease }
   | { kind: "refused"; reason: "open_pr"; pr: string }
   | { kind: "race_lost"; winner: Lease };
@@ -289,6 +294,8 @@ export function claim(deps: Deps, issue: number, scope: string[]): ClaimResult {
   const linked = prs.find((pr) => linkedIssues(pr.body).includes(issue));
   if (linked) return { kind: "refused", reason: "open_pr", pr: linked.url };
 
+  // Before the claim is posted, so that a failed call leaves no claim behind.
+  const siblings = github.siblings(issue);
   const claimedAt = deps.now().toISOString();
   const event = {
     kind: "claim",
@@ -310,13 +317,18 @@ export function claim(deps: Deps, issue: number, scope: string[]): ClaimResult {
   }
   setClaimed(github, issue, true);
   const others = readLeases(deps, openPrs).flatMap((s) =>
-    s.kind === "live" && s.lease.issue !== issue ? [leaseWork(s.lease)] : [],
+    s.kind === "live" && s.lease.issue !== issue ? [s.lease] : [],
   );
   const mine = leaseWork(after.lease);
-  const warnings = overlaps([mine, ...others, ...prs.map(prWork)]).filter(
+  const warnings = overlaps([mine, ...others.map(leaseWork), ...prs.map(prWork)]).filter(
     (o) => o.a === mine.label,
   );
-  return { kind: "claimed", lease: after.lease, warnings };
+  const related = siblings.flatMap(({ number, title }): Related[] => {
+    const pr = prs.find((p) => linkedIssues(p.body).includes(number));
+    const where = pr?.url ?? others.find((l) => l.issue === number)?.branch;
+    return where === undefined ? [] : [{ issue: number, title, where }];
+  });
+  return { kind: "claimed", lease: after.lease, warnings, related };
 }
 
 export class TicketError extends Error {}
