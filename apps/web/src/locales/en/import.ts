@@ -12,14 +12,13 @@ export const importStrings = {
   rosterHelp:
     "Missing students may still attend. Select only students you know have left or are leaving.",
   rosterLastDay: "Last day at school",
-  rosterLeavingEffect:
-    "After the last day, students leave class lists and families stop getting news about them. Their conferences and lunches after that day are cancelled. The teacher and the family are told about each cancelled conference.",
   rosterSave: "Save last day for selected students",
   rosterSaving: "Saving last days…",
-  rosterSaved_one: "Saved the last day for {{count}} student.",
-  rosterSaved_other: "Saved the last day for {{count}} students.",
-  rosterSaveFailed:
-    "Some last days couldn't be confirmed. Check the Students page before trying again.",
+  rosterUnconfirmed:
+    "Couldn't confirm the save, so it may or may not be done. Check again: it is never done twice.",
+  rosterCheckAgain: "Check again",
+  rosterChanged:
+    "Nothing was saved: someone changed one of these students since. Choose the file again to see who is still missing.",
 
   classroom: {
     title: "Import from Google Classroom",

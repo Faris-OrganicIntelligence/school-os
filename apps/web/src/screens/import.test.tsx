@@ -10,9 +10,11 @@ import {
   describeServer,
   fakeSchool,
   findButton,
+  findField,
   findText,
   queryText,
   renderApp,
+  type,
   waitFor,
 } from "../testing/app.tsx";
 
@@ -115,6 +117,71 @@ describeServer("importing students and families", () => {
     );
     await findText("2 rows are ready to import");
     expect(queryText("Match the columns")).toBe(false);
+  });
+});
+
+describeServer("students missing from a file", () => {
+  const SAVE = "Save last day for selected students";
+
+  const box = (name: string) =>
+    waitFor(() => {
+      const label = [...document.querySelectorAll("label")].find((l) => l.textContent === name);
+      return label && document.getElementById(label.htmlFor);
+    }, `the box for ${name}`);
+
+  /** The page with two missing students ticked and a last day typed. Each test has its own grade: they share one school. */
+  async function open(family: string, grade: number) {
+    const school = fakeSchool(DEMO.office);
+    const header = COLUMNS.join(",");
+    const all = Array.from(
+      { length: 12 },
+      (_, n) => `${family}-${n},Missing${n},${family},${grade},,,,`,
+    );
+    await school.client.imports.commit({ csv: [header, ...all].join("\n"), decisions: {} });
+    const { rosterReview } = await school.client.imports.preview({
+      csv: [header, ...all.slice(2)].join("\n"),
+    });
+    const ids = (rosterReview?.kind === "missing" ? rosterReview.students : []).flatMap((s) =>
+      s.familyName === family ? [s.id] : [],
+    );
+    await renderApp("/import", school);
+    await upload(header, all.slice(2));
+    for (const n of [0, 1]) await click(await box(`Missing${n} ${family} (Grade ${grade})`));
+    await type(await findField("Last day at school"), "2026-12-08");
+    await findText("2 students are off class lists and attendance.");
+    const lastDays = async () => {
+      const students = await school.client.students.list({});
+      return ids.map((id) => students.find((s) => s.id === id)?.lastDay ?? null);
+    };
+    return { school, ids, lastDays };
+  }
+
+  it("marks nobody when someone else changed one of them since", async () => {
+    const { ids, lastDays } = await open("Halabi", 12);
+    await fakeSchool(DEMO.principal).client.students.setLeaving({
+      studentId: ids[1]!,
+      lastDay: "2026-12-20",
+    });
+    await click(await findButton(SAVE));
+    await findText("Nothing was saved: someone changed one of these students since.");
+    expect(await lastDays()).toEqual([null, "2026-12-20"]);
+  });
+
+  it("sends a save with no answer again without doing it twice, then undoes it for all", async () => {
+    const { school, lastDays } = await open("Barakat", 11);
+    school.network.lost = "students/setLeavingGroup";
+    await click(await findButton(SAVE));
+    await findText("Couldn't confirm the save");
+    // Nothing can be changed until it is settled.
+    expect((await findField("Last day at school")).hasAttribute("disabled")).toBe(true);
+    school.network.lost = undefined;
+    await click(await findButton("Check again"));
+    await findText("Last day saved for 2 students");
+    expect(await lastDays()).toEqual(["2026-12-08", "2026-12-08"]);
+    await click(await findButton("Undo"));
+    await findText("Undone for 2 students");
+    await box("Missing0 Barakat (Grade 11)");
+    expect(await lastDays()).toEqual([null, null]);
   });
 });
 

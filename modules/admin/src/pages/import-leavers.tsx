@@ -1,13 +1,29 @@
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LastDay, type ImportPreview, type PersonId } from "@school-os/contract";
+import {
+  errorKind,
+  LastDay,
+  newRequestId,
+  type ImportPreview,
+  type PersonId,
+} from "@school-os/contract";
+import {
+  GroupLeavingHappens,
+  GroupLeavingSaved,
+  useGroupLeavingPreview,
+  useSetLeavingGroup,
+  type GroupLeavingDone,
+} from "@school-os/module-roster";
 import { Alert, AlertDescription, AlertTitle } from "@school-os/ui/components/alert";
 import { Button } from "@school-os/ui/components/button";
 import { Checkbox } from "@school-os/ui/components/checkbox";
+import { ErrorText } from "@school-os/ui/components/error-text";
 import { Input } from "@school-os/ui/components/input";
 import { PageSection } from "@school-os/ui/components/page";
 import { useFormat } from "../format.ts";
-import { useMarkImportLeavers } from "../hooks.ts";
+
+/** Answers that mean nothing was saved; any other leaves it unknown. */
+const REFUSALS = new Set(["conflict", "badRequest", "forbidden", "notFound"]);
 
 export function MissingStudents({
   review,
@@ -19,12 +35,19 @@ export function MissingStudents({
   const id = useId();
   const { t } = useTranslation();
   const { gradeName, personName } = useFormat();
-  const mark = useMarkImportLeavers();
+  const save = useSetLeavingGroup();
   const [selected, setSelected] = useState<PersonId[]>([]);
   const [saved, setSaved] = useState<PersonId[]>([]);
+  const [done, setDone] = useState<GroupLeavingDone>();
   const [lastDay, setLastDay] = useState("");
-  const [failed, setFailed] = useState(false);
-  const status = useRef<HTMLOutputElement>(null);
+  // A save with no answer. Sent again with the same ID, the server never does it twice.
+  const [unconfirmed, setUnconfirmed] = useState<Parameters<typeof save.mutate>[0]>();
+
+  const students =
+    review.kind === "missing" ? review.students.filter((s) => !saved.includes(s.id)) : [];
+  const choices = students.filter((s) => selected.includes(s.id)).map((s) => s.id);
+  const valid = LastDay.safeParse(lastDay).success;
+  const preview = useGroupLeavingPreview(choices, valid && !unconfirmed ? lastDay : undefined);
 
   if (review.kind !== "missing")
     return (
@@ -34,35 +57,54 @@ export function MissingStudents({
       </Alert>
     );
 
-  const students = review.students.filter((student) => !saved.includes(student.id));
-  const choices = students.filter((student) => selected.includes(student.id)).map((s) => s.id);
-  const busy = disabled || mark.isPending;
-  const validDate = LastDay.safeParse(lastDay);
+  const busy = disabled || save.isPending;
+  // Until an unconfirmed save is settled, everything stays as it was sent.
+  const locked = busy || unconfirmed !== undefined;
+  const shown = valid && choices.length && !unconfirmed ? preview.data : undefined;
+  const ready = !busy && (unconfirmed !== undefined || shown !== undefined);
+  const submit = () => {
+    if (!ready) return;
+    const input = unconfirmed ?? {
+      students: choices.map((studentId) => ({
+        studentId,
+        seen: { lastDay: null, reason: null },
+      })),
+      lastDay,
+      saveId: newRequestId(),
+    };
+    save.mutate(input, {
+      onSuccess: (result) => {
+        setUnconfirmed(undefined);
+        setSaved((old) => [...old, ...choices]);
+        setSelected([]);
+        setDone({ kind: "saved", result });
+      },
+      onError: (error) => setUnconfirmed(REFUSALS.has(errorKind(error)) ? undefined : input),
+    });
+  };
   return (
     <PageSection
       title={t("import.rosterHeading", { count: review.students.length })}
       description={t("import.rosterHelp")}
     >
+      {done && (
+        <GroupLeavingSaved
+          done={done}
+          disabled={locked}
+          onUndone={(result) => {
+            const undone = done.kind === "saved" ? done.result.saved.map((s) => s.studentId) : [];
+            const kept = result.skipped.map((s) => s.id);
+            setSaved((old) => old.filter((s) => !undone.includes(s) || kept.includes(s)));
+            setDone({ kind: "undone", result });
+          }}
+        />
+      )}
       {students.length > 0 && (
         <form
           className="flex flex-col items-start gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!validDate.success || !choices.length || busy) return;
-            setFailed(false);
-            mark.mutate(
-              { students: choices, lastDay: validDate.data },
-              {
-                onSuccess: (confirmed) => {
-                  setSaved((old) => [...old, ...confirmed]);
-                  setSelected((old) => old.filter((studentId) => !confirmed.includes(studentId)));
-                  setFailed(confirmed.length < choices.length);
-                  // The button goes away with the last saved student.
-                  if (confirmed.length === choices.length) status.current?.focus();
-                },
-                onError: () => setFailed(true),
-              },
-            );
+            submit();
           }}
         >
           <ul className="flex flex-col gap-2">
@@ -73,12 +115,13 @@ export function MissingStudents({
                   <Checkbox
                     id={checkboxId}
                     checked={selected.includes(student.id)}
-                    disabled={busy}
-                    onCheckedChange={(on) =>
+                    disabled={locked}
+                    onCheckedChange={(on) => {
+                      save.reset();
                       setSelected((old) =>
                         on ? [...old, student.id] : old.filter((value) => value !== student.id),
-                      )
-                    }
+                      );
+                    }}
                   />
                   <label htmlFor={checkboxId}>
                     <bdi>{personName(student)}</bdi> ({gradeName(student.gradeLevel)})
@@ -96,23 +139,56 @@ export function MissingStudents({
                 min="2000-01-01"
                 max="2100-12-31"
                 value={lastDay}
-                onChange={(event) => setLastDay(event.target.value)}
-                disabled={busy}
+                onChange={(event) => {
+                  save.reset();
+                  setLastDay(event.target.value);
+                }}
+                disabled={locked}
                 required
               />
-              <p className="text-sm text-muted-foreground">{t("import.rosterLeavingEffect")}</p>
-              <Button type="submit" variant="outline" disabled={busy || !validDate.success}>
-                {t(mark.isPending ? "import.rosterSaving" : "import.rosterSave")}
+              {valid && !unconfirmed && (
+                <section
+                  aria-live="polite"
+                  aria-busy={!shown}
+                  aria-labelledby={`${id}-happens`}
+                  className="flex flex-col gap-1.5"
+                >
+                  <h3 id={`${id}-happens`} className="text-sm font-medium">
+                    {t("students.leaving.happens")}
+                  </h3>
+                  {shown ? (
+                    <GroupLeavingHappens preview={shown} count={choices.length} lastDay={lastDay} />
+                  ) : preview.isError ? (
+                    <ErrorText>{t("students.leaving.noPreview")}</ErrorText>
+                  ) : (
+                    <p className="text-muted-foreground">{t("students.leaving.checking")}</p>
+                  )}
+                </section>
+              )}
+              {save.isError && (
+                <ErrorText>
+                  {t(
+                    unconfirmed
+                      ? "import.rosterUnconfirmed"
+                      : errorKind(save.error) === "conflict"
+                        ? "import.rosterChanged"
+                        : "students.leaving.failed",
+                  )}
+                </ErrorText>
+              )}
+              <Button type="submit" variant="outline" disabled={!ready}>
+                {t(
+                  save.isPending
+                    ? "import.rosterSaving"
+                    : unconfirmed
+                      ? "import.rosterCheckAgain"
+                      : "import.rosterSave",
+                )}
               </Button>
             </>
           )}
         </form>
       )}
-      {/* Always here, so a screen reader hears the result when it appears. */}
-      <output ref={status} tabIndex={-1} className="outline-none">
-        {saved.length > 0 && t("import.rosterSaved", { count: saved.length })}
-      </output>
-      {failed && <p role="alert">{t("import.rosterSaveFailed")}</p>}
     </PageSection>
   );
 }

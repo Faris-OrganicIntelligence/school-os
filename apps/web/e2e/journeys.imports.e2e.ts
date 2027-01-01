@@ -554,7 +554,7 @@ test("the office reviews missing students before marking anyone as leaving @staf
   await expect(office.getByRole("checkbox", { name: /Departing/ })).toHaveCount(0);
   await office.getByRole("button", { name: "Choose another file" }).click();
 
-  await choose(office, "grade-twelve.csv", csv(STUDENTS, ...continuing));
+  await choose(office, "grade-twelve.csv", csv(STUDENTS, ...continuing.slice(1)));
   const missing = office.getByRole("checkbox", { name: `Departing ${f.name} (Grade 12)` });
   await expect(missing).toBeVisible();
   await expect(missing).not.toBeChecked();
@@ -562,18 +562,19 @@ test("the office reviews missing students before marking anyone as leaving @staf
   await expect(
     office.getByRole("button", { name: "Save last day for selected students" }),
   ).toHaveCount(0);
+  // One press marks all of them, and says first what it does beyond this screen.
+  const second = office.getByRole("checkbox", { name: `Continuing0 ${f.name} (Grade 12)` });
   await missing.check();
-  // Said before the button can be pressed: what saving does beyond this screen.
-  await expect(
-    office.getByText(
-      /conferences and lunches after that day are cancelled\. The teacher and the family are told/,
-    ),
-  ).toBeVisible();
+  await second.check();
   await office.getByLabel("Last day at school").fill("2026-12-08");
+  await expect(office.getByRole("heading", { name: "What happens" })).toBeVisible();
+  await expect(
+    office.getByText("From Wednesday, December 9, 2 students are off class lists and attendance."),
+  ).toBeVisible();
   let release: () => void = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   await office.route(
-    "**/rpc/students/setLeaving",
+    "**/rpc/students/setLeavingGroup",
     async (route) => {
       await held;
       await route.continue();
@@ -588,8 +589,18 @@ test("the office reviews missing students before marking anyone as leaving @staf
   } finally {
     release();
   }
-  await expect(office.getByText("Saved the last day for 1 student.")).toBeFocused();
+  await expect(office.getByText("Last day saved for 2 students")).toBeFocused();
   await expect(missing).toHaveCount(0);
+
+  // Undo brings both back to the list, and one of them is marked alone.
+  await office.getByRole("button", { name: "Undo" }).click();
+  await expect(office.getByText("Undone for 2 students")).toBeFocused();
+  await expect(second).not.toBeChecked();
+  await missing.check();
+  await office.getByRole("button", { name: "Save last day for selected students" }).click();
+  await expect(office.getByText("Last day saved for 1 student")).toBeFocused();
+  await expect(missing).toHaveCount(0);
+  await expect(second).toBeVisible();
 
   await office.getByRole("button", { name: "Choose another file" }).click();
   await choose(
@@ -633,7 +644,7 @@ test("the office reviews missing students before marking anyone as leaving @staf
   await principalMissing.check();
   await principal.getByLabel("آخر يوم في المدرسة").fill("2026-12-08");
   await principal.getByRole("button", { name: "حفظ آخر يوم للطلاب المحددين" }).click();
-  await expect(principal.getByText("تم حفظ آخر يوم لطالب واحد.")).toBeVisible();
+  await expect(principal.getByText("حُفظ آخر يوم. عدد الطلاب: 1")).toBeVisible();
   await expect(principalMissing).toHaveCount(0);
 
   const billing = await as("staff-billing");

@@ -1,6 +1,14 @@
 // The app shell's own strings. Module and screen strings go in their own file here (ADR 0011).
 export const shell = {
   common: {
+    messageAudience: {
+      unavailable: "غير متاح الآن",
+      title: "لمن هذه الرسالة؟",
+      family: "إحدى العائلات",
+      familyHint: "سيقرأها أولياء أمور طلابك",
+      staff: "للموظفين فقط",
+      staffHint: "لن تراها العائلات",
+    },
     close: "إغلاق",
     skipToContent: "انتقل إلى المحتوى",
     menu: "القائمة",

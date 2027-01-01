@@ -367,6 +367,32 @@ function useRefreshAll() {
   return () => queryClient.invalidateQueries();
 }
 
+/** What saving `lastDay` for all of them would do. */
+export function useGroupLeavingPreview(studentIds: PersonId[], lastDay: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    ...api.students.leavingGroupPreview.queryOptions({
+      input: { studentIds, lastDay: lastDay ?? "" },
+    }),
+    enabled: lastDay !== undefined && studentIds.length > 0,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+/** One last day for several students: all of them, or nobody. */
+export function useSetLeavingGroup() {
+  const api = useApi();
+  const onSettled = useRefreshAll();
+  return useMutation(api.students.setLeavingGroup.mutationOptions({ onSettled }));
+}
+
+export function useUndoLeavingGroup() {
+  const api = useApi();
+  const onSettled = useRefreshAll();
+  return useMutation(api.students.undoLeavingGroup.mutationOptions({ onSettled }));
+}
+
 export function useSetLeaving() {
   const api = useApi();
   const onSettled = useRefreshAll();

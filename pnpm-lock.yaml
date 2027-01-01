@@ -352,6 +352,9 @@ importers:
       '@school-os/module-gradebook':
         specifier: workspace:*
         version: link:../gradebook
+      '@school-os/module-roster':
+        specifier: workspace:*
+        version: link:../roster
       '@school-os/ui':
         specifier: workspace:*
         version: link:../../packages/ui
