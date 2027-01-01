@@ -126,7 +126,9 @@ describePostgres("documents on PostgreSQL", () => {
       answerBy: "2026-12-15",
       note: "",
     });
-    const childId = (await mother.list()).received.find((s) => s.id === id)!.child.id;
+    const slips = (await mother.list()).received.filter((s) => s.id === id);
+    const childId = slips[0]!.child.id;
+    const siblingId = slips[1]!.child.id;
     const status = async () =>
       (await teacher.list()).sent
         .find((s) => s.id === id)!
@@ -152,6 +154,8 @@ describePostgres("documents on PostgreSQL", () => {
       for (const requireAll of [false, true]) {
         await as(DEMO.principal).documents.setRules({ requireAll });
         await db.delete(tripReply).where(eq(tripReply.slipId, id));
+        // With the sibling settled, only this child's slip could change the number.
+        await mother.answer({ ...answer, childId: siblingId, allow: true });
         const silent = await seen();
         expect(silent.status).toBe("ownChild");
         for (const allow of [true, false]) {
