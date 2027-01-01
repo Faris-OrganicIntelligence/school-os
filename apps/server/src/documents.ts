@@ -177,7 +177,8 @@ async function requestAnswers(context: SignedIn, s: Slip, reminder = false) {
     const { status, missing } = decisions(childId, links, answers, requireAllGuardians);
     if (status === "pending")
       for (const l of missing) {
-        if (!l.receivesNotices) continue;
+        // Nor does their own notice come or stay away with the other guardian's answer.
+        if (!l.receivesNotices || l.id === context.viewer.id) continue;
         notified.set(l.id, childId);
         if (!own.has(childId)) counted.add(l.id);
       }

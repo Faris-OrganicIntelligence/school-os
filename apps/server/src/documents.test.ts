@@ -113,7 +113,7 @@ describePostgres("documents on PostgreSQL", () => {
     const teacher = as("staff-science").documents;
     const mother = as("guardian-32").documents;
     const db = index.schoolDb(dbs.url("a"));
-    const { guardianship, person } = index.schoolSchema;
+    const { guardianship, notice, person, tripReply } = index.schoolSchema;
     const sectionId = (await teacher.list()).sections.find((s) => s.name === "Science 7")!.id;
     const { id } = await teacher.create({
       sectionId,
@@ -131,7 +131,6 @@ describePostgres("documents on PostgreSQL", () => {
       (await teacher.list()).sent
         .find((s) => s.id === id)!
         .students.find((s) => s.student.id === childId)!.status;
-    const before = (await teacher.remind({ id, revision: 1 })).sent;
     expect(await status()).toBe("pending");
     const teacherId = PersonId.parse("staff-science");
     const [link] = await db.select().from(guardianship).where(eq(guardianship.studentId, childId));
@@ -143,13 +142,23 @@ describePostgres("documents on PostgreSQL", () => {
       .where(eq(person.id, teacherId));
     try {
       const answer = { id, revision: 1, childId, signature: "Test Guardian" };
-      const reminded = async () => (await teacher.remind({ id, revision: 1 })).sent;
-      expect(await status()).toBe("ownChild");
-      const unanswered = await reminded();
-      expect(unanswered).toBeLessThanOrEqual(before);
-      await mother.answer({ ...answer, allow: false });
-      expect(await status()).toBe("ownChild");
-      expect(await reminded()).toBe(unanswered);
+      const ownNotices = async () =>
+        (await db.select().from(notice).where(eq(notice.recipientId, teacherId))).length;
+      // All the teacher can see after pressing "Remind families".
+      const seen = async () => {
+        const { sent } = await teacher.remind({ id, revision: 1 });
+        return { sent, notices: await ownNotices(), status: await status() };
+      };
+      for (const requireAll of [false, true]) {
+        await as(DEMO.principal).documents.setRules({ requireAll });
+        await db.delete(tripReply).where(eq(tripReply.slipId, id));
+        const silent = await seen();
+        expect(silent.status).toBe("ownChild");
+        for (const allow of [true, false]) {
+          await mother.answer({ ...answer, allow });
+          expect(await seen()).toEqual(silent);
+        }
+      }
       await teacher.answer({ ...answer, allow: true });
       expect(await status()).toBe("ownChild");
     } finally {
