@@ -21,7 +21,11 @@ const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: true });
 
 async function write(page: Page, to: string, text: string) {
-  await button(page, "New message").first().click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "New message", exact: true })
+    .first()
+    .click();
   const dialog = page.getByRole("dialog", { name: "New message" });
   await dialog.getByRole("searchbox", { name: "To", exact: true }).fill(to);
   await dialog.getByRole("button", { name: new RegExp(to) }).click();
@@ -179,8 +183,9 @@ for (const phone of [false, true])
     await chip("Open");
     await expect(row).toContainText(thanks);
     // Every row has a face, channel conversations too.
-    for (const each of await list.getByRole("button").all())
-      await expect(each.locator('[data-slot="avatar"]')).toHaveCount(1);
+    // Asked of the list as it is, not row by row: other journeys resolve conversations meanwhile.
+    const face = teacher.locator('[data-slot="avatar"]');
+    await expect(list.getByRole("button").filter({ hasNot: face })).toHaveCount(0);
   });
 
 for (const phone of [false, true])

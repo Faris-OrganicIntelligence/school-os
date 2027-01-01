@@ -219,6 +219,16 @@ describePostgres("forbidden calls on PostgreSQL", () => {
         reason: "None given",
         was: null,
       }),
+    "students.leavingGroupPreview": (c) =>
+      c.students.leavingGroupPreview({ studentIds: [DEMO.student612], lastDay: "2026-12-18" }),
+    "students.setLeavingGroup": (c) =>
+      c.students.setLeavingGroup({
+        students: [{ studentId: DEMO.student612, seen: { lastDay: null, reason: null } }],
+        lastDay: "2026-12-18",
+        saveId: crypto.randomUUID(),
+      }),
+    "students.undoLeavingGroup": (c) =>
+      c.students.undoLeavingGroup({ saved: [{ studentId: DEMO.student612, saveId: "none" }] }),
     "core.me": (c) => c.core.me(),
     "core.viewers": "public", // The View as list: development viewers only, empty in production.
     "core.setLanguage": (c) => c.core.setLanguage({ language: "ar" }),
@@ -405,6 +415,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "messaging.threads": (c) => c.messaging.threads(),
     "messaging.inbox": (c) => c.messaging.inbox({}),
     "messaging.history": (c) => c.messaging.history({ threadId: A.thread }),
+    "messaging.canStartFamily": (c) => c.messaging.canStartFamily(),
     "messaging.recipients": (c) => c.messaging.recipients(),
     "messaging.groupRecipients": (c) => c.messaging.groupRecipients({ groupId: "group-reading" }),
     "messaging.start": (c) =>
@@ -1773,6 +1784,33 @@ describePostgres("forbidden calls on PostgreSQL", () => {
           was: "Order",
         }),
     ],
+    "students.leavingGroupPreview": [
+      officeOnly,
+      (c, f) =>
+        c.students.leavingGroupPreview({
+          studentIds: [f.notTaught.student],
+          lastDay: "2026-12-18",
+        }),
+    ],
+    // A stale "seen" and an unknown save: the allowed are refused too, so nothing changes.
+    "students.setLeavingGroup": [
+      officeOnly,
+      (c, f) =>
+        c.students.setLeavingGroup({
+          students: [
+            { studentId: f.notTaught.student, seen: { lastDay: "2001-01-01", reason: null } },
+          ],
+          lastDay: "2026-12-18",
+          saveId: crypto.randomUUID(),
+        }),
+    ],
+    "students.undoLeavingGroup": [
+      officeOnly,
+      (c, f) =>
+        c.students.undoLeavingGroup({
+          saved: [{ studentId: f.notTaught.student, saveId: "none" }],
+        }),
+    ],
     "core.setLanguage": [{ ...everyone, noRole: "yes" }],
     "core.setSingleKeyShortcuts": [everyone],
     "core.setEnterToSend": [everyone],
@@ -2213,6 +2251,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "staffHub.inspect": [{ ...nobody, office: "hidden" }],
     "staffHub.review": [{ ...nobody, office: "hidden" }],
     "staffHub.pulse": [staff],
+    "messaging.canStartFamily": [everyone],
     "messaging.recipients": [everyone],
     "messaging.start": [
       officeOnly,
@@ -2869,6 +2908,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "students.setLeaving": "student.leaving",
     "students.undoLeaving": "student.leaving",
     "students.setNoContact": "student.noContact",
+    "students.leavingGroupPreview": "read",
+    "students.setLeavingGroup": "student.leaving",
+    "students.undoLeavingGroup": "student.leaving",
     "core.setLanguage": "self",
     "core.setSingleKeyShortcuts": "self",
     "core.setEnterToSend": "self",
@@ -2999,6 +3041,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "staffHub.forward": "not-logged",
     "staffHub.inspect": "not-logged",
     "staffHub.review": "not-logged",
+    "messaging.canStartFamily": "read",
     "messaging.recipients": "read",
     "messaging.groupRecipients": "read",
     "messaging.start": "self",
@@ -4073,6 +4116,34 @@ describePostgres("forbidden calls on PostgreSQL", () => {
             reason: "Order on file",
             was: null,
           }),
+        subject: leaver,
+      },
+      "students.setLeavingGroup": {
+        actor: DEMO.office,
+        call: async (c) => {
+          const lastDay = "2027-06-03";
+          const [row] = (await c.students.list({})).filter((r) => r.id === leaver);
+          const seen = { lastDay: row!.lastDay ?? null, reason: row!.reason ?? null };
+          await c.students.setLeavingGroup({
+            students: [{ studentId: leaver, seen }],
+            lastDay,
+            saveId: crypto.randomUUID(),
+          });
+        },
+        subject: leaver,
+      },
+      "students.undoLeavingGroup": {
+        actor: DEMO.office,
+        call: async (c) => {
+          const [row] = (await c.students.list({})).filter((r) => r.id === leaver);
+          const seen = { lastDay: row!.lastDay ?? null, reason: row!.reason ?? null };
+          const { saved } = await c.students.setLeavingGroup({
+            students: [{ studentId: leaver, seen }],
+            lastDay: "2027-06-04",
+            saveId: crypto.randomUUID(),
+          });
+          await c.students.undoLeavingGroup({ saved });
+        },
         subject: leaver,
       },
       "projects.move": {
