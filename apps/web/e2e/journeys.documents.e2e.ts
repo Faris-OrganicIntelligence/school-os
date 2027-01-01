@@ -63,9 +63,13 @@ test("a teacher collects field trip permission for siblings and asks again after
     await expect(slip).toContainText(allow ? "Your answer: Allow" : "Your answer: Don’t allow");
   }
   // The server fails once: the form says so, and nothing covers its button.
-  await mother.route("**/rpc/documents/answer", (route) => route.fulfill({ status: 500 }), {
-    times: 1,
-  });
+  await mother.route(
+    "**/rpc/documents/answer",
+    (route) => route.fulfill({ status: 500, json: {} }),
+    {
+      times: 1,
+    },
+  );
   await answer(mother, "Ismail", true, "Elif Diallo", "fails once");
   await toastGone(mother, "Answer saved"); // It slides over the next child's button.
   await answer(mother, "Idris", false, "Elif Diallo");
