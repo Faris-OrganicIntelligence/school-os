@@ -64,9 +64,11 @@ function reviewRoster(
   const added = new Set(
     students.flatMap((student) => (student.existingId ? [] : nameKey(student))),
   );
-  const missing = covered.filter(
-    (student) => !mentioned.has(student.id) && !added.has(nameKey(student)),
-  );
+  const missing = covered
+    .filter((student) => !mentioned.has(student.id) && !added.has(nameKey(student)))
+    .toSorted(
+      (a, b) => a.familyName.localeCompare(b.familyName) || a.givenName.localeCompare(b.givenName),
+    );
   if (missing.length * 2 > covered.length) return { kind: "incomplete" };
   return missing.length ? { kind: "missing", students: missing } : undefined;
 }

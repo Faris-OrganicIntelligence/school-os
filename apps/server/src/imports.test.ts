@@ -102,6 +102,9 @@ describePostgres("import on PostgreSQL", () => {
     const missing = review.students.find((student) => student.givenName === "Roster0");
     expect(missing?.gradeLevel).toBe(12);
     expect(review.students.every((student) => student.gradeLevel === 12)).toBe(true);
+    // By name, as the Students list has them, and the same after every check.
+    const order = review.students.map((student) => student.familyName);
+    expect(order).toEqual(order.toSorted((a, b) => a.localeCompare(b)));
     expect((await office.imports.preview({ csv: file(grade.slice(0, 1)) })).rosterReview).toEqual({
       kind: "incomplete",
     });
