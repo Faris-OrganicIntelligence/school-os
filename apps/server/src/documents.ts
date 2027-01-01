@@ -85,6 +85,9 @@ async function families(db: SchoolDb, today: string, sectionIds: SectionId[]) {
   );
 }
 type Guardians = Awaited<ReturnType<typeof families>>;
+/** A teacher is only a parent to these: the class's status would tell what the other guardian said. */
+const childrenOf = (viewer: PersonId, links: Guardians) =>
+  new Set(links.filter((l) => l.id === viewer).map((l) => l.studentId));
 async function replies(db: SchoolDb, slips: Slip[]) {
   const rows = await db
     .selectDistinctOn([r.slipId, r.childId, r.guardianId], {
@@ -109,7 +112,7 @@ function decisions(
   links: Guardians,
   answers: Awaited<ReturnType<typeof replies>>,
   requireAll: boolean,
-) {
+): { status: Exclude<SentSlip["students"][number]["status"], "ownChild">; missing: Guardians } {
   const guardians = links.filter((l) => l.studentId === childId);
   const choices = new Map(
     answers.filter((a) => a.childId === childId).map((a) => [a.guardianId, a.allow]),
@@ -117,7 +120,7 @@ function decisions(
   const yes = guardians.some((l) => choices.get(l.id) === true);
   const no = guardians.some((l) => choices.get(l.id) === false);
   const missing = guardians.filter((l) => !choices.has(l.id));
-  const status: SentSlip["students"][number]["status"] = no
+  const status = no
     ? yes
       ? "conflict"
       : "denied"
@@ -128,7 +131,7 @@ function decisions(
 }
 
 async function sent(
-  { db, today }: SignedIn,
+  { db, today, viewer }: SignedIn,
   ids: SectionId[],
   requireAll: boolean,
 ): Promise<SentSlip[]> {
@@ -142,18 +145,21 @@ async function sent(
     .orderBy(p.familyName, p.givenName, p.id);
   const links = await families(db, today, ids);
   const answers = await replies(db, slips);
+  const own = childrenOf(viewer.id, links);
   return slips.map((s) => ({
     ...view(s, today),
     students: roster
       .filter((row) => row.sectionId === s.sectionId)
       .map(({ id, givenName, familyName, arabicName }) => ({
         student: { id, givenName, familyName, arabicName: arabicName ?? undefined },
-        status: decisions(
-          id,
-          links,
-          answers.filter((a) => a.slipId === s.id),
-          requireAll,
-        ).status,
+        status: own.has(id)
+          ? "ownChild"
+          : decisions(
+              id,
+              links,
+              answers.filter((a) => a.slipId === s.id),
+              requireAll,
+            ).status,
       })),
   }));
 }
@@ -164,10 +170,17 @@ async function requestAnswers(context: SignedIn, s: Slip, reminder = false) {
   const answers = reminder ? await replies(db, [s]) : [];
   const { requireAllGuardians } = await school(db);
   const notified = new Map<PersonId, PersonId>();
+  const own = childrenOf(context.viewer.id, links);
+  // The teacher is told a number that their own child's slip never changes.
+  const counted = new Set<PersonId>();
   for (const childId of new Set(links.map((l) => l.studentId))) {
     const { status, missing } = decisions(childId, links, answers, requireAllGuardians);
     if (status === "pending")
-      for (const l of missing) if (l.receivesNotices) notified.set(l.id, childId);
+      for (const l of missing) {
+        if (!l.receivesNotices) continue;
+        notified.set(l.id, childId);
+        if (!own.has(childId)) counted.add(l.id);
+      }
   }
   const byChild = new Map<PersonId, PersonId[]>();
   for (const [guardian, child] of notified)
@@ -183,7 +196,7 @@ async function requestAnswers(context: SignedIn, s: Slip, reminder = false) {
         }),
       ),
     );
-  return { sent: notified.size };
+  return { sent: counted.size };
 }
 
 function details(input: TripDetails, today: string) {

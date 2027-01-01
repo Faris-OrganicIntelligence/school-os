@@ -257,7 +257,11 @@ function Responses({ slip, close }: { slip: SentSlip; close: () => void }) {
               <div key={status}>
                 <dt className="text-sm text-muted-foreground">{t(`documents.status.${status}`)}</dt>
                 <dd className="text-xl font-semibold tabular-nums">
-                  {slip.students.filter((s) => s.status === status).length}
+                  {
+                    slip.students.filter(
+                      (s) => (s.status === "ownChild" ? "conflict" : s.status) === status,
+                    ).length
+                  }
                 </dd>
               </div>
             ))}
@@ -273,7 +277,13 @@ function Responses({ slip, close }: { slip: SentSlip; close: () => void }) {
         </div>
         {!slip.closed && (
           <SheetFooter>
-            {remind.isError && <ErrorText>{t("documents.failed")}</ErrorText>}
+            {remind.isError && (
+              <ErrorText>
+                {t(
+                  errorKind(remind.error) === "conflict" ? "documents.changed" : "documents.failed",
+                )}
+              </ErrorText>
+            )}
             {remind.data && <output>{t("documents.reminded", { count: remind.data.sent })}</output>}
             <Button
               loading={remind.isPending}

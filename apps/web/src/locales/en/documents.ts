@@ -22,6 +22,7 @@ export const documents = {
     denied: "Not allowed",
     pending: "No answer yet",
     conflict: "Ask the office",
+    ownChild: "Your child: ask the office",
   },
   responses: "View responses",
   remind: "Remind families",

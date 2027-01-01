@@ -57,6 +57,7 @@ test("a teacher collects field trip permission for siblings and asks again after
     await send.click();
     if (first) {
       await expect(form.getByText(/^We couldn't confirm this/)).toBeVisible();
+      await expect(page.locator('[data-slot="toast"]')).toHaveCount(0);
       await send.click();
     }
     await expect(toast(page, "Answer saved").last()).toBeVisible();

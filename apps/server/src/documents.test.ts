@@ -109,6 +109,55 @@ describePostgres("documents on PostgreSQL", () => {
     expect((await saved()).at(-1)!.details.place).toBe("New museum");
   });
 
+  it("never tells a teacher what the other guardian of their own child said", async () => {
+    const teacher = as("staff-science").documents;
+    const mother = as("guardian-32").documents;
+    const db = index.schoolDb(dbs.url("a"));
+    const { guardianship, person } = index.schoolSchema;
+    const sectionId = (await teacher.list()).sections.find((s) => s.name === "Science 7")!.id;
+    const { id } = await teacher.create({
+      sectionId,
+      newId: crypto.randomUUID(),
+      title: "Farm trip",
+      place: "Farm",
+      date: "2026-12-17",
+      leavesAt: "09:00",
+      returnsAt: "15:00",
+      answerBy: "2026-12-15",
+      note: "",
+    });
+    const childId = (await mother.list()).received.find((s) => s.id === id)!.child.id;
+    const status = async () =>
+      (await teacher.list()).sent
+        .find((s) => s.id === id)!
+        .students.find((s) => s.student.id === childId)!.status;
+    const before = (await teacher.remind({ id, revision: 1 })).sent;
+    expect(await status()).toBe("pending");
+    const teacherId = PersonId.parse("staff-science");
+    const [link] = await db.select().from(guardianship).where(eq(guardianship.studentId, childId));
+    const roles = (await db.select().from(person).where(eq(person.id, teacherId)))[0]!.roles;
+    await db.insert(guardianship).values({ ...link!, id: "own-child", guardianId: teacherId });
+    await db
+      .update(person)
+      .set({ roles: [...roles, "parent"] })
+      .where(eq(person.id, teacherId));
+    try {
+      const answer = { id, revision: 1, childId, signature: "Test Guardian" };
+      const reminded = async () => (await teacher.remind({ id, revision: 1 })).sent;
+      expect(await status()).toBe("ownChild");
+      const unanswered = await reminded();
+      expect(unanswered).toBeLessThanOrEqual(before);
+      await mother.answer({ ...answer, allow: false });
+      expect(await status()).toBe("ownChild");
+      expect(await reminded()).toBe(unanswered);
+      await teacher.answer({ ...answer, allow: true });
+      expect(await status()).toBe("ownChild");
+    } finally {
+      await db.delete(guardianship).where(eq(guardianship.id, "own-child"));
+      await db.update(person).set({ roles }).where(eq(person.id, teacherId));
+    }
+  });
+
   it("keeps one slip and asks families once when the same new slip is sent again", async () => {
     const teacher = as("staff-science").documents;
     const db = index.schoolDb(dbs.url("a"));

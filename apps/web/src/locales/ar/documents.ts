@@ -22,6 +22,7 @@ export const documents = {
     denied: "غير مسموح",
     pending: "لم تصل إجابة بعد",
     conflict: "راجع الإدارة",
+    ownChild: "طفلك: راجع الإدارة",
   },
   responses: "اعرض الإجابات",
   remind: "ذكّر الأسر",

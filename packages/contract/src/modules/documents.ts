@@ -21,7 +21,11 @@ const Student = Person.pick({ id: true, givenName: true, familyName: true, arabi
 const Answer = z.object({ allow: z.boolean(), signature: z.string().trim().min(1).max(160) });
 const SentSlip = Slip.extend({
   students: z.array(
-    z.object({ student: Student, status: z.enum(["allowed", "denied", "pending", "conflict"]) }),
+    z.object({
+      student: Student,
+      // `ownChild`: the teacher is this child's guardian, so they aren't told where the slip stands.
+      status: z.enum(["allowed", "denied", "pending", "conflict", "ownChild"]),
+    }),
   ),
 });
 export type SentSlip = z.infer<typeof SentSlip>;

@@ -34,7 +34,7 @@ export function useAnswerSlip() {
 }
 export function useRemind() {
   const api = useApi();
-  return useMutation(api.documents.remind.mutationOptions({ meta }));
+  return useMutation(api.documents.remind.mutationOptions({ meta, onSettled: useRefresh() }));
 }
 export function useSetRules() {
   const api = useApi();
