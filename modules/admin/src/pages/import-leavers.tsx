@@ -48,14 +48,18 @@ export function MissingStudents({
   const [done, setDone] = useState<GroupLeavingDone>();
   const [lastDay, setLastDay] = useState("");
   // A save with no answer. Sent again with the same ID, the server never does it twice.
-  const [unconfirmed, setUnconfirmed] = useState<Parameters<typeof save.mutate>[0]>();
+  const [unconfirmed, setUnconfirmed] = useState<{
+    input: Parameters<typeof save.mutate>[0];
+    students: Student[];
+  }>();
 
   const missing = [
     ...new Map(
       [
         ...(review?.kind === "missing" ? review.students : []),
-        ...(back && back.review === review ? back.students : []),
+        ...(back && (!review || back.review === review) ? back.students : []),
         ...saved,
+        ...(unconfirmed?.students ?? []),
       ].map((s) => [s.id, s]),
     ).values(),
   ];
@@ -79,7 +83,7 @@ export function MissingStudents({
   const ready = !busy && (unconfirmed !== undefined || shown !== undefined);
   const submit = () => {
     if (!ready) return;
-    const input = unconfirmed ?? {
+    const input = unconfirmed?.input ?? {
       students: choices.map((studentId) => ({
         studentId,
         seen: { lastDay: null, reason: null },
@@ -87,14 +91,16 @@ export function MissingStudents({
       lastDay,
       saveId: newRequestId(),
     };
+    const sent = students.filter((s) => choices.includes(s.id));
     save.mutate(input, {
       onSuccess: (result) => {
         setUnconfirmed(undefined);
-        setSaved((old) => [...old, ...students.filter((s) => choices.includes(s.id))]);
+        setSaved((old) => [...old, ...sent]);
         setSelected([]);
         setDone({ kind: "saved", result });
       },
-      onError: (error) => setUnconfirmed(REFUSALS.has(errorKind(error)) ? undefined : input),
+      onError: (error) =>
+        setUnconfirmed(REFUSALS.has(errorKind(error)) ? undefined : { input, students: sent }),
     });
   };
   return (

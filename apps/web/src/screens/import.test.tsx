@@ -175,12 +175,14 @@ describeServer("students missing from a file", () => {
     // Nothing can be changed until it is settled.
     expect((await findField("Last day at school")).hasAttribute("disabled")).toBe(true);
     school.network.lost = undefined;
+    // Saved after all, so the next check no longer names them: they stay until it is settled.
+    await click(await findButton("Check what will happen"));
+    await findText("What the import will do");
+    await box("Missing0 Barakat (Grade 11)");
     await click(await findButton("Check again"));
     await findText("Last day saved for 2 students");
     expect(await lastDays()).toEqual(["2026-12-08", "2026-12-08"]);
-    // The next check no longer names them, and a lost answer to Undo is sent again too.
-    await click(await findButton("Check what will happen"));
-    await findText("What the import will do");
+    // A lost answer to Undo is sent again too.
     school.network.lost = "students/undoLeavingGroup";
     await click(await findButton("Undo"));
     await findText("Couldn't confirm the undo.");
