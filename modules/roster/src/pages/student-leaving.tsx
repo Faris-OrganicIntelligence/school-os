@@ -22,10 +22,10 @@ import { useLeavingPreview, useMe, useSetLeaving, useUndoLeaving } from "../hook
 type Done = { text: string; lines: string[]; saveId?: string | undefined };
 
 /** "Friday, December 18", with the year when it isn't this one. */
-const day = (iso: string, today: string) =>
+export const day = (iso: string, today: string) =>
   iso.slice(0, 4) === today.slice(0, 4) ? longDate(iso) : mediumDate(iso);
 
-function useBookingText() {
+export function useBookingText() {
   const { t } = useTranslation();
   const today = useMe().today;
   return (b: LeavingBooking) =>
