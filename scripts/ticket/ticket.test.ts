@@ -24,6 +24,7 @@ function fakeGitHub(start: Date) {
   const claimed = new Set<number>();
   const ready: Issue[] = [];
   const prs: PullRequest[] = [];
+  const siblings: Issue[] = [];
   const hooks: { beforePost?: (issue: number) => void } = {};
   const post = (issue: number, body: string): Comment => {
     const comment = { id: nextId++, body, createdAt: new Date(clock).toISOString() };
@@ -54,6 +55,7 @@ function fakeGitHub(start: Date) {
         ? [...claimed].map((number) => ({ number, title: "", assignees: 1, openBlockers: 0 }))
         : ready.map((i) => ({ ...i, assignees: claimed.has(i.number) ? 1 : i.assignees })),
     openPullRequests: () => prs,
+    siblings: () => siblings,
   };
   return {
     github,
@@ -61,6 +63,7 @@ function fakeGitHub(start: Date) {
     claimed,
     ready,
     prs,
+    siblings,
     hooks,
     advance: (ms: number) => void (clock += ms),
     now: () => new Date(clock),
@@ -179,6 +182,24 @@ describe("pnpm ticket", () => {
       ],
     });
     expect(board(gh.deps("a")).overlaps).toHaveLength(2);
+  });
+
+  it("names work in progress under the same parent, even in other files", () => {
+    const gh = fakeGitHub(new Date("2026-12-10T10:00:00Z"));
+    gh.siblings.push(
+      { number: 1, title: "has a PR", assignees: 0, openBlockers: 0 },
+      { number: 2, title: "claimed", assignees: 0, openBlockers: 0 },
+      { number: 3, title: "not started", assignees: 0, openBlockers: 0 },
+    );
+    gh.prs.push({ number: 50, url: "u50", title: "", body: "Closes #1", files: ["docs/a.md"] });
+    claim(gh.deps("a"), 2, ["modules/roster"]);
+    expect(claim(gh.deps("b"), 4, ["modules/admin"])).toMatchObject({
+      warnings: [],
+      related: [
+        { issue: 1, where: "u50" },
+        { issue: 2, where: "feat/a" },
+      ],
+    });
   });
 
   it("matches paths by folder, not by prefix text", () => {

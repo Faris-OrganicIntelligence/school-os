@@ -103,6 +103,10 @@ function run(): number {
           emit(result, () => {
             out(`Claimed #${result.lease.issue} until ${result.lease.expiresAt}.`);
             for (const w of result.warnings) out(`Warning: overlaps ${overlapLine(w)}`);
+            for (const r of result.related)
+              out(
+                `Same parent, in progress: #${r.issue} ${r.title} (${r.where}). Is it the same job?`,
+              );
           });
           return 0;
         case "refused":
