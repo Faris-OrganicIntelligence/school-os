@@ -13,10 +13,6 @@ export const importStrings = {
     "Missing students may still attend. Select only students you know have left or are leaving.",
   rosterLastDay: "Last day at school",
   rosterSave: "Save last day for selected students",
-  rosterSaving: "Saving last days…",
-  rosterUnconfirmed:
-    "Couldn't confirm the save, so it may or may not be done. Check again: it is never done twice.",
-  rosterCheckAgain: "Check again",
   rosterChanged:
     "Nothing was saved: someone changed one of these students since. Choose the file again to see who is still missing.",
 

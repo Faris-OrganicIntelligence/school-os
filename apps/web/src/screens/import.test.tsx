@@ -189,6 +189,10 @@ describeServer("students missing from a file", () => {
     // Nothing can be changed until it is settled.
     expect((await findField("Last day at school")).hasAttribute("disabled")).toBe(true);
     school.network.lost = undefined;
+    // Another page would drop the answer and its Undo, so it asks first.
+    [...document.querySelectorAll("a")].find((a) => a.textContent?.trim() === "Lunch")?.click();
+    await findText("Leave before the save is confirmed?");
+    await click(await findButton("Stay"));
     // Saved after all, so the next check no longer names them: they stay until it is settled.
     // The page lets go of this button a moment after it shows the message above.
     const check = () => buttons("Check what will happen").find((b) => !b.hasAttribute("disabled"));

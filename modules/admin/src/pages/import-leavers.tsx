@@ -1,17 +1,12 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  errorKind,
-  LastDay,
-  newRequestId,
-  type ImportPreview,
-  type PersonId,
-} from "@school-os/contract";
+import { errorKind, LastDay, type ImportPreview, type PersonId } from "@school-os/contract";
 import {
   GroupLeavingHappens,
   GroupLeavingSaved,
+  GroupLeavingStay,
   useGroupLeavingPreview,
-  useSetLeavingGroup,
+  useGroupLeavingSave,
   type GroupLeavingDone,
 } from "@school-os/module-roster";
 import { Alert, AlertDescription, AlertTitle } from "@school-os/ui/components/alert";
@@ -25,9 +20,6 @@ import { useFormat } from "../format.ts";
 type Review = ImportPreview["rosterReview"];
 type Student = Extract<Review, { kind: "missing" }>["students"][number];
 
-/** Answers that mean nothing was saved; any other leaves it unknown. */
-const REFUSALS = new Set(["conflict", "badRequest", "forbidden", "notFound"]);
-
 export function MissingStudents({
   review,
   disabled,
@@ -39,7 +31,6 @@ export function MissingStudents({
   const id = useId();
   const { t } = useTranslation();
   const { gradeName, personName } = useFormat();
-  const save = useSetLeavingGroup();
   const [selected, setSelected] = useState<PersonId[]>([]);
   // The next check leaves out whoever has a last day by then, so their names and Undo stay here.
   const [saved, setSaved] = useState<Student[]>([]);
@@ -47,13 +38,12 @@ export function MissingStudents({
   const [back, setBack] = useState<{ review: Review; students: Student[] }>();
   const [done, setDone] = useState<GroupLeavingDone>();
   const [lastDay, setLastDay] = useState("");
-  // Made before the press, so a double press is one save to the server and keeps its Undo.
-  const [saveId, setSaveId] = useState(newRequestId);
-  // A save with no answer. Sent again with the same ID, the server never does it twice.
-  const [unconfirmed, setUnconfirmed] = useState<{
-    input: Parameters<typeof save.mutate>[0];
-    students: Student[];
-  }>();
+  const save = useGroupLeavingSave<Student>((result, sent) => {
+    setSaved((old) => [...old, ...sent]);
+    setSelected([]);
+    setDone({ kind: "saved", result });
+  });
+  const { unconfirmed } = save;
 
   const missing = [
     ...new Map(
@@ -61,7 +51,7 @@ export function MissingStudents({
         ...(review?.kind === "missing" ? review.students : []),
         ...(back && (!review || back.review === review) ? back.students : []),
         ...saved,
-        ...(unconfirmed?.students ?? []),
+        ...(save.sent?.students ?? []),
       ].map((s) => [s.id, s]),
     ).values(),
   ];
@@ -78,33 +68,27 @@ export function MissingStudents({
   );
   if (!missing.length && !done) return warning || null;
 
-  const busy = disabled || save.isPending;
+  const busy = disabled || save.saving;
   // Until an unconfirmed save is settled, everything stays as it was sent.
-  const locked = busy || unconfirmed !== undefined;
-  const shown = valid && choices.length && !unconfirmed ? preview.data : undefined;
-  const ready = !busy && (unconfirmed !== undefined || shown !== undefined);
+  const locked = busy || unconfirmed;
+  const shown = valid && choices.length > 0 && preview.data !== undefined;
+  const ready = !busy && (unconfirmed || shown);
   const submit = () => {
     if (!ready) return;
-    const input = unconfirmed?.input ?? {
-      students: choices.map((studentId) => ({
-        studentId,
-        seen: { lastDay: null, reason: null },
-      })),
-      lastDay,
-      saveId,
-    };
-    const sent = students.filter((s) => choices.includes(s.id));
-    save.mutate(input, {
-      onSuccess: (result) => {
-        setUnconfirmed(undefined);
-        setSaveId(newRequestId());
-        setSaved((old) => [...old, ...sent]);
-        setSelected([]);
-        setDone({ kind: "saved", result });
+    if (unconfirmed) {
+      save.again();
+      return;
+    }
+    save.send(
+      {
+        students: choices.map((studentId) => ({
+          studentId,
+          seen: { lastDay: null, reason: null },
+        })),
+        lastDay,
       },
-      onError: (error) =>
-        setUnconfirmed(REFUSALS.has(errorKind(error)) ? undefined : { input, students: sent }),
-    });
+      students.filter((s) => choices.includes(s.id)),
+    );
   };
   return (
     <PageSection
@@ -112,6 +96,7 @@ export function MissingStudents({
       description={t("import.rosterHelp")}
     >
       {warning}
+      <GroupLeavingStay leaving={save.leaving} />
       {done && (
         <GroupLeavingSaved
           done={done}
@@ -148,7 +133,7 @@ export function MissingStudents({
                     checked={selected.includes(student.id)}
                     disabled={locked}
                     onCheckedChange={(on) => {
-                      save.reset();
+                      save.clearError();
                       setSelected((old) =>
                         on ? [...old, student.id] : old.filter((value) => value !== student.id),
                       );
@@ -171,47 +156,25 @@ export function MissingStudents({
                 max="2100-12-31"
                 value={lastDay}
                 onChange={(event) => {
-                  save.reset();
+                  save.clearError();
                   setLastDay(event.target.value);
                 }}
                 disabled={locked}
                 required
               />
               {valid && !unconfirmed && (
-                <section
-                  aria-live="polite"
-                  aria-busy={!shown}
-                  aria-labelledby={`${id}-happens`}
-                  className="flex flex-col gap-1.5"
-                >
-                  <h3 id={`${id}-happens`} className="text-sm font-medium">
-                    {t("students.leaving.happens")}
-                  </h3>
-                  {shown ? (
-                    <GroupLeavingHappens preview={shown} count={choices.length} lastDay={lastDay} />
-                  ) : preview.isError ? (
-                    <>
-                      <ErrorText>{t("students.leaving.noPreview")}</ErrorText>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="self-start"
-                        disabled={preview.isFetching}
-                        onClick={() => void preview.refetch()}
-                      >
-                        {t("queryError.retry")}
-                      </Button>
-                    </>
-                  ) : (
-                    <p className="text-muted-foreground">{t("students.leaving.checking")}</p>
-                  )}
-                </section>
+                <GroupLeavingHappens
+                  heading="h3"
+                  preview={preview}
+                  count={choices.length}
+                  lastDay={lastDay}
+                />
               )}
-              {save.isError && (
+              {save.error && (
                 <ErrorText>
                   {t(
                     unconfirmed
-                      ? "import.rosterUnconfirmed"
+                      ? "students.group.unconfirmed"
                       : errorKind(save.error) === "conflict"
                         ? "import.rosterChanged"
                         : "students.leaving.failed",
@@ -220,10 +183,10 @@ export function MissingStudents({
               )}
               <Button type="submit" variant="outline" disabled={!ready}>
                 {t(
-                  save.isPending
-                    ? "import.rosterSaving"
+                  save.saving
+                    ? "students.group.saving"
                     : unconfirmed
-                      ? "import.rosterCheckAgain"
+                      ? "students.group.checkAgain"
                       : "import.rosterSave",
                 )}
               </Button>

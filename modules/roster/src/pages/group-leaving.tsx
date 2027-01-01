@@ -1,7 +1,7 @@
 // What one last day for several students does, before and after the save. Shared by every screen
 // that sets one (issues 949 and 950), so they say the same and undo the same.
 import { Undo2Icon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   GroupLeavingPreview,
@@ -10,10 +10,23 @@ import type {
   StudentBooking,
 } from "@school-os/contract";
 import { Button } from "@school-os/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@school-os/ui/components/dialog";
 import { ErrorText } from "@school-os/ui/components/error-text";
 import { firstName, personName } from "@school-os/ui/lib/format";
 
-import { useMe, useUndoLeavingGroup } from "../hooks.ts";
+import {
+  useMe,
+  useUndoLeavingGroup,
+  type useGroupLeavingPreview,
+  type useGroupLeavingSave,
+} from "../hooks.ts";
 import { day, useBookingText } from "./student-leaving.tsx";
 
 export type GroupLeavingDone =
@@ -73,15 +86,63 @@ function Bookings({
   );
 }
 
-/** What saving `lastDay` for `count` students will do. */
+/** What saving `lastDay` for `count` students will do, or that it can't be told yet. */
 export function GroupLeavingHappens({
+  preview,
+  heading: Heading,
+  ...what
+}: {
+  preview: ReturnType<typeof useGroupLeavingPreview>;
+  heading: "h2" | "h3";
+  count: number;
+  lastDay: string;
+  /** More lines, about what this screen replaces. */
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  return (
+    <section
+      aria-live="polite"
+      aria-busy={!preview.data}
+      aria-labelledby={id}
+      className="flex flex-col gap-1.5"
+    >
+      <Heading id={id} className="text-sm font-medium">
+        {t("students.leaving.happens")}
+      </Heading>
+      {preview.data ? (
+        <Happens preview={preview.data} {...what} />
+      ) : preview.isError ? (
+        <>
+          <ErrorText>{t("students.leaving.noPreview")}</ErrorText>
+          <Button
+            type="button"
+            variant="outline"
+            className="self-start"
+            disabled={preview.isFetching}
+            onClick={() => void preview.refetch()}
+          >
+            {t("queryError.retry")}
+          </Button>
+        </>
+      ) : (
+        <p className="text-muted-foreground">{t("students.leaving.checking")}</p>
+      )}
+    </section>
+  );
+}
+
+function Happens({
   preview,
   count,
   lastDay,
+  children,
 }: {
   preview: GroupLeavingPreview;
   count: number;
   lastDay: string;
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const list = useList();
@@ -102,6 +163,7 @@ export function GroupLeavingHappens({
           day: day(gone.toISOString().slice(0, 10), today),
         })}
       </li>
+      {children}
       {preview.stops.length > 0 && (
         <Counted
           summary={t("students.group.stops", { count: preview.stops.length })}
@@ -128,14 +190,45 @@ export function GroupLeavingHappens({
   );
 }
 
+/** Asks before leaving a page whose save is running or has no answer yet. */
+export function GroupLeavingStay({
+  leaving,
+}: {
+  leaving: ReturnType<typeof useGroupLeavingSave>["leaving"];
+}) {
+  const { t } = useTranslation();
+  if (leaving.status !== "blocked") return null;
+  return (
+    <Dialog open onOpenChange={(open) => !open && leaving.reset()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("students.group.leavePage")}</DialogTitle>
+          <DialogDescription>{t("students.group.leavePageHelp")}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={leaving.proceed}>
+            {t("students.group.leave")}
+          </Button>
+          <Button type="button" onClick={leaving.reset}>
+            {t("students.group.stay")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** What the last save did, with its Undo. Takes the focus when it changes: the pressed button is gone. */
 export function GroupLeavingSaved({
   done,
   disabled,
+  seen = false,
   onUndone,
 }: {
   done: GroupLeavingDone;
   disabled?: boolean;
+  /** Shown before, so it leaves the focus alone. */
+  seen?: boolean;
   onUndone: (result: GroupUndoResult) => void;
 }) {
   const { t } = useTranslation();
@@ -143,8 +236,8 @@ export function GroupLeavingSaved({
   const undo = useUndoLeavingGroup();
   const status = useRef<HTMLOutputElement>(null);
   useEffect(() => {
-    if (done) status.current?.focus();
-  }, [done]);
+    if (done && !seen) status.current?.focus();
+  }, [done, seen]);
   // Changed since the save, so left as they are.
   const left = done.kind === "undone" ? done.result.skipped : done.result.changedSince;
   const count =

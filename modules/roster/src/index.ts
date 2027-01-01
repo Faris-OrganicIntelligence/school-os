@@ -3,13 +3,14 @@ export {
   preloadAssignments,
   preloadClass,
   useGroupLeavingPreview,
-  useSetLeavingGroup,
+  useGroupLeavingSave,
 } from "./hooks.ts";
 export { AnnouncementsPage } from "./pages/announcements.tsx";
 export { AssignmentsPage } from "./pages/assignments.tsx";
 export {
   GroupLeavingHappens,
   GroupLeavingSaved,
+  GroupLeavingStay,
   type GroupLeavingDone,
 } from "./pages/group-leaving.tsx";
 export { GradePage } from "./pages/grade.tsx";
