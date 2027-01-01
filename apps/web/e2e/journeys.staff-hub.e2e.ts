@@ -183,8 +183,9 @@ for (const phone of [false, true])
     await chip("Open");
     await expect(row).toContainText(thanks);
     // Every row has a face, channel conversations too.
-    for (const each of await list.getByRole("button").all())
-      await expect(each.locator('[data-slot="avatar"]')).toHaveCount(1);
+    // Asked of the list as it is, not row by row: other journeys resolve conversations meanwhile.
+    const face = teacher.locator('[data-slot="avatar"]');
+    await expect(list.getByRole("button").filter({ hasNot: face })).toHaveCount(0);
   });
 
 for (const phone of [false, true])
