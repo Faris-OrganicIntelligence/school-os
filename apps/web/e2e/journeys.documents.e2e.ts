@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { open, test, toast } from "./people.ts";
+import { open, test, toast, toastGone } from "./people.ts";
 
 test("a teacher collects field trip permission for siblings and asks again after a change", async ({
   as,
@@ -37,21 +37,37 @@ test("a teacher collects field trip permission for siblings and asks again after
   const responses = sent.getByRole("button", { name: "View responses" });
   await expect(responses).toBeVisible();
 
-  const mother = await as("guardian-32", { phone: true });
+  const mother = await as("guardian-32", { phone: true, refused: 500 });
   await open(mother, "/");
-  await mother.getByRole("link", { name: "Review permission slip" }).click();
-  async function answer(page: Page, child: string, allow: boolean, name: string) {
+  await mother.getByRole("link", { name: "Answer slip" }).click();
+  async function answer(
+    page: Page,
+    child: string,
+    allow: boolean,
+    name: string,
+    first?: "fails once",
+  ) {
     const slip = page.getByRole("listitem").filter({ hasText: trip }).filter({ hasText: child });
     await slip.getByRole("button", { name: /^(Change answer|Answer)$/ }).click();
     const form = page.getByRole("dialog");
     await expect(form).toContainText("Bring a packed lunch.");
     await form.getByRole("radio", { name: allow ? /^Allow$/ : /^Don.t allow$/ }).check();
     await form.getByLabel("Full name").fill(name);
-    await form.getByRole("button", { name: "Send answer" }).click();
+    const send = form.getByRole("button", { name: "Send answer" });
+    await send.click();
+    if (first) {
+      await expect(form.getByText(/^We couldn't confirm this/)).toBeVisible();
+      await send.click();
+    }
     await expect(toast(page, "Answer saved").last()).toBeVisible();
     await expect(slip).toContainText(allow ? "Your answer: Allow" : "Your answer: Don’t allow");
   }
-  await answer(mother, "Ismail", true, "Elif Diallo");
+  // The server fails once: the form says so, and nothing covers its button.
+  await mother.route("**/rpc/documents/answer", (route) => route.fulfill({ status: 500 }), {
+    times: 1,
+  });
+  await answer(mother, "Ismail", true, "Elif Diallo", "fails once");
+  await toastGone(mother, "Answer saved"); // It slides over the next child's button.
   await answer(mother, "Idris", false, "Elif Diallo");
   await open(teacher, "/documents");
   await responses.click();
@@ -80,7 +96,7 @@ test("a teacher collects field trip permission for siblings and asks again after
   await expect(student("Ismail")).toContainText("No answer yet");
   await expect(student("Idris")).toContainText("No answer yet");
   await open(mother, "/");
-  await expect(mother.getByRole("link", { name: "Review permission slip" })).toBeVisible();
+  await expect(mother.getByRole("link", { name: "Answer slip" })).toBeVisible();
 
   const principal = await as("staff-principal");
   await open(principal, "/documents");

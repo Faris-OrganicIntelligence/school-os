@@ -107,7 +107,7 @@ export function TripEditor({
               {(["leavesAt", "returnsAt"] as const).map((name) => (
                 <form.Control key={name} name={name}>
                   {({ error }) => (
-                    <Field>
+                    <Field data-invalid={!!error}>
                       <FieldLabel htmlFor={name}>{t(`documents.${name}`)}</FieldLabel>
                       <Input
                         type="time"

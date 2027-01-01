@@ -9,6 +9,8 @@ export function useMe() {
   const api = useApi();
   return useQuery(api.core.me.queryOptions());
 }
+// Each form shows its own error beside its button, which the general error pop-up would cover.
+const meta = { reportsItself: true };
 function useRefresh() {
   const api = useApi();
   const client = useQueryClient();
@@ -20,21 +22,21 @@ function useRefresh() {
 }
 export function useCreateSlip() {
   const api = useApi();
-  return useMutation(api.documents.create.mutationOptions({ onSettled: useRefresh() }));
+  return useMutation(api.documents.create.mutationOptions({ meta, onSettled: useRefresh() }));
 }
 export function useReviseSlip() {
   const api = useApi();
-  return useMutation(api.documents.revise.mutationOptions({ onSettled: useRefresh() }));
+  return useMutation(api.documents.revise.mutationOptions({ meta, onSettled: useRefresh() }));
 }
 export function useAnswerSlip() {
   const api = useApi();
-  return useMutation(api.documents.answer.mutationOptions({ onSettled: useRefresh() }));
+  return useMutation(api.documents.answer.mutationOptions({ meta, onSettled: useRefresh() }));
 }
 export function useRemind() {
   const api = useApi();
-  return useMutation(api.documents.remind.mutationOptions());
+  return useMutation(api.documents.remind.mutationOptions({ meta }));
 }
 export function useSetRules() {
   const api = useApi();
-  return useMutation(api.documents.setRules.mutationOptions({ onSettled: useRefresh() }));
+  return useMutation(api.documents.setRules.mutationOptions({ meta, onSettled: useRefresh() }));
 }

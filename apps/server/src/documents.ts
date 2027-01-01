@@ -7,19 +7,12 @@ import {
   TripDetails,
 } from "@school-os/contract";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import {
-  atSchool,
-  authed,
-  can,
-  memberOn,
-  mustExist,
-  sectionIdsOf,
-  type SignedIn,
-} from "./access.ts";
+import { authed, can, memberOn, mustExist, sectionIdsOf, type SignedIn } from "./access.ts";
 import * as audit from "./audit.ts";
 import { school } from "./clock.ts";
 import { schoolSchema as t, type SchoolDb } from "./db/index.ts";
 import { noticeText } from "./notice-text.ts";
+import { guardianLinks } from "./notifications.ts";
 
 type Slip = typeof t.tripSlip.$inferSelect;
 const g = t.guardianship,
@@ -82,13 +75,14 @@ async function received({ db, today, viewer }: SignedIn): Promise<ReceivedSlip[]
 
 // Only current guardians count. Notice preferences affect delivery, never permission to sign.
 async function families(db: SchoolDb, today: string, sectionIds: SectionId[]) {
-  const links = await db
-    .select({ guardianId: g.guardianId, childId: g.studentId, notify: g.receivesNotices })
-    .from(g)
-    .innerJoin(p, eq(p.id, g.guardianId))
-    .innerJoin(m, eq(m.personId, g.studentId))
-    .where(and(inArray(m.sectionId, sectionIds), currentStudent(today), atSchool(today)));
-  return links;
+  const students = await db
+    .selectDistinct({ id: m.personId })
+    .from(m)
+    .where(and(inArray(m.sectionId, sectionIds), currentStudent(today)));
+  return guardianLinks(
+    db,
+    students.map((s) => s.id),
+  );
 }
 type Guardians = Awaited<ReturnType<typeof families>>;
 async function replies(db: SchoolDb, slips: Slip[]) {
@@ -116,13 +110,13 @@ function decisions(
   answers: Awaited<ReturnType<typeof replies>>,
   requireAll: boolean,
 ) {
-  const guardians = links.filter((l) => l.childId === childId);
+  const guardians = links.filter((l) => l.studentId === childId);
   const choices = new Map(
     answers.filter((a) => a.childId === childId).map((a) => [a.guardianId, a.allow]),
   );
-  const yes = guardians.some((l) => choices.get(l.guardianId) === true);
-  const no = guardians.some((l) => choices.get(l.guardianId) === false);
-  const missing = guardians.filter((l) => !choices.has(l.guardianId));
+  const yes = guardians.some((l) => choices.get(l.id) === true);
+  const no = guardians.some((l) => choices.get(l.id) === false);
+  const missing = guardians.filter((l) => !choices.has(l.id));
   const status: SentSlip["students"][number]["status"] = no
     ? yes
       ? "conflict"
@@ -170,10 +164,10 @@ async function requestAnswers(context: SignedIn, s: Slip, reminder = false) {
   const answers = reminder ? await replies(db, [s]) : [];
   const { requireAllGuardians } = await school(db);
   const notified = new Map<PersonId, PersonId>();
-  for (const childId of new Set(links.map((l) => l.childId))) {
+  for (const childId of new Set(links.map((l) => l.studentId))) {
     const { status, missing } = decisions(childId, links, answers, requireAllGuardians);
     if (status === "pending")
-      for (const l of missing) if (l.notify) notified.set(l.guardianId, childId);
+      for (const l of missing) if (l.receivesNotices) notified.set(l.id, childId);
   }
   const byChild = new Map<PersonId, PersonId[]>();
   for (const [guardian, child] of notified)
