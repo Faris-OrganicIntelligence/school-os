@@ -77,6 +77,8 @@ describeServer("importing students and families", () => {
 
     await click(await findButton("Check what will happen"));
     await findText("Decide 1 more to import.");
+    // Nobody is compared with the file until the question is answered.
+    expect(queryText("This file looks incomplete")).toBe(false);
     expect(queryText("Nothing to import")).toBe(false);
     expect(buttons(/^Import( \d+ changes?)?$/, document.querySelector("main")!)).toHaveLength(0);
     // The answer stays on the page, and the next check has something to do.
