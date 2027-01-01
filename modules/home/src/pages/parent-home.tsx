@@ -132,8 +132,8 @@ function ChildOverview({ child }: { child: Person & { left?: true | undefined } 
       action: { label: t("home.parent.read"), link: { to: "/inbox", search: { c: th.id } } },
     });
   }
-  if (!child.left)
-    for (const slip of slips.data?.received ?? []) {
+  if (!child.left && slips.data)
+    for (const slip of slips.data.received) {
       if (slip.child.id !== child.id || slip.closed || slip.answer) continue;
       attention.push({
         id: slip.id,
