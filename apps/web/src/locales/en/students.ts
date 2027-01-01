@@ -92,7 +92,7 @@ export const students = {
     undone_one: "Undone for {{count}} student",
     undone_other: "Undone for {{count}} students",
     skipped: "Changed again since, so left as they are: {{names}}.",
-    undoFailed: "Couldn’t undo. Try again.",
+    undoFailed: "Couldn't confirm the undo. Press Undo again: it is never done twice.",
   },
   leaving: {
     open: "{{name}} is leaving the school",

@@ -22,6 +22,9 @@ import { Input } from "@school-os/ui/components/input";
 import { PageSection } from "@school-os/ui/components/page";
 import { useFormat } from "../format.ts";
 
+type Review = ImportPreview["rosterReview"];
+type Student = Extract<Review, { kind: "missing" }>["students"][number];
+
 /** Answers that mean nothing was saved; any other leaves it unknown. */
 const REFUSALS = new Set(["conflict", "badRequest", "forbidden", "notFound"]);
 
@@ -29,7 +32,8 @@ export function MissingStudents({
   review,
   disabled,
 }: {
-  review: NonNullable<ImportPreview["rosterReview"]>;
+  /** Absent: nobody is missing, or it is unknown until the next check. */
+  review: Review;
   disabled: boolean;
 }) {
   const id = useId();
@@ -37,25 +41,36 @@ export function MissingStudents({
   const { gradeName, personName } = useFormat();
   const save = useSetLeavingGroup();
   const [selected, setSelected] = useState<PersonId[]>([]);
-  const [saved, setSaved] = useState<PersonId[]>([]);
+  // The next check leaves out whoever has a last day by then, so their names and Undo stay here.
+  const [saved, setSaved] = useState<Student[]>([]);
+  // Undone since this review was made, so it may not name them. The next one does.
+  const [back, setBack] = useState<{ review: Review; students: Student[] }>();
   const [done, setDone] = useState<GroupLeavingDone>();
   const [lastDay, setLastDay] = useState("");
   // A save with no answer. Sent again with the same ID, the server never does it twice.
   const [unconfirmed, setUnconfirmed] = useState<Parameters<typeof save.mutate>[0]>();
 
-  const students =
-    review.kind === "missing" ? review.students.filter((s) => !saved.includes(s.id)) : [];
+  const missing = [
+    ...new Map(
+      [
+        ...(review?.kind === "missing" ? review.students : []),
+        ...(back && back.review === review ? back.students : []),
+        ...saved,
+      ].map((s) => [s.id, s]),
+    ).values(),
+  ];
+  const students = missing.filter((s) => !saved.some((x) => x.id === s.id));
   const choices = students.filter((s) => selected.includes(s.id)).map((s) => s.id);
   const valid = LastDay.safeParse(lastDay).success;
   const preview = useGroupLeavingPreview(choices, valid && !unconfirmed ? lastDay : undefined);
 
-  if (review.kind !== "missing")
-    return (
-      <Alert>
-        <AlertTitle>{t(`import.roster.${review.kind}`)}</AlertTitle>
-        <AlertDescription>{t(`import.roster.${review.kind}Help`)}</AlertDescription>
-      </Alert>
-    );
+  const warning = review && review.kind !== "missing" && (
+    <Alert>
+      <AlertTitle>{t(`import.roster.${review.kind}`)}</AlertTitle>
+      <AlertDescription>{t(`import.roster.${review.kind}Help`)}</AlertDescription>
+    </Alert>
+  );
+  if (!missing.length && !done) return warning || null;
 
   const busy = disabled || save.isPending;
   // Until an unconfirmed save is settled, everything stays as it was sent.
@@ -75,7 +90,7 @@ export function MissingStudents({
     save.mutate(input, {
       onSuccess: (result) => {
         setUnconfirmed(undefined);
-        setSaved((old) => [...old, ...choices]);
+        setSaved((old) => [...old, ...students.filter((s) => choices.includes(s.id))]);
         setSelected([]);
         setDone({ kind: "saved", result });
       },
@@ -84,17 +99,24 @@ export function MissingStudents({
   };
   return (
     <PageSection
-      title={t("import.rosterHeading", { count: review.students.length })}
+      title={t("import.rosterHeading", { count: missing.length })}
       description={t("import.rosterHelp")}
     >
+      {warning}
       {done && (
         <GroupLeavingSaved
           done={done}
           disabled={locked}
           onUndone={(result) => {
-            const undone = done.kind === "saved" ? done.result.saved.map((s) => s.studentId) : [];
-            const kept = result.skipped.map((s) => s.id);
-            setSaved((old) => old.filter((s) => !undone.includes(s) || kept.includes(s)));
+            const ids = done.kind === "saved" ? done.result.saved.map((s) => s.studentId) : [];
+            const undone = saved.filter(
+              (s) => ids.includes(s.id) && !result.skipped.some((k) => k.id === s.id),
+            );
+            setSaved(saved.filter((s) => !undone.includes(s)));
+            setBack({
+              review,
+              students: [...(back && back.review === review ? back.students : []), ...undone],
+            });
             setDone({ kind: "undone", result });
           }}
         />
@@ -159,7 +181,18 @@ export function MissingStudents({
                   {shown ? (
                     <GroupLeavingHappens preview={shown} count={choices.length} lastDay={lastDay} />
                   ) : preview.isError ? (
-                    <ErrorText>{t("students.leaving.noPreview")}</ErrorText>
+                    <>
+                      <ErrorText>{t("students.leaving.noPreview")}</ErrorText>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="self-start"
+                        disabled={preview.isFetching}
+                        onClick={() => void preview.refetch()}
+                      >
+                        {t("queryError.retry")}
+                      </Button>
+                    </>
                   ) : (
                     <p className="text-muted-foreground">{t("students.leaving.checking")}</p>
                   )}

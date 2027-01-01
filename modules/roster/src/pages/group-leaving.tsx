@@ -180,7 +180,9 @@ export function GroupLeavingSaved({
       <ul className="flex flex-col gap-1 ps-4 text-sm empty:hidden">
         <Bookings {...done.result} />
       </ul>
-      {undo.isError && <ErrorText>{t("students.group.undoFailed")}</ErrorText>}
+      {undo.isError && undo.variables.saved === saved && (
+        <ErrorText>{t("students.group.undoFailed")}</ErrorText>
+      )}
     </div>
   );
 }

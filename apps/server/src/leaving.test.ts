@@ -813,8 +813,15 @@ describePostgres("a student's last day (issue 948)", () => {
     expect(undone.restored.map((r) => r.student.id)).toEqual([kid, kid]);
     expect(await lastDays(ids)).toEqual([null, LATE, EARLY, null]);
     expect(await booked()).toEqual(all);
-    // Undo pressed again does nothing.
-    expect((await office().undoLeavingGroup({ saved: done.saved })).undone).toBe(0);
+    // Undo sent again, as after a lost answer, says what the first did and changes nothing.
+    await set(LATE, kid);
+    expect(await office().undoLeavingGroup({ saved: done.saved.toReversed() })).toEqual(undone);
+    expect(await lastDays(ids)).toEqual([LATE, LATE, EARLY, null]);
+    // Someone else's second Undo finds nothing of that save left.
+    expect((await as(DEMO.principal).students.undoLeavingGroup({ saved: done.saved })).undone).toBe(
+      0,
+    );
+    await set(null, kid);
     expect(await lastDays(ids)).toEqual([null, LATE, EARLY, null]);
   });
 

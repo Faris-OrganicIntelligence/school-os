@@ -178,9 +178,18 @@ describeServer("students missing from a file", () => {
     await click(await findButton("Check again"));
     await findText("Last day saved for 2 students");
     expect(await lastDays()).toEqual(["2026-12-08", "2026-12-08"]);
+    // The next check no longer names them, and a lost answer to Undo is sent again too.
+    await click(await findButton("Check what will happen"));
+    await findText("What the import will do");
+    school.network.lost = "students/undoLeavingGroup";
+    await click(await findButton("Undo"));
+    await findText("Couldn't confirm the undo.");
+    school.network.lost = undefined;
     await click(await findButton("Undo"));
     await findText("Undone for 2 students");
+    expect(queryText("Changed again since")).toBe(false);
     await box("Missing0 Barakat (Grade 11)");
+    await box("Missing1 Barakat (Grade 11)");
     expect(await lastDays()).toEqual([null, null]);
   });
 });

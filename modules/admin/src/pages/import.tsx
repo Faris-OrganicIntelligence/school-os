@@ -364,7 +364,7 @@ function Review({
         {t("import.summaryFamilies", { count: data.families.length })}
       </p>
 
-      {rosterReview && <MissingStudents review={rosterReview} disabled={importing || checking} />}
+      <MissingStudents review={rosterReview} disabled={importing || checking} />
 
       {data.uncertain.length > 0 && (
         <PageSection title={t("import.decideTitle")} description={t("import.decideHelp")}>
