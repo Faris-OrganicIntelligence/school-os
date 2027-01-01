@@ -27,9 +27,8 @@ const PAST = "2026-12-08";
 /** The page on one grade, with its students as the server has them. */
 async function open(grade: number) {
   const school = fakeSchool(DEMO.office);
-  const students = (await school.client.students.list({})).filter(
-    (s) => !s.left && s.gradeLevel === grade,
-  );
+  const everyone = (await school.client.students.list({})).filter((s) => !s.left);
+  const students = everyone.filter((s) => s.gradeLevel === grade);
   const app = await renderApp("/students?view=leaving", school);
   await click(await findButton(`Grade ${grade}`));
   const refresh = () => act(() => app.queryClient.invalidateQueries());
@@ -41,9 +40,13 @@ async function open(grade: number) {
         (all) => all && to(all),
       );
     });
-  return { school, students, refresh, change };
+  return { school, everyone, students, refresh, change };
 }
 
+const link = (name: string, inside = "body") =>
+  [...document.querySelectorAll<HTMLAnchorElement>(`${inside} a`)].find(
+    (a) => a.textContent?.trim() === name,
+  );
 const pressed = (name: string) => buttons(name)[0]?.getAttribute("aria-pressed");
 const save = (count: number, grade: number) =>
   findButton(`Save for ${count} students in Grade ${grade}`);
@@ -165,6 +168,51 @@ describeServer("several are leaving, as the data changes", () => {
     await click(await findButton("Undo"));
     await findText(`Undone for ${ids.length} students`);
     expect(await lastDays(school, ids)).toEqual(ids.map(() => null));
+  }, 30_000);
+
+  it("asks before leaving loses a save's result, and never shows an older one for it", async () => {
+    const first = await open(11);
+    await type(await findField("Last day at school"), PAST);
+    const ready = await save(first.students.length, 11);
+    await waitFor(() => !ready.hasAttribute("disabled"), "Save to be ready");
+    await click(ready);
+    await findText(`Last day saved for ${first.students.length} students`);
+
+    await click(await waitFor(() => link("Several are leaving"), "the link"));
+    await click(await findButton("Grade 12"));
+    const twelfth = first.everyone.filter((s) => s.gradeLevel === 12);
+    await saveWithNoAnswer(first.school, twelfth, 12, PAST, "offline");
+    const back = () => waitFor(() => link("Students", "main"), "the way back");
+    await click(await back());
+    await findText("Leave before the save is confirmed?");
+    await click(await findButton("Stay"));
+    expect(queryText("Couldn't confirm the save")).toBe(true);
+    await click(await back());
+    await click(await findButton("Leave"));
+    await findText("Find a student");
+    // Grade 11's result would look like this save's.
+    expect(queryText("Last day saved for")).toBe(false);
+    await clear(first.students);
+  }, 30_000);
+
+  it("stays to show the result when the save is settled while it asks", async () => {
+    const { school, students } = await open(12);
+    await type(await findField("Last day at school"), PAST);
+    const button = await save(students.length, 12);
+    await waitFor(() => !button.hasAttribute("disabled"), "Save to be ready");
+    school.network.lost = SAVE;
+    // Both presses before the answer.
+    button.click();
+    await waitFor(() => queryText("Saving last days"), "the save to be on its way");
+    link("Students", "main")!.click();
+    await findText("Couldn't confirm the save");
+    school.network.lost = undefined;
+    await click(await findButton("Stay"));
+    await click(await findButton("Check again"));
+    await findText(`Last day saved for ${students.length} students`);
+    const ids = students.map((s) => s.id);
+    expect(await lastDays(school, ids)).toEqual(ids.map(() => PAST));
+    await clear(students);
   }, 30_000);
 
   it("stays held, with focus on why, when Check again gets no answer either", async () => {

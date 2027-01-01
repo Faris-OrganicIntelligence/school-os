@@ -4,6 +4,7 @@ import { errorKind, LastDay, type ImportPreview, type PersonId } from "@school-o
 import {
   GroupLeavingHappens,
   GroupLeavingSaved,
+  GroupLeavingStay,
   useGroupLeavingPreview,
   useGroupLeavingSave,
   type GroupLeavingDone,
@@ -95,6 +96,7 @@ export function MissingStudents({
       description={t("import.rosterHelp")}
     >
       {warning}
+      <GroupLeavingStay leaving={save.leaving} />
       {done && (
         <GroupLeavingSaved
           done={done}

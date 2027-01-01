@@ -7,7 +7,8 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { useBlocker } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   errorKind,
   newRequestId,
@@ -388,13 +389,13 @@ export function useGroupLeavingPreview(studentIds: PersonId[], lastDay: string |
   });
 }
 
-/** One last day for several students: all of them, or nobody. */
 /** Answers that mean nothing was saved; any other leaves it unknown. */
 const REFUSALS = new Set(["conflict", "badRequest", "forbidden", "notFound"]);
 
 /**
  * One last day for several students, never done twice: a double press is one save, and one with no
- * answer is held until `again` settles it. While `sent` is set, show the form as it was sent.
+ * answer is held until `again` settles it. While `sent` is set, show the form as it was sent, and
+ * `GroupLeavingStay` asks before leaving the page drops its result and Undo.
  */
 export function useGroupLeavingSave<Student>(
   onSaved: (result: GroupLeavingResult, students: Student[]) => void,
@@ -412,6 +413,15 @@ export function useGroupLeavingSave<Student>(
   // Made before the press, so a second press before the page can react has the same one.
   const [saveId, setSaveId] = useState(newRequestId);
   const [sent, setSent] = useState<{ input: Input; students: Student[]; unconfirmed: boolean }>();
+  const leaving = useBlocker({
+    shouldBlockFn: () => sent !== undefined,
+    enableBeforeUnload: () => sent !== undefined,
+    withResolver: true,
+  });
+  // Settled while it asked: the result is on the page, so the person stays to see it.
+  useEffect(() => {
+    if (!sent && leaving.status === "blocked") leaving.reset();
+  }, [sent, leaving]);
   const run = (next: NonNullable<typeof sent>) => {
     setSent(next);
     save.mutate(next.input, {
@@ -428,6 +438,7 @@ export function useGroupLeavingSave<Student>(
     sent,
     unconfirmed: sent?.unconfirmed === true,
     saving: save.isPending,
+    leaving,
     error: save.error,
     clearError: save.reset,
     send: (input: Omit<Input, "saveId">, students: Student[]) =>

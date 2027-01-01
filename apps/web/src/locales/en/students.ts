@@ -68,6 +68,11 @@ export const students = {
   },
   noGrade: "No grade",
   group: {
+    leavePage: "Leave before the save is confirmed?",
+    leavePageHelp:
+      "It may or may not be done. If you leave, this page can't show you the result or Undo it.",
+    leave: "Leave",
+    stay: "Stay",
     open: "Several are leaving",
     intro: "For a class that graduates, or a few students at once.",
     pick: "Everyone in the grade is chosen. Press a name to leave someone out.",

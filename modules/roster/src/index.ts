@@ -10,6 +10,7 @@ export { AssignmentsPage } from "./pages/assignments.tsx";
 export {
   GroupLeavingHappens,
   GroupLeavingSaved,
+  GroupLeavingStay,
   type GroupLeavingDone,
 } from "./pages/group-leaving.tsx";
 export { GradePage } from "./pages/grade.tsx";

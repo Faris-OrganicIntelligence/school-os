@@ -10,10 +10,23 @@ import type {
   StudentBooking,
 } from "@school-os/contract";
 import { Button } from "@school-os/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@school-os/ui/components/dialog";
 import { ErrorText } from "@school-os/ui/components/error-text";
 import { firstName, personName } from "@school-os/ui/lib/format";
 
-import { useMe, useUndoLeavingGroup, type useGroupLeavingPreview } from "../hooks.ts";
+import {
+  useMe,
+  useUndoLeavingGroup,
+  type useGroupLeavingPreview,
+  type useGroupLeavingSave,
+} from "../hooks.ts";
 import { day, useBookingText } from "./student-leaving.tsx";
 
 export type GroupLeavingDone =
@@ -174,6 +187,34 @@ function Happens({
       {teachers > 0 && preview.familyTold && <li>{t("students.group.familiesTold")}</li>}
       <li>{t("students.group.kept")}</li>
     </ul>
+  );
+}
+
+/** Asks before leaving a page whose save is running or has no answer yet. */
+export function GroupLeavingStay({
+  leaving,
+}: {
+  leaving: ReturnType<typeof useGroupLeavingSave>["leaving"];
+}) {
+  const { t } = useTranslation();
+  if (leaving.status !== "blocked") return null;
+  return (
+    <Dialog open onOpenChange={(open) => !open && leaving.reset()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("students.group.leavePage")}</DialogTitle>
+          <DialogDescription>{t("students.group.leavePageHelp")}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={leaving.proceed}>
+            {t("students.group.leave")}
+          </Button>
+          <Button type="button" onClick={leaving.reset}>
+            {t("students.group.stay")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

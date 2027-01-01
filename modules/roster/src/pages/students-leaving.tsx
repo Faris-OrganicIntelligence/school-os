@@ -22,7 +22,7 @@ import { ToggleGroup, ToggleGroupItem } from "@school-os/ui/components/toggle-gr
 import { firstName, gradeName, mediumDate, personName } from "@school-os/ui/lib/format";
 
 import { useGroupLeavingPreview, useGroupLeavingSave, useMe, useStudents } from "../hooks.ts";
-import { GroupLeavingHappens, GroupLeavingSaved } from "./group-leaving.tsx";
+import { GroupLeavingHappens, GroupLeavingSaved, GroupLeavingStay } from "./group-leaving.tsx";
 import { LeavingFields, validLastDay } from "./student-leaving.tsx";
 import { listMemory } from "./student-parts.tsx";
 
@@ -96,7 +96,7 @@ function SeveralForm({ students: current }: { students: StudentRow[] }) {
   const save = useGroupLeavingSave<StudentRow>((result, sent) => {
     setLeaving(sent);
     listMemory.group = { done: { kind: "saved", result }, seen: false };
-    void navigate({ to: "/students" });
+    void navigate({ to: "/students", ignoreBlocker: true });
   });
   const held = save.sent?.students ?? leaving;
   const students = held ?? current;
@@ -171,6 +171,8 @@ function SeveralForm({ students: current }: { students: StudentRow[] }) {
       return;
     }
     if (!ready) return;
+    // An older save's result and Undo must not stand for this one.
+    listMemory.group = undefined;
     save.send(
       {
         students: chosen.map((s) => ({
@@ -279,7 +281,8 @@ function SeveralForm({ students: current }: { students: StudentRow[] }) {
           onReason={setReason}
         />
       </fieldset>
-      {!save.unconfirmed && valid && chosen.length > 0 && (
+      <GroupLeavingStay leaving={save.leaving} />
+      {!held && valid && chosen.length > 0 && (
         <GroupLeavingHappens heading="h2" preview={preview} count={chosen.length} lastDay={lastDay}>
           {replaced > 0 && <li>{t("students.group.replaces", { count: replaced })}</li>}
           {reasons > 0 && <li>{t("students.group.replacesReason", { count: reasons })}</li>}
