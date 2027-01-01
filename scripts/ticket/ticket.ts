@@ -21,6 +21,8 @@ const ClaimEvent = z.object({
   claimedAt: z.string(),
   expiresAt: z.string(),
   pr: z.string().nullable(),
+  /** Which job this is and what it builds on. Claims before 2027 have none. */
+  sameJob: z.string().optional(),
 });
 const LeaseEvent = z.discriminatedUnion("kind", [
   ClaimEvent,
@@ -80,7 +82,7 @@ function summary(event: LeaseEvent): string {
   let text: string; // assigned in every case, so tsc checks the switch is exhaustive
   switch (event.kind) {
     case "claim":
-      text = `Claimed by \`${event.agent}\` on \`${event.branch}\` until ${event.expiresAt}. Scope: ${event.scope.map((p) => `\`${p}\``).join(", ")}.`;
+      text = `Claimed by \`${event.agent}\` on \`${event.branch}\` until ${event.expiresAt}. Scope: ${event.scope.map((p) => `\`${p}\``).join(", ")}.${event.sameJob ? `\n\n**Same job?** ${event.sameJob}` : ""}`;
       break;
     case "heartbeat":
       text = `Lease renewed for ${LEASE_HOURS} hours.`;
@@ -258,12 +260,13 @@ export function board(deps: Deps, map?: number): Board {
 }
 
 /** A ticket in progress under the same parent: it may be the same job in other files. */
-type Related = { issue: number; title: string; where: string };
+export type Related = { issue: number; title: string; where: string };
 
 export type ClaimResult =
   | { kind: "claimed"; lease: Lease; warnings: Overlap[]; related: Related[] }
   | { kind: "refused"; reason: "already_claimed"; lease: Lease }
   | { kind: "refused"; reason: "open_pr"; pr: string }
+  | { kind: "refused"; reason: "same_job_unanswered"; related: Related[] }
   | { kind: "race_lost"; winner: Lease };
 
 /**
@@ -284,7 +287,42 @@ function setClaimed(github: GitHub, issue: number, claimed: boolean): void {
   }
 }
 
-export function claim(deps: Deps, issue: number, scope: string[]): ClaimResult {
+/** The open siblings of `issue` that someone is already working on. */
+function siblingsInProgress(deps: Deps, issue: number): Related[] {
+  const prs = deps.github.openPullRequests();
+  const leases = readLeases(deps, new Set(prs.map((pr) => pr.url)));
+  return deps.github.siblings(issue).flatMap(({ number, title }): Related[] => {
+    const pr = prs.find((p) => linkedIssues(p.body).includes(number));
+    const lease = leases.find((s) => s.kind === "live" && s.lease.issue === number);
+    const where = pr?.url ?? (lease?.kind === "live" ? lease.lease.branch : undefined);
+    return where === undefined ? [] : [{ issue: number, title, where }];
+  });
+}
+
+/** What merged pull requests did to some files, newest first, read from `HISTORY_FORMAT`. */
+export type History = { merged: number; fixes: number; newest: string[] };
+export const HISTORY_FORMAT = "--format=%s%x09%b%x00";
+
+export function readHistory(log: string): History {
+  const titles = log.split("\0").flatMap((entry) => {
+    const [, number, title] =
+      /^Merge pull request #(\d+) from \S+\t([^\n]+)/.exec(entry.trim()) ?? [];
+    return number && title ? [{ number, title }] : [];
+  });
+  return {
+    merged: titles.length,
+    fixes: titles.filter((p) => /^fix\b/.test(p.title)).length,
+    newest: titles.slice(0, 10).map((p) => `#${p.number} ${p.title}`),
+  };
+}
+
+/** Without `sameJob`, which says what the work builds on, it claims nothing and returns what to look at. */
+export function claim(
+  deps: Deps,
+  issue: number,
+  scope: string[],
+  sameJob: string | undefined,
+): ClaimResult {
   const { github } = deps;
   const prs = github.openPullRequests();
   const openPrs = new Set(prs.map((pr) => pr.url));
@@ -295,7 +333,8 @@ export function claim(deps: Deps, issue: number, scope: string[]): ClaimResult {
   if (linked) return { kind: "refused", reason: "open_pr", pr: linked.url };
 
   // Before the claim is posted, so that a failed call leaves no claim behind.
-  const siblings = github.siblings(issue);
+  const related = siblingsInProgress(deps, issue);
+  if (!sameJob?.trim()) return { kind: "refused", reason: "same_job_unanswered", related };
   const claimedAt = deps.now().toISOString();
   const event = {
     kind: "claim",
@@ -306,6 +345,7 @@ export function claim(deps: Deps, issue: number, scope: string[]): ClaimResult {
     claimedAt,
     expiresAt: plus(claimedAt, LEASE_MS),
     pr: null,
+    sameJob,
   } satisfies LeaseEvent;
   const posted = github.addComment(issue, eventComment(event));
   // Compare and swap: read the trail back; an earlier live claim wins.
@@ -317,17 +357,12 @@ export function claim(deps: Deps, issue: number, scope: string[]): ClaimResult {
   }
   setClaimed(github, issue, true);
   const others = readLeases(deps, openPrs).flatMap((s) =>
-    s.kind === "live" && s.lease.issue !== issue ? [s.lease] : [],
+    s.kind === "live" && s.lease.issue !== issue ? [leaseWork(s.lease)] : [],
   );
   const mine = leaseWork(after.lease);
-  const warnings = overlaps([mine, ...others.map(leaseWork), ...prs.map(prWork)]).filter(
+  const warnings = overlaps([mine, ...others, ...prs.map(prWork)]).filter(
     (o) => o.a === mine.label,
   );
-  const related = siblings.flatMap(({ number, title }): Related[] => {
-    const pr = prs.find((p) => linkedIssues(p.body).includes(number));
-    const where = pr?.url ?? others.find((l) => l.issue === number)?.branch;
-    return where === undefined ? [] : [{ issue: number, title, where }];
-  });
   return { kind: "claimed", lease: after.lease, warnings, related };
 }
 
