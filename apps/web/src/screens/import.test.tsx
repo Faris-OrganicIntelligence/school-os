@@ -190,7 +190,9 @@ describeServer("students missing from a file", () => {
     expect((await findField("Last day at school")).hasAttribute("disabled")).toBe(true);
     school.network.lost = undefined;
     // Saved after all, so the next check no longer names them: they stay until it is settled.
-    await click(await findButton("Check what will happen"));
+    // The page lets go of this button a moment after it shows the message above.
+    const check = () => buttons("Check what will happen").find((b) => !b.hasAttribute("disabled"));
+    await click(await waitFor(check, "the check button to be enabled"));
     await findText("What the import will do");
     await box("Missing0 Barakat (Grade 11)");
     await click(await findButton("Check again"));
