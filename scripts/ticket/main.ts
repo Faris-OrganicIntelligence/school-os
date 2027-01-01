@@ -13,7 +13,6 @@ import {
   readHistory,
   reap,
   release,
-  siblingsInProgress,
   TicketError,
   type Board,
   type Deps,
@@ -135,20 +134,12 @@ function run(): number {
     case "claim": {
       const scope = [...(values.scope ?? []), ...rest.slice(1)]
         .flatMap((path) => path.split(","))
+        .map((path) => path.trim())
         .filter((path) => path !== "");
       if (scope.length === 0)
         throw new TicketError("Declare what you will touch: --scope <paths...>");
       const past = history(scope);
-      const sameJob = values["same-job"]?.trim();
-      if (!sameJob) {
-        const related = siblingsInProgress(deps, issueArg());
-        emit({ kind: "refused", reason: "same_job_unanswered", related, history: past }, () => {
-          printBefore(related, past);
-          out(ASK);
-        });
-        return 4;
-      }
-      const result = claim(deps, issueArg(), scope, sameJob);
+      const result = claim(deps, issueArg(), scope, values["same-job"]);
       switch (result.kind) {
         case "claimed":
           emit({ ...result, history: past }, () => {
@@ -158,6 +149,13 @@ function run(): number {
           });
           return 0;
         case "refused":
+          if (result.reason === "same_job_unanswered") {
+            emit({ ...result, history: past }, () => {
+              printBefore(result.related, past);
+              out(ASK);
+            });
+            return 4;
+          }
           emit(result, () =>
             out(
               result.reason === "open_pr"

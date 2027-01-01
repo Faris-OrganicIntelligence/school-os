@@ -211,6 +211,23 @@ describe("pnpm ticket", () => {
     });
   });
 
+  it("claims nothing until the same-job question is answered, and says first when it is taken", () => {
+    const gh = fakeGitHub(new Date("2026-12-10T10:00:00Z"));
+    gh.siblings.push({ number: 1, title: "has a PR", assignees: 0, openBlockers: 0 });
+    gh.prs.push({ number: 50, url: "u50", title: "", body: "Closes #1", files: [] });
+    for (const answer of [undefined, "  "])
+      expect(claim(gh.deps("a"), 7, ["docs"], answer)).toMatchObject({
+        reason: "same_job_unanswered",
+        related: [{ issue: 1, where: "u50" }],
+      });
+    expect(gh.github.comments(7)).toEqual([]);
+    expect(gh.claimed.size).toBe(0);
+    claim(gh.deps("a"), 7, ["docs"], "none found");
+    expect(claim(gh.deps("b"), 7, ["docs"], undefined)).toMatchObject({
+      reason: "already_claimed",
+    });
+  });
+
   it("records which job the claim is on the ticket", () => {
     const gh = fakeGitHub(new Date("2026-12-10T10:00:00Z"));
     claim(gh.deps("a"), 7, ["docs"], "give several students a last day. Uses leaving.ts");

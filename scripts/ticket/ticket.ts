@@ -266,6 +266,7 @@ export type ClaimResult =
   | { kind: "claimed"; lease: Lease; warnings: Overlap[]; related: Related[] }
   | { kind: "refused"; reason: "already_claimed"; lease: Lease }
   | { kind: "refused"; reason: "open_pr"; pr: string }
+  | { kind: "refused"; reason: "same_job_unanswered"; related: Related[] }
   | { kind: "race_lost"; winner: Lease };
 
 /**
@@ -287,7 +288,7 @@ function setClaimed(github: GitHub, issue: number, claimed: boolean): void {
 }
 
 /** The open siblings of `issue` that someone is already working on. */
-export function siblingsInProgress(deps: Deps, issue: number): Related[] {
+function siblingsInProgress(deps: Deps, issue: number): Related[] {
   const prs = deps.github.openPullRequests();
   const leases = readLeases(deps, new Set(prs.map((pr) => pr.url)));
   return deps.github.siblings(issue).flatMap(({ number, title }): Related[] => {
@@ -315,7 +316,13 @@ export function readHistory(log: string): History {
   };
 }
 
-export function claim(deps: Deps, issue: number, scope: string[], sameJob: string): ClaimResult {
+/** Without `sameJob`, which says what the work builds on, it claims nothing and returns what to look at. */
+export function claim(
+  deps: Deps,
+  issue: number,
+  scope: string[],
+  sameJob: string | undefined,
+): ClaimResult {
   const { github } = deps;
   const prs = github.openPullRequests();
   const openPrs = new Set(prs.map((pr) => pr.url));
@@ -327,6 +334,7 @@ export function claim(deps: Deps, issue: number, scope: string[], sameJob: strin
 
   // Before the claim is posted, so that a failed call leaves no claim behind.
   const related = siblingsInProgress(deps, issue);
+  if (!sameJob?.trim()) return { kind: "refused", reason: "same_job_unanswered", related };
   const claimedAt = deps.now().toISOString();
   const event = {
     kind: "claim",
