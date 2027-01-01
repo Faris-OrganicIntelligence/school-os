@@ -56,9 +56,16 @@ const RegisterSave = z.looseObject({
   sectionId: z.string().optional(),
   groupId: z.string().optional(),
   date: z.string(),
-  entries: z.array(z.looseObject({ studentId: z.string(), byDefault: z.literal(true).optional() })),
+  entries: z.array(
+    z.looseObject({
+      studentId: z.string(),
+      byDefault: z.literal(true).optional(),
+      seen: z.array(z.string()).optional(),
+    }),
+  ),
 });
-const isRegister = (path: string) => path === "attendance.take" || path === "attendance.takeGroup";
+export const isRegister = (path: string) =>
+  path === "attendance.take" || path === "attendance.takeGroup";
 
 /**
  * `earlier` without the marks that `later` corrects in the same register, so an absence corrected
@@ -67,7 +74,13 @@ const isRegister = (path: string) => path === "attendance.take" || path === "att
  * changed resend (`alreadySaved`) and the correction still follows.
  */
 function withoutCorrected(earlier: QueuedChange, later: QueuedChange): QueuedChange {
-  if (!isRegister(later.path) || earlier.path !== later.path || earlier.personId !== later.personId)
+  // A refusal and its queued copy can coexist until the batch refresh finishes.
+  if (
+    earlier.key === later.key ||
+    !isRegister(later.path) ||
+    earlier.path !== later.path ||
+    earlier.personId !== later.personId
+  )
     return earlier;
   const from = RegisterSave.safeParse(earlier.input).data;
   const to = RegisterSave.safeParse(later.input).data;
@@ -80,6 +93,18 @@ function withoutCorrected(earlier: QueuedChange, later: QueuedChange): QueuedCha
     ? earlier
     : { ...earlier, input: { ...from, entries } };
 }
+
+/** `change` with only the entries `keep` picks; undefined when none is left, or it isn't a register. */
+function onlyEntries(
+  change: QueuedChange,
+  keep: (e: { studentId: string }) => boolean,
+): QueuedChange | undefined {
+  const input = isRegister(change.path) ? RegisterSave.safeParse(change.input).data : undefined;
+  const entries = input?.entries.filter(keep) ?? [];
+  return entries.length ? { ...change, input: { ...input, entries } } : undefined;
+}
+/** A register's answer when someone's newer mark stayed for these students (the contract's `Taken`). */
+const Changed = z.object({ changed: z.array(z.string()).optional() });
 
 /** The server has this key with other marks: the save arrived before `withoutCorrected` changed it. */
 const alreadySaved = (error: unknown, path: string) =>
@@ -206,10 +231,43 @@ export function createOfflineQueue(options: {
     // Revocation invalidates quotes, filenames and the body too. Keep only the failure notice.
     const inaccessible =
       change.path === "staffHub.send" && (statusOf(error) === 403 || statusOf(error) === 404);
-    refusals.update((list) => [
-      ...list,
-      { change: inaccessible ? { ...change, input: null } : change, kind: errorKind(error) },
-    ]);
+    // A tab can close after recording the refusal and before removing the queued copy.
+    refusals.update((list) =>
+      isRegister(change.path) && list.some((r) => r.change.key === change.key)
+        ? list
+        : [
+            ...list,
+            { change: inaccessible ? { ...change, input: null } : change, kind: errorKind(error) },
+          ],
+    );
+  };
+
+  /**
+   * For a register save that arrived though its answer was lost: asks which of its marks are someone
+   * else's now. Having `seen` nothing, it replaces no mark, so a correction made since stays. Marks
+   * sent without `seen` always replace, so they aren't asked about.
+   */
+  const marksDifferingNow = async (change: QueuedChange) => {
+    const input = RegisterSave.safeParse(change.input).data;
+    const entries = input?.entries.flatMap((e) => (e.seen ? [{ ...e, seen: [] }] : []));
+    if (!entries?.length) return undefined;
+    try {
+      return await send({ ...change, key: newRequestId(), input: { ...input, entries } });
+    } catch (error) {
+      if (worthRetrying(error, change.path) || isUnauthorized(error)) throw error;
+      return undefined; // Only the question was refused: the marks are in.
+    }
+  };
+
+  /** Tells the person which of their marks are someone else's now; the rest of the save is in. */
+  const reportChanged = (change: QueuedChange, answer: unknown) => {
+    const ids = new Set(Changed.safeParse(answer).data?.changed);
+    // As it is now: a mark may have been corrected in flight.
+    const current = mine().find((c) => c.key === change.key) ?? change;
+    const left = onlyEntries(current, (e) => ids.has(e.studentId));
+    // Sent again after the page closed too early, it gets the same answer: one notice is enough.
+    if (left && !refusals.get().some((r) => r.change.key === left.key))
+      refusals.update((list) => [...list, { change: left, kind: "recordChanged" }]);
   };
 
   /**
@@ -222,13 +280,14 @@ export function createOfflineQueue(options: {
       list.map((c, i) => [...list.slice(i + 1), ...newer].reduce(withoutCorrected, c)),
     );
     refusals.update((list) =>
-      list.map((r, i) => ({
-        ...r,
-        change: [...list.slice(i + 1).map((l) => l.change), ...queue.get(), ...newer].reduce(
+      list.flatMap((r, i) => {
+        const change = [...list.slice(i + 1).map((l) => l.change), ...queue.get(), ...newer].reduce(
           withoutCorrected,
           r.change,
-        ),
-      })),
+        );
+        // Every mark in it has been made again, so there is nothing left to say.
+        return change === r.change || onlyEntries(change, () => true) ? [{ ...r, change }] : [];
+      }),
     );
   };
 
@@ -237,18 +296,20 @@ export function createOfflineQueue(options: {
     dropCorrected();
     // Saved changes stay queued until one refresh after the whole flush, so screens never show the
     // server's value without them, and 30 queued scores mean one refresh, not 30 (issue 528).
-    const saved = new Set<string>();
+    const completed = new Set<string>();
     const sent: QueuedChange[] = [];
-    const next = () => mine().find((c) => !saved.has(c.key));
+    const next = () => mine().find((c) => !completed.has(c.key));
     try {
       // Reads the queue afresh each time, so a change added during the flush (here or in another
       // tab) is sent too.
       for (let change = next(); change; change = next()) {
         try {
-          await send(change).catch((error: unknown) => {
+          const answer = await send(change).catch((error: unknown) => {
             if (!alreadySaved(error, change.path)) throw error;
+            return marksDifferingNow(change);
           });
-          saved.add(change.key);
+          reportChanged(change, answer);
+          completed.add(change.key);
           sent.push(change);
         } catch (error) {
           if (worthRetrying(error, change.path) || isUnauthorized(error)) return;
@@ -258,14 +319,18 @@ export function createOfflineQueue(options: {
           const current = mine().find((item) => item.key === change.key);
           if (!current) continue;
           refuse(current, error); // As it is now: a mark may have been corrected in flight.
-          drop(change.key);
+          // Other tabs reload the register on removal, so remove these in one storage write.
+          if (isRegister(change.path)) {
+            completed.add(change.key);
+            notify(); // The refresh can be slow, so show the refusal now.
+          } else drop(change.key);
           sent.push(change);
         }
       }
     } finally {
       if (sent.length) {
         await onSent?.(sent).catch(() => undefined);
-        queue.update((list) => list.filter((c) => !saved.has(c.key)));
+        queue.update((list) => list.filter((c) => !completed.has(c.key)));
         notify();
       }
     }

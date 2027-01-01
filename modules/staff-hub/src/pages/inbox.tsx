@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from "react";
 import { hubPlain } from "@school-os/contract/staff-text";
 import {
   BellOffIcon,
+  CheckCheckIcon,
   ChevronRightIcon,
   HashIcon,
   InboxIcon,
@@ -182,6 +183,17 @@ function EmptyList({ filter }: { filter: HubFilter }) {
   );
 }
 
+function ResolvedMark() {
+  const { t } = useHub();
+  return (
+    <>
+      <CheckCheckIcon aria-hidden className="me-1 inline size-3.5" />
+      {t("resolved")}
+      {" · "}
+    </>
+  );
+}
+
 type Prefetch = ReturnType<typeof usePrefetchTopic>;
 /** Memoised: a list reload redraws only the rows whose topic changed. */
 const TopicRow = memo(function TopicRow({
@@ -253,7 +265,7 @@ const TopicRow = memo(function TopicRow({
           </span>
           <span className="flex min-w-0 items-center justify-between gap-2">
             <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-              {h.resolvedAt && t("resolved") + " · "}
+              {h.resolvedAt && <ResolvedMark />}
               <bdi>{channel}</bdi>
               {latest &&
                 " · " + (latest.authorId === d.viewerId ? t("you") : name(latest.authorId))}
@@ -329,7 +341,8 @@ export function Activity({
   const [reply, write] = useState<{ id: string; quote: HubSend["quote"] } | null>(null);
   const state = useTopicState();
   if (!active) return null;
-  if (q.error) return <QueryError className="p-4" kind={errorKind(q.error)} onRetry={q.refetch} />;
+  if (q.error && !q.data)
+    return <QueryError className="p-4" kind={errorKind(q.error)} onRetry={q.refetch} />;
   if (!q.data) return <Loading />;
   const rows = q.data.items;
   const inline = (m: HubMessage, quote: HubSend["quote"]) => write({ id: m.id, quote });
@@ -353,6 +366,7 @@ export function Activity({
                   >
                     {c ? <HashIcon aria-hidden /> : <MessageCircleIcon aria-hidden />}
                     <span className="min-w-0 truncate">
+                      {row.resolved && <ResolvedMark />}
                       {c && (
                         <>
                           <bdi>{channelName(c.id)}</bdi> ·{" "}

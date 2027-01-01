@@ -7,6 +7,7 @@
 // child: the office marks a child whom everyone who runs the class or group is a parent of.
 import { ORPCError } from "@orpc/server";
 import {
+  holds,
   meetsOn,
   periodOn,
   runsGroup,
@@ -30,15 +31,20 @@ import {
   authed,
   type SignedIn,
   awayOn,
+  holdsTeacherRole,
   memberOn,
+  factsOf,
+  stillStaff,
 } from "./access.ts";
+import { absenceReasons, awayMark, reasonsBetween } from "./absence-reasons.ts";
 import * as audit from "./audit.ts";
-import { addDays, school } from "./clock.ts";
+import { addDays, noSchoolDays, school } from "./clock.ts";
 import { toPerson } from "./core.ts";
 import { excluded, schoolSchema as t, type SchoolDb } from "./db/index.ts";
-import { leftToOffice, settingsOf, toGroup } from "./groups.ts";
+import { callOffs, daysOff, leftToOffice, settingsOf, toGroup } from "./groups.ts";
 import { noticeText } from "./notice-text.ts";
 import { studentsOn as enrolledOn } from "./core.ts";
+import { changedSince } from "./versions.ts";
 
 const os = authed;
 const m = t.attendanceMark;
@@ -90,12 +96,27 @@ const alerting = (s: AttendanceStatus | undefined) => s === "absent" || s === "t
 
 /**
  * The entries to save, given the register's marks read under its lock: a default (`byDefault`) goes
- * only to a student who still has none, so it never replaces a mark someone made.
+ * only to a student who still has none, so it never replaces a mark someone made. A mark sent with the
+ * ones its screen had `seen` replaces only those: someone's newer one stays, and is named in `changed`.
  */
-const toSave = <E extends { studentId: PersonId; byDefault?: true | undefined }>(
-  entries: E[],
-  marks: MarkRow[],
-) => entries.filter((e) => !(e.byDefault && marks.some((x) => x.studentId === e.studentId)));
+function toSave<
+  E extends {
+    studentId: PersonId;
+    status: AttendanceStatus;
+    byDefault?: true | undefined;
+    seen?: AttendanceStatus[] | undefined;
+  },
+>(all: E[], marks: MarkRow[]) {
+  const now = new Map(marks.map((x) => [x.studentId, x.status]));
+  const isNewer = ({ studentId, status, seen }: E) => {
+    const mark = now.get(studentId);
+    return Boolean(mark && seen && mark !== status && !seen.includes(mark));
+  };
+  const chosen = all.filter((e) => !(e.byDefault && now.has(e.studentId)));
+  const entries = chosen.filter((e) => !isNewer(e));
+  const changed = chosen.filter(isNewer).map((e) => e.studentId);
+  return { entries, taken: { saved: entries.length, ...(changed.length && { changed }) } };
+}
 
 /** Refuses a day outside the take window, a student marked twice, or a mark the school doesn't use. */
 async function checkMarks(
@@ -136,8 +157,9 @@ async function groupRegister(
   const away = await awayOn(db, day, context.today);
   group.studentIds = group.studentIds.filter((id) => !away.has(id));
   const left = (await leftToOffice(db, [group])).get(group.id) ?? [];
-  can.takeGroupRegister(context.viewer, group, left);
-  const office = !runsGroup(context.viewer.id, group);
+  const facts = await factsOf(context);
+  can.takeGroupRegister(facts, group, left);
+  const office = !runsGroup(facts, group);
   if (office) group.studentIds = left;
   if (!group.takesAttendance || !(await settingsOf(db, schoolId)).attendance)
     throw new ORPCError("NOT_FOUND");
@@ -190,7 +212,7 @@ export async function registersOf(db: SchoolDb, day: string, which: SQL) {
             and(
               inArray(t.sectionMember.sectionId, sectionIds),
               eq(t.sectionMember.kind, "teacher"),
-              inForceOn(t.sectionMember.startsOn, t.sectionMember.endsOn, day),
+              memberOn(day),
             ),
           )),
         ...(await db
@@ -199,6 +221,7 @@ export async function registersOf(db: SchoolDb, day: string, which: SQL) {
           .where(
             and(
               inArray(t.coverGrant.sectionId, sectionIds),
+              holdsTeacherRole(t.coverGrant.teacherId),
               inForceOn(t.coverGrant.startsOn, t.coverGrant.endsOn, day),
             ),
           )),
@@ -235,10 +258,31 @@ async function groupsWaiting({ db, schoolId, today }: SignedIn) {
     .select()
     .from(t.studentGroup)
     .where(eq(t.studentGroup.takesAttendance, true));
+  if (rows.length === 0) return [];
   const away = await awayOn(db, today);
+  const closed = await noSchoolDays(db, today, today);
+  const off = await callOffs(db, today);
+  const marks = await db
+    .select({ groupId: m.groupId, studentId: m.studentId })
+    .from(m)
+    .where(
+      and(
+        inArray(
+          m.groupId,
+          rows.map((r) => r.id),
+        ),
+        eq(m.date, today),
+      ),
+    );
   const groups = rows
     .map(toGroup)
-    .filter((g) => meetsOn(g.schedule, today))
+    // Nothing is asked about a called-off meeting, even one whose register was started (issue 964).
+    // Only while it has set days: with none, a call-off made before means nothing.
+    .filter((g) => !g.schedule || !off.get(g.id)?.some((c) => c.date === today))
+    // As the register: one already started stays open on a day closed afterwards.
+    .filter((g) =>
+      meetsOn(g.schedule, today, marks.some((x) => x.groupId === g.id) ? undefined : closed),
+    )
     .map((g) => ({ ...g, studentIds: g.studentIds.filter((id) => !away.has(id)) }));
   const left = await leftToOffice(db, groups);
   const waiting = groups.flatMap((g) =>
@@ -249,19 +293,6 @@ async function groupsWaiting({ db, schoolId, today }: SignedIn) {
       studentId,
     })),
   );
-  if (waiting.length === 0) return [];
-  const marks = await db
-    .select({ groupId: m.groupId, studentId: m.studentId })
-    .from(m)
-    .where(
-      and(
-        inArray(
-          m.groupId,
-          waiting.map((w) => w.groupId),
-        ),
-        eq(m.date, today),
-      ),
-    );
   return waiting.filter(
     (w) => !marks.some((x) => x.groupId === w.groupId && x.studentId === w.studentId),
   );
@@ -275,19 +306,9 @@ async function groupsWaiting({ db, schoolId, today }: SignedIn) {
  */
 async function registersToday(context: SignedIn) {
   const { db, today: day } = context;
-  const holidays = await db
-    .select({ audience: t.calendarEvent.audience })
-    .from(t.calendarEvent)
-    .where(
-      and(
-        eq(t.calendarEvent.kind, "holiday"),
-        eq(t.calendarEvent.allDay, true),
-        lte(t.calendarEvent.startsAt, `${day}T23:59:59`),
-        gte(t.calendarEvent.endsAt, `${day}T00:00:00`),
-      ),
-    );
+  const closed = await noSchoolDays(db, day, day);
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay() || 7;
-  const classes = holidays.some((h) => h.audience.scope === "school")
+  const classes = closed.has(day)
     ? []
     : [...(await registersOf(db, day, sql`${weekday} = any(${t.section.days})`))];
   const waiting = [
@@ -321,10 +342,15 @@ async function registersToday(context: SignedIn) {
   };
 }
 
+/** Someone said why: the office, or a guardian (issue 769). */
+const isExplained = (a: { record: AttendanceRecord; given: unknown[] }) =>
+  Boolean(a.record.reason) || a.given.length > 0;
+
 /** The longest register export, so one request can't read every year at once. */
 const REGISTER_MAX_DAYS = 366;
 
 export const attendance = {
+  ...absenceReasons,
   forStudent: os.attendance.forStudent.handler(async ({ context, input }) => {
     const { db } = context;
     await can.seeStudent(context, input.studentId);
@@ -337,7 +363,13 @@ export const attendance = {
       .from(m)
       .where(and(eq(m.studentId, input.studentId), daily(), gte(m.date, from)))
       .orderBy(asc(m.date));
-    const records = rows.map(toRecord).reverse();
+    // The office's note can repeat what one parent said, so a parent who lives apart never gets it
+    // here (issue 769); nor do the student and teachers, who don't keep the register.
+    const readsReasons =
+      holds(context.viewer, "keepRegister") && !(await isOwnChild(context, input.studentId));
+    const records = rows
+      .map((row) => toRecord(readsReasons ? row : { ...row, reason: null }))
+      .reverse();
     const summary: Record<AttendanceStatus, number> = {
       present: 0,
       absent: 0,
@@ -358,12 +390,32 @@ export const attendance = {
       .select()
       .from(m)
       .where(and(eq(m.sectionId, section.id), eq(m.date, today)));
+    const officeSet = await db
+      .select({ studentId: m.studentId, status: m.status })
+      .from(m)
+      .where(
+        and(
+          daily(),
+          isNull(m.fromSectionId),
+          eq(m.date, today),
+          inArray(
+            m.studentId,
+            students.map((s) => s.id),
+          ),
+        ),
+      );
     const state = await registersOf(db, today, eq(t.section.id, section.id));
+    const noSchool = (await noSchoolDays(db, today, today)).has(today);
     return {
       date: today,
       taken: state.get(section.id)?.taken ?? false,
+      // Nobody is asked on a no-school day. A register already started stays open (issue 820).
+      ...(noSchool && { noSchool, ...(marks.length === 0 && { meets: false }) }),
       codes: await codesOf(db),
-      entries: await entriesOf(context, students, marks),
+      entries: (await entriesOf(context, students, marks)).map((e) => {
+        const day = officeSet.find((x) => x.studentId === e.student.id);
+        return { ...e, ...(day && { officeSet: day.status }) };
+      }),
     };
   }),
 
@@ -382,7 +434,7 @@ export const attendance = {
     if (input.entries.length === 0) return { saved: 0 };
 
     const ids = input.entries.map((e) => e.studentId);
-    const { saved, toAlert } = await db.transaction(async (tx) => {
+    const { answer, toAlert } = await db.transaction(async (tx) => {
       // Saves of one register take turns (a double click), so the second sees the first's marks and
       // doesn't alert families again.
       await tx
@@ -394,8 +446,8 @@ export const attendance = {
         .select()
         .from(m)
         .where(and(eq(m.sectionId, section.id), inArray(m.studentId, ids), eq(m.date, day)));
-      const entries = toSave(input.entries, before);
-      if (entries.length === 0) return { saved: 0, toAlert: [] };
+      const { entries, taken } = toSave(input.entries, before);
+      if (entries.length === 0) return { answer: taken, toAlert: [] };
       const marks = entries.map((e) => ({
         schoolId,
         studentId: e.studentId,
@@ -435,7 +487,7 @@ export const attendance = {
         const old = before.find((r) => r.studentId === e.studentId);
         return alerting(e.status) && old?.status !== e.status;
       });
-      return { saved: entries.length, toAlert: alerts.map((e) => e.studentId) };
+      return { answer: taken, toAlert: alerts.map((e) => e.studentId) };
     });
     if (toAlert.length > 0) {
       // No absence notice about a student who has left the school (issue 925).
@@ -472,12 +524,16 @@ export const attendance = {
           const to = guardians
             .filter((g) => g.studentId === student.id && (g.language ?? "en") === language)
             .map((g) => g.id);
-          // oxlint-disable-next-line no-await-in-loop -- notify only collects the notice in memory
-          if (to.length > 0) await context.notify?.({ ...text[language], people: to });
+          if (to.length > 0) {
+            // An absence today can't wait: the family may think the child is at school.
+            const atOnce = day === context.today;
+            // oxlint-disable-next-line no-await-in-loop -- notify only collects the notice in memory
+            await context.notify?.({ ...text[language], people: to, atOnce });
+          }
         }
       }
     }
-    return { saved };
+    return answer;
   }),
 
   absencesToday: os.attendance.absencesToday.handler(async ({ context }) => {
@@ -515,18 +571,32 @@ export const attendance = {
             ),
           )
       : [];
+    const reasons = await reasonsBetween(context, today, today);
+    const givenFor = (id: PersonId) =>
+      reasons.filter((x) => x.studentId === id).map((x) => x.given);
     const absences = away
       .map((r) => ({
         record: toRecord(r.mark),
         student: toPerson(r.person),
+        given: givenFor(r.person.id),
         guardians: links.filter((l) => l.studentId === r.person.id).map((l) => toPerson(l.person)),
       }))
       .sort(
         (a, b) =>
-          Number(Boolean(a.record.reason)) - Number(Boolean(b.record.reason)) ||
+          Number(isExplained(a)) - Number(isExplained(b)) ||
           a.student.familyName.localeCompare(b.student.familyName),
       );
-    return { absences, ...(await registersToday(context)), otherAway };
+    const alsoGiven = [...new Set(reasons.map((x) => x.studentId))]
+      .filter((id) => !listed.has(id))
+      .flatMap((id) => {
+        const own = rows.filter((x) => x.person.id === id);
+        const mark = awayMark(own.map((x) => x.mark));
+        const [first] = own;
+        return mark && first
+          ? [{ record: toRecord(mark), student: toPerson(first.person), given: givenFor(id) }]
+          : [];
+      });
+    return { absences, alsoGiven, ...(await registersToday(context)), otherAway };
   }),
 
   correct: os.attendance.correct.handler(async ({ context, input }) => {
@@ -552,29 +622,41 @@ export const attendance = {
     }
     const id = markId(input.studentId, input.sectionId, input.date);
     return audit.change(db, async (tx) => {
-      // Corrections of one mark take turns, even before its row exists, so `before` is never stale.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${id}))`);
-      const [old] = await tx.select().from(m).where(eq(m.id, id));
+      const { status, reason } = input;
       const values = {
         id,
         schoolId,
         studentId: input.studentId,
         sectionId: input.sectionId,
         date: input.date,
-        status: input.status,
-        reason: input.reason,
-        fromSectionId: null,
+        reason,
       };
-      const [row] = await tx
-        .insert(m)
-        .values(values)
-        .onConflictDoUpdate({
-          target: m.id,
-          set: { status: input.status, reason: input.reason, fromSectionId: null },
-        })
-        .returning();
+      // Waits for whoever is making the row, then for whoever is changing it, so `old` is never stale.
+      const [made] = status
+        ? await tx
+            .insert(m)
+            .values({ ...values, status })
+            .onConflictDoNothing()
+            .returning()
+        : [];
+      const [old] = made ? [] : await tx.select().from(m).where(eq(m.id, id)).for("update");
+      if (!made && !old)
+        throw new ORPCError("BAD_REQUEST", { message: "The student has no mark that day." });
+      if (old && status && status !== old.status && input.was !== old.status)
+        throw changedSince(old.status);
+      // Only `was` says a mark is meant. Without it, a page from before issue 1002 sends the mark it
+      // shows with every reason, and that must not take the day from its class.
+      const marks = status && input.was !== undefined ? { status, fromSectionId: null } : {};
+      const [row] = made
+        ? [made]
+        : await tx
+            .update(m)
+            .set({ reason, ...marks })
+            .where(eq(m.id, id))
+            .returning();
+      const record = toRecord(mustExist(row));
       return {
-        result: toRecord(mustExist(row)),
+        result: record,
         audit: {
           schoolId,
           actorId: actor.id,
@@ -583,8 +665,8 @@ export const attendance = {
           date: input.date,
           sectionId: input.sectionId,
           before: old?.status ?? null,
-          after: input.status,
-          reason: input.reason,
+          after: record.status,
+          reason,
         },
       };
     });
@@ -603,7 +685,16 @@ export const attendance = {
       .innerJoin(t.person, eq(t.person.id, m.studentId))
       .where(and(daily(), gte(m.date, input.from), lte(m.date, input.to)))
       .orderBy(asc(m.date), asc(t.person.familyName), asc(t.person.givenName));
-    return rows.map((r) => ({ record: toRecord(r.mark), student: toPerson(r.person) }));
+    const said = new Map<string, string[]>();
+    for (const { studentId, date, given } of await reasonsBetween(context, input.from, input.to)) {
+      const key = `${studentId} ${date}`;
+      said.set(key, [...(said.get(key) ?? []), given.reason]);
+    }
+    return rows.map((r) => ({
+      record: toRecord(r.mark),
+      student: toPerson(r.person),
+      familyReasons: said.get(`${r.mark.studentId} ${r.mark.date}`) ?? [],
+    }));
   }),
 
   groupToday: os.attendance.groupToday.handler(async ({ context, input }) => {
@@ -619,13 +710,23 @@ export const attendance = {
     const unmarked = students.filter((s) => !marks.some((x) => x.studentId === s.id));
     const own = await childrenAmong(
       db,
-      office ? [] : [group.ownerId, ...group.staffIds],
+      office ? [] : await stillStaff(db, [group.ownerId, ...group.staffIds]),
       unmarked.map((s) => s.id),
     );
     return {
       date: today,
       name: group.name,
-      meets: meetsOn(group.schedule, today),
+      // A closure or call-off after the register was taken leaves it open to those who could see it.
+      meets: meetsOn(
+        group.schedule,
+        today,
+        marks.length
+          ? undefined
+          : daysOff(
+              await noSchoolDays(db, today, today),
+              group.schedule ? (await callOffs(db, today)).get(group.id) : [],
+            ),
+      ),
       taken: students.length > 0 && unmarked.every((s) => own.some((o) => o.studentId === s.id)),
       codes: await codesOf(db),
       entries: (await entriesOf(context, students, marks)).map((e) => ({
@@ -645,18 +746,24 @@ export const attendance = {
       const { group, office } = await groupRegister(inTx, input.groupId, true, input.date);
       const day = input.date;
       await checkMarks(tx, context.today, day, input.entries);
-      if (!meetsOn(group.schedule, day))
-        throw new ORPCError("BAD_REQUEST", { message: "The group doesn't meet that day." });
-      if (input.entries.some((e) => !group.studentIds.includes(e.studentId)))
-        throw new ORPCError("FORBIDDEN");
-      await Promise.all(input.entries.map((e) => can.markStudent(inTx, e.studentId)));
       const before = await tx
         .select()
         .from(m)
         .where(and(eq(m.groupId, group.id), eq(m.date, day)));
-      const entries = toSave(input.entries, before);
-      const saved = { saved: entries.length };
-      if (entries.length === 0) return saved;
+      // As groupToday: a register already started can still be corrected.
+      const closed = before.length
+        ? undefined
+        : daysOff(
+            await noSchoolDays(tx, day, day),
+            group.schedule ? (await callOffs(tx, day)).get(group.id) : [],
+          );
+      if (!meetsOn(group.schedule, day, closed))
+        throw new ORPCError("BAD_REQUEST", { message: "The group doesn't meet that day." });
+      if (input.entries.some((e) => !group.studentIds.includes(e.studentId)))
+        throw new ORPCError("FORBIDDEN");
+      await Promise.all(input.entries.map((e) => can.markStudent(inTx, e.studentId)));
+      const { entries, taken } = toSave(input.entries, before);
+      if (entries.length === 0) return taken;
       await tx
         .insert(m)
         .values(
@@ -671,7 +778,7 @@ export const attendance = {
           })),
         )
         .onConflictDoUpdate({ target: m.id, set: { status: excluded(m.status) } });
-      if (!office) return saved;
+      if (!office) return taken;
       // Someone from outside the group marked its student, so the log says who (issue 815).
       const changes = entries.flatMap((e) => {
         const old = before.find((x) => x.studentId === e.studentId)?.status ?? null;
@@ -691,7 +798,7 @@ export const attendance = {
             after: c.status,
           })),
         );
-      return saved;
+      return taken;
     }),
   ),
 };

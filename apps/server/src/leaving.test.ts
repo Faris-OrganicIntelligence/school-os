@@ -271,6 +271,21 @@ describePostgres("a student's last day (issue 948)", () => {
     expect(await booked()).toContain(`${EARLY}T14:00`);
   });
 
+  it("tells the family, but not someone who no longer teaches (issue 1092)", async () => {
+    const roles = (list: ("teacher" | "parent")[]) =>
+      db().update(t().person).set({ roles: list }).where(eq(t().person.id, second));
+    await roles(["parent"]);
+    try {
+      const saved = await set(EARLY);
+      await office().undoLeaving({ studentId: kid, saveId: saved.saveId! });
+    } finally {
+      await roles(["teacher"]);
+    }
+    expect(await teacherNotices()).toEqual([]);
+    const family = (await as(DEMO.parent).core.inbox()).map((n) => n.title);
+    expect(family.filter((s) => /onference/.test(s))).toHaveLength(2);
+  });
+
   it("comes back after leaving without booking anything again", async () => {
     await set("2026-12-08");
     const back = await set(null);
@@ -387,6 +402,28 @@ describePostgres("a student's last day (issue 948)", () => {
     clock.setNow("2027-01-08T15:00:00Z");
     await set("2026-11-30");
     expect(await familyNotices()).toEqual([]);
+  });
+
+  it("tells people at once about a conference today, and lets a later one wait (issue 759)", async () => {
+    const atOnce = async () => {
+      const rows = await db().select().from(t().notice).where(eq(t().notice.path, "/conferences"));
+      const heard = (who: (id: string) => boolean) => [
+        ...new Set(rows.filter((n) => who(n.recipientId)).map((n) => n.atOnce)),
+      ];
+      return [heard((id) => id === second), heard((id) => id.startsWith("guardian"))];
+    };
+    for (const [now, today] of [
+      [FAKE_SCHOOL_NOW, false],
+      [`${LATE}T13:00:00Z`, true], // 8 AM; the conference is at 2 PM.
+    ] as const) {
+      clock.setNow(now);
+      await db().delete(t().notice);
+      const { saveId } = await set(EARLY);
+      expect(await atOnce()).toEqual([[today], [today]]);
+      await db().delete(t().notice);
+      await office().undoLeaving({ studentId: kid, saveId: saveId! });
+      expect(await atOnce()).toEqual([[today], [today]]);
+    }
   });
 
   it("tells no parent who doesn't get the child's notices, and says so", async () => {
@@ -666,6 +703,34 @@ describePostgres("a student's last day (issue 948)", () => {
     expect(mine[0]!.body.match(/\(last day .*?December 9\)/g)).toHaveLength(2);
   });
 
+  it("sends a teacher's one notice at once when any of its meetings is today (issue 759)", async () => {
+    // The sibling's meeting is on the later day, so only one of the two is today.
+    const slot = t().conferenceSlot;
+    const [free] = await db()
+      .insert(slot)
+      .values({
+        id: crypto.randomUUID(),
+        schoolId,
+        teacherId: DEMO.teacher,
+        studentId: DEMO.studentK5,
+        startsAt: `${LATE}T09:00:00`,
+        endsAt: `${LATE}T09:10:00`,
+      })
+      .returning();
+    try {
+      clock.setNow(`${EARLY}T13:00:00Z`); // 8 AM; the first meeting is at 2 PM.
+      await db().delete(t().notice);
+      await together([kid, DEMO.studentK5], "2027-01-04");
+      const told = await db()
+        .select()
+        .from(t().notice)
+        .where(eq(t().notice.recipientId, DEMO.teacher));
+      expect(told.map((n) => [n.title, n.atOnce])).toEqual([["Conferences cancelled: 2", true]]);
+    } finally {
+      await db().delete(slot).where(eq(slot.id, free!.id));
+    }
+  });
+
   it("counts brothers and sisters leaving in the same save", async () => {
     const preview = (studentIds: PersonId[]) =>
       office().leavingGroupPreview({ studentIds, lastDay: EARLY });
@@ -748,8 +813,15 @@ describePostgres("a student's last day (issue 948)", () => {
     expect(undone.restored.map((r) => r.student.id)).toEqual([kid, kid]);
     expect(await lastDays(ids)).toEqual([null, LATE, EARLY, null]);
     expect(await booked()).toEqual(all);
-    // Undo pressed again does nothing.
-    expect((await office().undoLeavingGroup({ saved: done.saved })).undone).toBe(0);
+    // Undo sent again, as after a lost answer, says what the first did and changes nothing.
+    await set(LATE, kid);
+    expect(await office().undoLeavingGroup({ saved: done.saved.toReversed() })).toEqual(undone);
+    expect(await lastDays(ids)).toEqual([LATE, LATE, EARLY, null]);
+    // Someone else's second Undo finds nothing of that save left.
+    expect((await as(DEMO.principal).students.undoLeavingGroup({ saved: done.saved })).undone).toBe(
+      0,
+    );
+    await set(null, kid);
     expect(await lastDays(ids)).toEqual([null, LATE, EARLY, null]);
   });
 

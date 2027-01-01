@@ -88,8 +88,8 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
     body = "Text.",
   ) => as(DEMO.principal).memo.edit({ id, heading, body, audience, ...(when && { when }) });
 
-  /** This person's change notices about the week, oldest first, their text only. */
-  const notices = async (id: string, weekOf: string) => {
+  /** This person's change notices about the week, oldest first. */
+  const noticeRows = async (id: string, weekOf: string) => {
     const school = await index.schoolForHost(HOST);
     const { notice } = index.schoolSchema;
     const rows = await school!.db
@@ -99,8 +99,10 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
         and(eq(notice.recipientId, PersonId.parse(id)), eq(notice.path, `/memo?week=${weekOf}`)),
       )
       .orderBy(notice.createdAt);
-    return rows.filter((n) => /change|تغيير/i.test(n.title)).map((n) => n.body);
+    return rows.filter((n) => /change|تغيير/i.test(n.title));
   };
+  const notices = async (id: string, weekOf: string) =>
+    (await noticeRows(id, weekOf)).map((n) => n.body);
   const item = async (id: string, weekOf: string, heading: string) =>
     (await as(id).memo.week({ weekOf })).items.find((i) => i.heading === heading);
   /** The sweep now, and again once ten quiet minutes have passed. */
@@ -283,7 +285,7 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
       editedAt: "2026-12-07T13:00:00",
     });
     at(week, "15:00");
-    await calendar.deleteSchoolEvent({ id: event.id });
+    await calendar.deleteEvent({ id: event.id });
     await settle(week, "16");
     expect(await notices(DEMO.parent, week)).toContain(
       "“Concert” is no longer on Friday, December 11.",
@@ -392,13 +394,13 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
       await as(DEMO.principal).memo.remove({ id });
     },
     "event deleted": async (_: string, eventId: string) => {
-      await calendar().deleteSchoolEvent({ id: eventId });
+      await calendar().deleteEvent({ id: eventId });
     },
     "link removed": async (id: string) => {
       await change(id, "Exam note");
     },
     "event deleted, then taken out": async (id: string, eventId: string) => {
-      await calendar().deleteSchoolEvent({ id: eventId });
+      await calendar().deleteEvent({ id: eventId });
       await as(DEMO.principal).memo.remove({ id });
     },
   };
@@ -408,11 +410,18 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
     "narrowed, then unlinked": changes["link removed"],
   };
 
-  it("never shows a restricted day to anyone who couldn't see it, whatever changes", async () => {
-    const insiders = await inside();
-    const cases = [...Object.entries(changes), ...Object.entries(narrowed)];
-    for (const [index_, [name, act]] of cases.entries()) {
-      const monday = clock.addDays("2027-02-01", 7 * index_);
+  // One test per kind of change, each in a week of its own.
+  it.each(
+    [...Object.entries(changes), ...Object.entries(narrowed)].map(([name, act], week) => ({
+      name,
+      act,
+      week,
+    })),
+  )(
+    "never shows a restricted day to anyone who couldn't see it: $name",
+    async ({ name, act, week }) => {
+      const insiders = await inside();
+      const monday = clock.addDays("2027-02-01", 7 * week);
       const publicDay = clock.addDays(monday, 2);
       const secret = clock.addDays(monday, 3);
       const later = name.startsWith("narrowed");
@@ -449,8 +458,8 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
         name,
         met: true,
       });
-    }
-  });
+    },
+  );
 
   it("previews no part that was taken out", async () => {
     const week = "2027-04-05";
@@ -522,7 +531,7 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
       const made = await event(week, { scope: "school" }, undefined, ["14:00", "15:00"]);
       await sent(week, "Today", link(made.id));
       at(week, deleted);
-      await calendar().deleteSchoolEvent({ id: made.id });
+      await calendar().deleteEvent({ id: made.id });
       at(week, swept);
       await runMemo();
       expect({ week, told: (await notices(DEMO.parent, week)).length }).toEqual({ week, told: 1 });
@@ -631,7 +640,7 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
     expect(await notices(DEMO.parent, week)).toHaveLength(1);
     // Called off while under way: today's part is gone, so it goes at once.
     at("2027-11-24", "14:00");
-    await calendar().deleteSchoolEvent({ id: made.id });
+    await calendar().deleteEvent({ id: made.id });
     at("2027-11-24", "14:03");
     await runMemo();
     expect(await notices(DEMO.parent, week)).toHaveLength(2);
@@ -683,6 +692,45 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
     expect(await evening()).toBeGreaterThan(2);
     expect(await evening()).toBeLessThanOrEqual(4);
     await as(DEMO.principal).memo.setSettings({ changeWait: 10 });
+  });
+
+  it("tells people at once what they gained or lost today, and lets another day wait (issue 759)", async () => {
+    const atOnce = async (week: string) =>
+      (await noticeRows(DEMO.parent, week)).map((n) => n.atOnce);
+    for (const [week, date, now] of [
+      ["2028-11-27", "2028-11-27", true],
+      ["2028-12-04", "2028-12-08", false],
+    ] as const) {
+      const part = await sent(week, "Bake sale", day(date));
+      at(week, "13:00");
+      await change(part.id, "Bake sale", day(date), { scope: "staff" });
+      await settle(week);
+      expect(await atOnce(week)).toEqual([now]);
+      at(week, "15:00");
+      await change(part.id, "Bake sale", day(date));
+      await settle(week, "16");
+      expect(await atOnce(week)).toEqual([now, now]);
+    }
+    const week = "2028-12-11";
+    const part = await sent(week, "Bake sale", day(week));
+    at(week, "13:00");
+    await change(part.id, "Bake sale", day("2028-12-14"));
+    await settle(week);
+    expect(await atOnce(week)).toEqual([true]);
+
+    // Today's linked event is kept to another grade, then opened again.
+    const last = "2028-12-18";
+    at(last, "12:00");
+    const made = await event(last, { scope: "school" });
+    await sent(last, "Exam", link(made.id));
+    at(last, "13:00");
+    await event(last, GRADE11, made.id);
+    await settle(last);
+    expect(await atOnce(last)).toEqual([true]);
+    at(last, "15:00");
+    await event(last, { scope: "school" }, made.id);
+    await settle(last, "16");
+    expect(await atOnce(last)).toEqual([true, true]);
   });
 
   it("marks a part changed only for someone who had it before the change", async () => {
@@ -983,7 +1031,7 @@ describePostgres("changes to a memo that went out, on PostgreSQL", () => {
         if (!linked || linked.gone) return;
         tick(1);
         linked.gone = true;
-        await calendar().deleteSchoolEvent({ id: linked.id });
+        await calendar().deleteEvent({ id: linked.id });
         if (part.date && "event" in part.date) now();
       },
       async sweep() {

@@ -351,6 +351,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "title": "Algebra I quiz moved to Friday",
     "urgent": false,
+    "version": "3oI9ldBaCVP9wTog1LBur5kFWeskb7v6zUYJxy7Hyyw",
   },
   {
     "audience": {
@@ -516,6 +517,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "title": "Algebra I quiz moved to Friday",
     "urgent": false,
+    "version": "3oI9ldBaCVP9wTog1LBur5kFWeskb7v6zUYJxy7Hyyw",
   },
   {
     "audience": {
@@ -533,6 +535,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "title": "7th grade museum trip: permission slips due Monday",
     "urgent": false,
+    "version": "fjXy6Li-Tf3ElOieIfSjrt8jxhbCUZYIy_tXPlnI9Wk",
   },
   {
     "audience": {
@@ -550,6 +553,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "title": "Parent–teacher conferences this Friday",
     "urgent": false,
+    "version": "9_-VuRFXJQ7twdJY-77iQYIwYq-ZmA_k1_gR_dVwboA",
   },
   {
     "audience": {
@@ -567,6 +571,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "title": "Winter break: December 21 to January 1",
     "urgent": false,
+    "version": "aWXPFnAaOuoCkW8JMvY_A6oTZTzoGCE7nHV7J-iNV2I",
   },
   {
     "audience": {
@@ -584,6 +589,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "title": "Early dismissal: storm warning",
     "urgent": true,
+    "version": "kmu3yLFYzqjyfzr98CQ_dwUeuEP2N8dypuucgnku6KA",
   },
 ]
 `;
@@ -919,6 +925,14 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
       "student-demo-10",
     ],
   },
+  {
+    "courseName": "Tafseer 9–12",
+    "gradeLevel": 9,
+    "id": "section-60",
+    "studentIds": [
+      "student-demo-10",
+    ],
+  },
 ]
 `;
 
@@ -1138,6 +1152,14 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
       "student-4",
     ],
   },
+  {
+    "courseName": "Tafseer 9–12",
+    "gradeLevel": 9,
+    "id": "section-60",
+    "studentIds": [
+      "student-4",
+    ],
+  },
 ]
 `;
 
@@ -1293,6 +1315,14 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "courseName": "Qur'an 9–12",
     "gradeLevel": 9,
     "id": "section-59",
+    "studentIds": [
+      "student-demo-10",
+    ],
+  },
+  {
+    "courseName": "Tafseer 9–12",
+    "gradeLevel": 9,
+    "id": "section-60",
     "studentIds": [
       "student-demo-10",
     ],
@@ -1467,6 +1497,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-02T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-02",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-02T15:30:00",
     "studentIds": [
@@ -1552,6 +1583,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-03T09:40:00",
     "id": "group-meeting-group-reading-2026-11-03",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-03T09:00:00",
     "studentIds": [
@@ -1637,6 +1669,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-04T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-04",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-04T15:30:00",
     "studentIds": [
@@ -1764,6 +1797,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-05T09:40:00",
     "id": "group-meeting-group-reading-2026-11-05",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-05T09:00:00",
     "studentIds": [
@@ -1968,6 +2002,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "quiz",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-09T23:59:00",
+    "id": "due-section-60-item-3",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-09T00:00:00",
+    "title": "Tafseer 9–12 quiz: Themes in Al-Asr",
+    "workKind": "quiz",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "school",
@@ -1975,6 +2023,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-09T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-09",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-09T15:30:00",
     "studentIds": [
@@ -2095,6 +2144,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "homework",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-10T23:59:00",
+    "id": "due-section-60-item-4",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-10T00:00:00",
+    "title": "Tafseer 9–12 homework: Comparing explanations",
+    "workKind": "homework",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "school",
@@ -2102,6 +2165,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-10T09:40:00",
     "id": "group-meeting-group-reading-2026-11-10",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-10T09:00:00",
     "studentIds": [
@@ -2173,6 +2237,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-11T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-11",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-11T15:30:00",
     "studentIds": [
@@ -2272,6 +2337,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-12T09:40:00",
     "id": "group-meeting-group-reading-2026-11-12",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-12T09:00:00",
     "studentIds": [
@@ -2367,6 +2433,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "allDay": true,
     "audience": {
       "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-13T23:59:00",
+    "id": "due-section-60-item-5",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-13T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Fatihah",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
       "sectionId": "section-37",
     },
     "endsAt": "2026-11-16T23:59:00",
@@ -2455,6 +2535,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-16T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-16",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-16T15:30:00",
     "studentIds": [
@@ -2540,6 +2621,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-17T09:40:00",
     "id": "group-meeting-group-reading-2026-11-17",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-17T09:00:00",
     "studentIds": [
@@ -2648,11 +2730,26 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
   {
     "allDay": false,
     "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-18T10:00:00",
+    "id": "event-section-60-item-6",
+    "kind": "exam",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-18T09:00:00",
+    "title": "Tafseer 9–12 test",
+    "workKind": "test",
+  },
+  {
+    "allDay": false,
+    "audience": {
       "scope": "school",
     },
     "endsAt": "2026-11-18T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-18",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-18T15:30:00",
     "studentIds": [
@@ -2780,6 +2877,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-19T09:40:00",
     "id": "group-meeting-group-reading-2026-11-19",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-19T09:00:00",
     "studentIds": [
@@ -2886,6 +2984,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "homework",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-23T23:59:00",
+    "id": "due-section-60-item-7",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-23T00:00:00",
+    "title": "Tafseer 9–12 homework: Context and meaning",
+    "workKind": "homework",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "section",
@@ -2907,6 +3019,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-23T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-23",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-23T15:30:00",
     "studentIds": [
@@ -2985,6 +3098,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "homework",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-24T23:59:00",
+    "id": "due-section-60-item-8",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-24T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Asr",
+    "workKind": "homework",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "section",
@@ -3006,6 +3133,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-24T09:40:00",
     "id": "group-meeting-group-reading-2026-11-24",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-24T09:00:00",
     "studentIds": [
@@ -3021,6 +3149,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-25T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-25",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-25T15:30:00",
     "studentIds": [
@@ -3036,6 +3165,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-26T09:40:00",
     "id": "group-meeting-group-reading-2026-11-26",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-26T09:00:00",
     "studentIds": [
@@ -3121,6 +3251,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-30T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-30",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-30T15:30:00",
     "studentIds": [
@@ -3178,6 +3309,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-01T09:40:00",
     "id": "group-meeting-group-reading-2026-12-01",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-01T09:00:00",
     "studentIds": [
@@ -3319,6 +3451,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-02T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-02",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-02T15:30:00",
     "studentIds": [
@@ -3432,6 +3565,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-03T09:40:00",
     "id": "group-meeting-group-reading-2026-12-03",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-03T09:00:00",
     "studentIds": [
@@ -3608,6 +3742,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "quiz",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-07T23:59:00",
+    "id": "due-section-60-item-9",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-07T00:00:00",
+    "title": "Tafseer 9–12 quiz: Comparing explanations",
+    "workKind": "quiz",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "school",
@@ -3615,6 +3763,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-07T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-07",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-07T15:30:00",
     "studentIds": [
@@ -3742,6 +3891,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-08T09:40:00",
     "id": "group-meeting-group-reading-2026-12-08",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-08T09:00:00",
     "studentIds": [
@@ -3827,6 +3977,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-09T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-09",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-09T15:30:00",
     "studentIds": [
@@ -3905,6 +4056,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "quiz",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-10T23:59:00",
+    "id": "due-section-60-item-10",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-10T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Fatihah",
+    "workKind": "homework",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "school",
@@ -3912,6 +4077,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-10T09:40:00",
     "id": "group-meeting-group-reading-2026-12-10",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-10T09:00:00",
     "studentIds": [
@@ -4029,6 +4195,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-11T00:00:00",
     "title": "Qur'an 9–12 homework: Memorisation: Juz 'Amma",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-11T23:59:00",
+    "id": "due-section-60-item-11",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-11T00:00:00",
+    "title": "Tafseer 9–12 homework: Vocabulary in short surahs",
     "workKind": "homework",
   },
   {
@@ -4161,6 +4341,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-14T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-14",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-14T15:30:00",
     "studentIds": [
@@ -4287,6 +4468,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-15T09:40:00",
     "id": "group-meeting-group-reading-2026-12-15",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-15T09:00:00",
     "studentIds": [
@@ -4372,6 +4554,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-16T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-16",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-16T15:30:00",
     "studentIds": [
@@ -4511,6 +4694,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-17T09:40:00",
     "id": "group-meeting-group-reading-2026-12-17",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-17T09:00:00",
     "studentIds": [
@@ -4715,6 +4899,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "quiz",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-18T23:59:00",
+    "id": "due-section-60-item-13",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-18T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Asr",
+    "workKind": "homework",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "section",
@@ -4843,6 +5041,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
   {
     "allDay": false,
     "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-18T10:00:00",
+    "id": "event-section-60-item-12",
+    "kind": "exam",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-18T09:00:00",
+    "title": "Tafseer 9–12 test",
+    "workKind": "test",
+  },
+  {
+    "allDay": false,
+    "audience": {
       "scope": "school",
     },
     "endsAt": "2026-12-18T12:00:00",
@@ -4869,129 +5081,10 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "audience": {
       "scope": "school",
     },
-    "endsAt": "2026-12-21T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-21",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-21T15:30:00",
-    "studentIds": [
-      "student-demo-7",
-    ],
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-22T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-22",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-22T09:00:00",
-    "studentIds": [
-      "student-demo-k5",
-    ],
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-23T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-23",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-23T15:30:00",
-    "studentIds": [
-      "student-demo-7",
-    ],
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-24T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-24",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-24T09:00:00",
-    "studentIds": [
-      "student-demo-k5",
-    ],
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-28T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-28",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-28T15:30:00",
-    "studentIds": [
-      "student-demo-7",
-    ],
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-29T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-29",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-29T09:00:00",
-    "studentIds": [
-      "student-demo-k5",
-    ],
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-30T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-30",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-30T15:30:00",
-    "studentIds": [
-      "student-demo-7",
-    ],
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-31T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-31",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-31T09:00:00",
-    "studentIds": [
-      "student-demo-k5",
-    ],
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
     "endsAt": "2027-01-04T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-04",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-04T15:30:00",
     "studentIds": [
@@ -5007,6 +5100,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-05T09:40:00",
     "id": "group-meeting-group-reading-2027-01-05",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-05T09:00:00",
     "studentIds": [
@@ -5022,6 +5116,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-06T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-06",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-06T15:30:00",
     "studentIds": [
@@ -5037,6 +5132,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-07T09:40:00",
     "id": "group-meeting-group-reading-2027-01-07",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-07T09:00:00",
     "studentIds": [
@@ -5052,6 +5148,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-11T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-11",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-11T15:30:00",
     "studentIds": [
@@ -5067,6 +5164,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-12T09:40:00",
     "id": "group-meeting-group-reading-2027-01-12",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-12T09:00:00",
     "studentIds": [
@@ -5082,6 +5180,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-13T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-13",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-13T15:30:00",
     "studentIds": [
@@ -5097,6 +5196,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-14T09:40:00",
     "id": "group-meeting-group-reading-2027-01-14",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-14T09:00:00",
     "studentIds": [
@@ -5112,6 +5212,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-18T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-18",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-18T15:30:00",
     "studentIds": [
@@ -5127,6 +5228,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-19T09:40:00",
     "id": "group-meeting-group-reading-2027-01-19",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-19T09:00:00",
     "studentIds": [
@@ -5142,6 +5244,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-20T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-20",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-20T15:30:00",
     "studentIds": [
@@ -5157,6 +5260,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-21T09:40:00",
     "id": "group-meeting-group-reading-2027-01-21",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-21T09:00:00",
     "studentIds": [
@@ -5172,6 +5276,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-25T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-25",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-25T15:30:00",
     "studentIds": [
@@ -5187,6 +5292,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-26T09:40:00",
     "id": "group-meeting-group-reading-2027-01-26",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-26T09:00:00",
     "studentIds": [
@@ -5202,6 +5308,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-27T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-27",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-27T15:30:00",
     "studentIds": [
@@ -5217,6 +5324,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-28T09:40:00",
     "id": "group-meeting-group-reading-2027-01-28",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-28T09:00:00",
     "studentIds": [
@@ -5668,6 +5776,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-03T09:40:00",
     "id": "group-meeting-group-reading-2026-11-03",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-03T09:00:00",
     "title": "Reading intervention (Library)",
@@ -5694,6 +5803,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-05T09:40:00",
     "id": "group-meeting-group-reading-2026-11-05",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-05T09:00:00",
     "title": "Reading intervention (Library)",
@@ -5748,6 +5858,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-10T09:40:00",
     "id": "group-meeting-group-reading-2026-11-10",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-10T09:00:00",
     "title": "Reading intervention (Library)",
@@ -5774,6 +5885,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-12T09:40:00",
     "id": "group-meeting-group-reading-2026-11-12",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-12T09:00:00",
     "title": "Reading intervention (Library)",
@@ -5814,6 +5926,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-17T09:40:00",
     "id": "group-meeting-group-reading-2026-11-17",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-17T09:00:00",
     "title": "Reading intervention (Library)",
@@ -5840,6 +5953,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-19T09:40:00",
     "id": "group-meeting-group-reading-2026-11-19",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-19T09:00:00",
     "title": "Reading intervention (Library)",
@@ -5880,6 +5994,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-24T09:40:00",
     "id": "group-meeting-group-reading-2026-11-24",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-24T09:00:00",
     "title": "Reading intervention (Library)",
@@ -5892,6 +6007,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-26T09:40:00",
     "id": "group-meeting-group-reading-2026-11-26",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-26T09:00:00",
     "title": "Reading intervention (Library)",
@@ -5918,6 +6034,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-01T09:40:00",
     "id": "group-meeting-group-reading-2026-12-01",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-01T09:00:00",
     "title": "Reading intervention (Library)",
@@ -5944,6 +6061,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-03T09:40:00",
     "id": "group-meeting-group-reading-2026-12-03",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-03T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6024,6 +6142,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-08T09:40:00",
     "id": "group-meeting-group-reading-2026-12-08",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-08T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6050,6 +6169,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-10T09:40:00",
     "id": "group-meeting-group-reading-2026-12-10",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-10T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6126,6 +6246,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-15T09:40:00",
     "id": "group-meeting-group-reading-2026-12-15",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-15T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6178,6 +6299,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-17T09:40:00",
     "id": "group-meeting-group-reading-2026-12-17",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-17T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6261,18 +6383,6 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "title": "Winter break",
   },
   {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-22T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-22",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-22T09:00:00",
-    "title": "Reading intervention (Library)",
-  },
-  {
     "allDay": true,
     "audience": {
       "scope": "school",
@@ -6289,45 +6399,10 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "audience": {
       "scope": "school",
     },
-    "endsAt": "2026-12-24T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-24",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-24T09:00:00",
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-29T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-29",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-29T09:00:00",
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-31T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-31",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-31T09:00:00",
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
     "endsAt": "2027-01-05T09:40:00",
     "id": "group-meeting-group-reading-2027-01-05",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-05T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6340,6 +6415,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-07T09:40:00",
     "id": "group-meeting-group-reading-2027-01-07",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-07T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6364,6 +6440,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-12T09:40:00",
     "id": "group-meeting-group-reading-2027-01-12",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-12T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6376,6 +6453,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-14T09:40:00",
     "id": "group-meeting-group-reading-2027-01-14",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-14T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6388,6 +6466,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-19T09:40:00",
     "id": "group-meeting-group-reading-2027-01-19",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-19T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6400,6 +6479,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-21T09:40:00",
     "id": "group-meeting-group-reading-2027-01-21",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-21T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6412,6 +6492,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-26T09:40:00",
     "id": "group-meeting-group-reading-2027-01-26",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-26T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6424,6 +6505,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-28T09:40:00",
     "id": "group-meeting-group-reading-2027-01-28",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-28T09:00:00",
     "title": "Reading intervention (Library)",
@@ -6539,6 +6621,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-02T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-02",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-02T15:30:00",
     "studentIds": [
@@ -6764,6 +6847,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-04T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-04",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-04T15:30:00",
     "studentIds": [
@@ -7122,6 +7206,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "quiz",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-09T23:59:00",
+    "id": "due-section-60-item-3",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-09T00:00:00",
+    "title": "Tafseer 9–12 quiz: Themes in Al-Asr",
+    "workKind": "quiz",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "school",
@@ -7129,6 +7227,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-09T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-09",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-09T15:30:00",
     "studentIds": [
@@ -7204,6 +7303,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-10T00:00:00",
     "title": "Arabic 9–12 homework: Verbs in the present",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-10T23:59:00",
+    "id": "due-section-60-item-4",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-10T00:00:00",
+    "title": "Tafseer 9–12 homework: Comparing explanations",
     "workKind": "homework",
   },
   {
@@ -7326,6 +7439,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-11T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-11",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-11T15:30:00",
     "studentIds": [
@@ -7603,6 +7717,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "allDay": true,
     "audience": {
       "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-13T23:59:00",
+    "id": "due-section-60-item-5",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-13T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Fatihah",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
       "sectionId": "section-1",
     },
     "endsAt": "2026-11-16T23:59:00",
@@ -7691,6 +7819,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-16T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-16",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-16T15:30:00",
     "studentIds": [
@@ -7939,11 +8068,26 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
   {
     "allDay": false,
     "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-18T10:00:00",
+    "id": "event-section-60-item-6",
+    "kind": "exam",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-18T09:00:00",
+    "title": "Tafseer 9–12 test",
+    "workKind": "test",
+  },
+  {
+    "allDay": false,
+    "audience": {
       "scope": "school",
     },
     "endsAt": "2026-11-18T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-18",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-18T15:30:00",
     "studentIds": [
@@ -8218,6 +8362,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "homework",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-23T23:59:00",
+    "id": "due-section-60-item-7",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-23T00:00:00",
+    "title": "Tafseer 9–12 homework: Context and meaning",
+    "workKind": "homework",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "section",
@@ -8295,6 +8453,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-23T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-23",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-23T15:30:00",
     "studentIds": [
@@ -8359,6 +8518,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "homework",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-24T23:59:00",
+    "id": "due-section-60-item-8",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-24T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Asr",
+    "workKind": "homework",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "section",
@@ -8380,6 +8553,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-25T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-25",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-25T15:30:00",
     "studentIds": [
@@ -8535,6 +8709,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-30T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-30",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-30T15:30:00",
     "studentIds": [
@@ -8746,6 +8921,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-02T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-02",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-02T15:30:00",
     "studentIds": [
@@ -9032,6 +9208,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "quiz",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-07T23:59:00",
+    "id": "due-section-60-item-9",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-07T00:00:00",
+    "title": "Tafseer 9–12 quiz: Comparing explanations",
+    "workKind": "quiz",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "school",
@@ -9039,6 +9229,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-07T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-07",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-07T15:30:00",
     "studentIds": [
@@ -9292,6 +9483,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-09T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-09",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-09T15:30:00",
     "studentIds": [
@@ -9401,6 +9593,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "allDay": true,
     "audience": {
       "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-10T23:59:00",
+    "id": "due-section-60-item-10",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-10T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Fatihah",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
       "sectionId": "section-20",
     },
     "endsAt": "2026-12-11T23:59:00",
@@ -9465,6 +9671,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-11T00:00:00",
     "title": "Qur'an 9–12 homework: Memorisation: Juz 'Amma",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-11T23:59:00",
+    "id": "due-section-60-item-11",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-11T00:00:00",
+    "title": "Tafseer 9–12 homework: Vocabulary in short surahs",
     "workKind": "homework",
   },
   {
@@ -9679,6 +9899,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-14T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-14",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-14T15:30:00",
     "studentIds": [
@@ -9974,6 +10195,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-16T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-16",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-16T15:30:00",
     "studentIds": [
@@ -10356,6 +10578,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "homework",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-18T23:59:00",
+    "id": "due-section-60-item-13",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-18T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Asr",
+    "workKind": "homework",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "section",
@@ -10484,6 +10720,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
   {
     "allDay": false,
     "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-18T10:00:00",
+    "id": "event-section-60-item-12",
+    "kind": "exam",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-18T09:00:00",
+    "title": "Tafseer 9–12 test",
+    "workKind": "test",
+  },
+  {
+    "allDay": false,
+    "audience": {
       "scope": "school",
     },
     "endsAt": "2026-12-18T12:00:00",
@@ -10506,21 +10756,6 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "title": "Winter break",
   },
   {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-21T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-21",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-21T15:30:00",
-    "studentIds": [
-      "student-3",
-    ],
-    "title": "Soccer team (Field)",
-  },
-  {
     "allDay": true,
     "audience": {
       "scope": "school",
@@ -10537,54 +10772,10 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "audience": {
       "scope": "school",
     },
-    "endsAt": "2026-12-23T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-23",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-23T15:30:00",
-    "studentIds": [
-      "student-3",
-    ],
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-28T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-28",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-28T15:30:00",
-    "studentIds": [
-      "student-3",
-    ],
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-30T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-30",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-30T15:30:00",
-    "studentIds": [
-      "student-3",
-    ],
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
     "endsAt": "2027-01-04T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-04",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-04T15:30:00",
     "studentIds": [
@@ -10600,6 +10791,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-06T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-06",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-06T15:30:00",
     "studentIds": [
@@ -10627,6 +10819,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-11T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-11",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-11T15:30:00",
     "studentIds": [
@@ -10642,6 +10835,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-13T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-13",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-13T15:30:00",
     "studentIds": [
@@ -10657,6 +10851,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-18T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-18",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-18T15:30:00",
     "studentIds": [
@@ -10672,6 +10867,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-20T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-20",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-20T15:30:00",
     "studentIds": [
@@ -10687,6 +10883,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-25T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-25",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-25T15:30:00",
     "studentIds": [
@@ -10702,6 +10899,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-27T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-27",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-27T15:30:00",
     "studentIds": [
@@ -10750,6 +10948,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-02T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-02",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-02T15:30:00",
     "title": "Soccer team (Field)",
@@ -10804,6 +11003,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-04T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-04",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-04T15:30:00",
     "title": "Soccer team (Field)",
@@ -10914,6 +11114,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-09T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-09",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-09T15:30:00",
     "title": "Soccer team (Field)",
@@ -10954,6 +11155,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-11T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-11",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-11T15:30:00",
     "title": "Soccer team (Field)",
@@ -11064,6 +11266,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-16T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-16",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-16T15:30:00",
     "title": "Soccer team (Field)",
@@ -11104,6 +11307,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-18T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-18",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-18T15:30:00",
     "title": "Soccer team (Field)",
@@ -11200,6 +11404,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-23T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-23",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-23T15:30:00",
     "title": "Soccer team (Field)",
@@ -11240,6 +11445,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-25T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-25",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-25T15:30:00",
     "title": "Soccer team (Field)",
@@ -11280,6 +11486,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-30T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-30",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-30T15:30:00",
     "title": "Soccer team (Field)",
@@ -11334,6 +11541,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-02T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-02",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-02T15:30:00",
     "title": "Soccer team (Field)",
@@ -11456,6 +11664,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-07T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-07",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-07T15:30:00",
     "title": "Soccer team (Field)",
@@ -11538,6 +11747,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-09T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-09",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-09T15:30:00",
     "title": "Soccer team (Field)",
@@ -11684,6 +11894,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-14T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-14",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-14T15:30:00",
     "title": "Soccer team (Field)",
@@ -11766,6 +11977,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-16T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-16",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-16T15:30:00",
     "title": "Soccer team (Field)",
@@ -11959,18 +12171,6 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "title": "Winter break",
   },
   {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-21T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-21",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-21T15:30:00",
-    "title": "Soccer team (Field)",
-  },
-  {
     "allDay": true,
     "audience": {
       "scope": "school",
@@ -11987,45 +12187,10 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "audience": {
       "scope": "school",
     },
-    "endsAt": "2026-12-23T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-23",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-23T15:30:00",
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-28T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-28",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-28T15:30:00",
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-30T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-30",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-30T15:30:00",
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
     "endsAt": "2027-01-04T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-04",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-04T15:30:00",
     "title": "Soccer team (Field)",
@@ -12038,6 +12203,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-06T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-06",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-06T15:30:00",
     "title": "Soccer team (Field)",
@@ -12062,6 +12228,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-11T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-11",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-11T15:30:00",
     "title": "Soccer team (Field)",
@@ -12074,6 +12241,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-13T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-13",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-13T15:30:00",
     "title": "Soccer team (Field)",
@@ -12086,6 +12254,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-18T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-18",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-18T15:30:00",
     "title": "Soccer team (Field)",
@@ -12098,6 +12267,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-20T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-20",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-20T15:30:00",
     "title": "Soccer team (Field)",
@@ -12110,6 +12280,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-25T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-25",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-25T15:30:00",
     "title": "Soccer team (Field)",
@@ -12122,6 +12293,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-27T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-27",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-27T15:30:00",
     "title": "Soccer team (Field)",
@@ -12443,6 +12615,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-02T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-02",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-02T15:30:00",
     "title": "Soccer team (Field)",
@@ -12497,6 +12670,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-04T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-04",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-04T15:30:00",
     "title": "Soccer team (Field)",
@@ -12621,6 +12795,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-09T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-09",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-09T15:30:00",
     "title": "Soccer team (Field)",
@@ -12689,6 +12864,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-11T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-11",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-11T15:30:00",
     "title": "Soccer team (Field)",
@@ -12771,6 +12947,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-16T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-16",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-16T15:30:00",
     "title": "Soccer team (Field)",
@@ -12853,6 +13030,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-18T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-18",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-18T15:30:00",
     "title": "Soccer team (Field)",
@@ -12935,6 +13113,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-23T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-23",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-23T15:30:00",
     "title": "Soccer team (Field)",
@@ -12961,6 +13140,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-25T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-25",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-25T15:30:00",
     "title": "Soccer team (Field)",
@@ -12987,6 +13167,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-30T17:00:00",
     "id": "group-meeting-group-soccer-2026-11-30",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-30T15:30:00",
     "title": "Soccer team (Field)",
@@ -13041,6 +13222,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-02T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-02",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-02T15:30:00",
     "title": "Soccer team (Field)",
@@ -13165,6 +13347,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-07T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-07",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-07T15:30:00",
     "title": "Soccer team (Field)",
@@ -13247,6 +13430,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-09T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-09",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-09T15:30:00",
     "title": "Soccer team (Field)",
@@ -13381,6 +13565,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-14T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-14",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-14T15:30:00",
     "title": "Soccer team (Field)",
@@ -13448,6 +13633,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-16T17:00:00",
     "id": "group-meeting-group-soccer-2026-12-16",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-16T15:30:00",
     "title": "Soccer team (Field)",
@@ -13647,57 +13833,10 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "audience": {
       "scope": "school",
     },
-    "endsAt": "2026-12-21T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-21",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-21T15:30:00",
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-23T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-23",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-23T15:30:00",
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-28T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-28",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-28T15:30:00",
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-30T17:00:00",
-    "id": "group-meeting-group-soccer-2026-12-30",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-30T15:30:00",
-    "title": "Soccer team (Field)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
     "endsAt": "2027-01-04T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-04",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-04T15:30:00",
     "title": "Soccer team (Field)",
@@ -13710,6 +13849,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-06T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-06",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-06T15:30:00",
     "title": "Soccer team (Field)",
@@ -13722,6 +13862,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-11T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-11",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-11T15:30:00",
     "title": "Soccer team (Field)",
@@ -13734,6 +13875,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-13T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-13",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-13T15:30:00",
     "title": "Soccer team (Field)",
@@ -13746,6 +13888,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-18T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-18",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-18T15:30:00",
     "title": "Soccer team (Field)",
@@ -13758,6 +13901,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-20T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-20",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-20T15:30:00",
     "title": "Soccer team (Field)",
@@ -13770,6 +13914,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-25T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-25",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-25T15:30:00",
     "title": "Soccer team (Field)",
@@ -13782,6 +13927,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-27T17:00:00",
     "id": "group-meeting-group-soccer-2027-01-27",
     "kind": "meeting",
+    "place": "Field",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-27T15:30:00",
     "title": "Soccer team (Field)",
@@ -14019,6 +14165,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "allDay": true,
     "audience": {
       "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-09T23:59:00",
+    "id": "due-section-60-item-3",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-09T00:00:00",
+    "title": "Tafseer 9–12 quiz: Themes in Al-Asr",
+    "workKind": "quiz",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
       "sectionId": "section-51",
     },
     "endsAt": "2026-11-10T23:59:00",
@@ -14041,6 +14201,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-10T00:00:00",
     "title": "Arabic 9–12 homework: Verbs in the present",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-10T23:59:00",
+    "id": "due-section-60-item-4",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-10T00:00:00",
+    "title": "Tafseer 9–12 homework: Comparing explanations",
     "workKind": "homework",
   },
   {
@@ -14125,6 +14299,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-13T00:00:00",
     "title": "Qur'an 9–12 homework: Meaning of short surahs",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-13T23:59:00",
+    "id": "due-section-60-item-5",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-13T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Fatihah",
     "workKind": "homework",
   },
   {
@@ -14254,6 +14442,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "homework",
   },
   {
+    "allDay": false,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-18T10:00:00",
+    "id": "event-section-60-item-6",
+    "kind": "exam",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-18T09:00:00",
+    "title": "Tafseer 9–12 test",
+    "workKind": "test",
+  },
+  {
     "allDay": true,
     "audience": {
       "scope": "section",
@@ -14310,6 +14512,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "homework",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-23T23:59:00",
+    "id": "due-section-60-item-7",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-23T00:00:00",
+    "title": "Tafseer 9–12 homework: Context and meaning",
+    "workKind": "homework",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "section",
@@ -14363,6 +14579,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-24T00:00:00",
     "title": "Qur'an 9–12 homework: Revision",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-11-24T23:59:00",
+    "id": "due-section-60-item-8",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-11-24T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Asr",
     "workKind": "homework",
   },
   {
@@ -14565,6 +14795,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "allDay": true,
     "audience": {
       "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-07T23:59:00",
+    "id": "due-section-60-item-9",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-07T00:00:00",
+    "title": "Tafseer 9–12 quiz: Comparing explanations",
+    "workKind": "quiz",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
       "sectionId": "section-49",
     },
     "endsAt": "2026-12-08T23:59:00",
@@ -14635,6 +14879,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "allDay": true,
     "audience": {
       "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-10T23:59:00",
+    "id": "due-section-60-item-10",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-10T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Fatihah",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
       "sectionId": "section-59",
     },
     "endsAt": "2026-12-11T23:59:00",
@@ -14643,6 +14901,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-11T00:00:00",
     "title": "Qur'an 9–12 homework: Memorisation: Juz 'Amma",
+    "workKind": "homework",
+  },
+  {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-11T23:59:00",
+    "id": "due-section-60-item-11",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-11T00:00:00",
+    "title": "Tafseer 9–12 homework: Vocabulary in short surahs",
     "workKind": "homework",
   },
   {
@@ -14920,6 +15192,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "workKind": "quiz",
   },
   {
+    "allDay": true,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-18T23:59:00",
+    "id": "due-section-60-item-13",
+    "kind": "due",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-18T00:00:00",
+    "title": "Tafseer 9–12 homework: Themes in Al-Asr",
+    "workKind": "homework",
+  },
+  {
     "allDay": false,
     "audience": {
       "scope": "section",
@@ -14973,6 +15259,20 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-18T09:00:00",
     "title": "Qur'an 9–12 test",
+    "workKind": "test",
+  },
+  {
+    "allDay": false,
+    "audience": {
+      "scope": "section",
+      "sectionId": "section-60",
+    },
+    "endsAt": "2026-12-18T10:00:00",
+    "id": "event-section-60-item-12",
+    "kind": "exam",
+    "schoolId": "school-cedar-hill",
+    "startsAt": "2026-12-18T09:00:00",
+    "title": "Tafseer 9–12 test",
     "workKind": "test",
   },
   {
@@ -15068,6 +15368,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-03T09:40:00",
     "id": "group-meeting-group-reading-2026-11-03",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-03T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15122,6 +15423,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-05T09:40:00",
     "id": "group-meeting-group-reading-2026-11-05",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-05T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15232,6 +15534,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-10T09:40:00",
     "id": "group-meeting-group-reading-2026-11-10",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-10T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15314,6 +15617,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-12T09:40:00",
     "id": "group-meeting-group-reading-2026-11-12",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-12T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15354,6 +15658,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-17T09:40:00",
     "id": "group-meeting-group-reading-2026-11-17",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-17T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15422,6 +15727,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-19T09:40:00",
     "id": "group-meeting-group-reading-2026-11-19",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-19T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15504,6 +15810,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-24T09:40:00",
     "id": "group-meeting-group-reading-2026-11-24",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-24T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15516,6 +15823,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-11-26T09:40:00",
     "id": "group-meeting-group-reading-2026-11-26",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-11-26T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15556,6 +15864,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-01T09:40:00",
     "id": "group-meeting-group-reading-2026-12-01",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-01T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15638,6 +15947,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-03T09:40:00",
     "id": "group-meeting-group-reading-2026-12-03",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-03T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15734,6 +16044,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-08T09:40:00",
     "id": "group-meeting-group-reading-2026-12-08",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-08T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15788,6 +16099,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-10T09:40:00",
     "id": "group-meeting-group-reading-2026-12-10",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-10T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15922,6 +16234,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-15T09:40:00",
     "id": "group-meeting-group-reading-2026-12-15",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-15T09:00:00",
     "title": "Reading intervention (Library)",
@@ -15988,6 +16301,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2026-12-17T09:40:00",
     "id": "group-meeting-group-reading-2026-12-17",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2026-12-17T09:00:00",
     "title": "Reading intervention (Library)",
@@ -16119,57 +16433,10 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "audience": {
       "scope": "school",
     },
-    "endsAt": "2026-12-22T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-22",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-22T09:00:00",
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-24T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-24",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-24T09:00:00",
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-29T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-29",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-29T09:00:00",
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
-    "endsAt": "2026-12-31T09:40:00",
-    "id": "group-meeting-group-reading-2026-12-31",
-    "kind": "meeting",
-    "schoolId": "school-cedar-hill",
-    "startsAt": "2026-12-31T09:00:00",
-    "title": "Reading intervention (Library)",
-  },
-  {
-    "allDay": false,
-    "audience": {
-      "scope": "school",
-    },
     "endsAt": "2027-01-05T09:40:00",
     "id": "group-meeting-group-reading-2027-01-05",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-05T09:00:00",
     "title": "Reading intervention (Library)",
@@ -16182,6 +16449,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-07T09:40:00",
     "id": "group-meeting-group-reading-2027-01-07",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-07T09:00:00",
     "title": "Reading intervention (Library)",
@@ -16194,6 +16462,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-12T09:40:00",
     "id": "group-meeting-group-reading-2027-01-12",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-12T09:00:00",
     "title": "Reading intervention (Library)",
@@ -16206,6 +16475,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-14T09:40:00",
     "id": "group-meeting-group-reading-2027-01-14",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-14T09:00:00",
     "title": "Reading intervention (Library)",
@@ -16218,6 +16488,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-19T09:40:00",
     "id": "group-meeting-group-reading-2027-01-19",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-19T09:00:00",
     "title": "Reading intervention (Library)",
@@ -16230,6 +16501,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-21T09:40:00",
     "id": "group-meeting-group-reading-2027-01-21",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-21T09:00:00",
     "title": "Reading intervention (Library)",
@@ -16242,6 +16514,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-26T09:40:00",
     "id": "group-meeting-group-reading-2027-01-26",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-26T09:00:00",
     "title": "Reading intervention (Library)",
@@ -16254,6 +16527,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
     "endsAt": "2027-01-28T09:40:00",
     "id": "group-meeting-group-reading-2027-01-28",
     "kind": "meeting",
+    "place": "Library",
     "schoolId": "school-cedar-hill",
     "startsAt": "2027-01-28T09:00:00",
     "title": "Reading intervention (Library)",
@@ -16482,6 +16756,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -16524,6 +16799,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -16566,6 +16842,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -16608,6 +16885,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
     ],
   },
@@ -16658,6 +16936,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -16700,6 +16979,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -16742,6 +17022,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -16784,6 +17065,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -16826,6 +17108,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
     ],
   },
@@ -16876,6 +17159,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -16931,6 +17215,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -16973,6 +17258,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17015,6 +17301,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
     ],
   },
@@ -17077,6 +17364,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17119,6 +17407,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17161,6 +17450,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17203,6 +17493,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
     ],
   },
@@ -17253,6 +17544,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17295,6 +17587,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17337,6 +17630,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17379,6 +17673,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
     ],
   },
@@ -17429,6 +17724,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17471,6 +17767,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17526,6 +17823,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17568,6 +17866,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17598,6 +17897,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17640,6 +17940,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
       {
         "guardians": [
@@ -17670,6 +17971,7 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
           ],
           "schoolId": "school-cedar-hill",
         },
+        "unreachable": [],
       },
     ],
   },
@@ -20295,6 +20597,119 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
         [
           "guardian-4",
           "guardian-5",
+        ],
+      ],
+    ],
+  },
+  {
+    "section": {
+      "courseName": "Tafseer 9–12",
+      "id": "section-60",
+    },
+    "students": [
+      [
+        "student-10",
+        [
+          "guardian-6",
+          "guardian-7",
+        ],
+      ],
+      [
+        "student-13",
+        [
+          "guardian-10",
+          "guardian-11",
+          "guardian-62",
+        ],
+      ],
+      [
+        "student-24",
+        [
+          "guardian-25",
+          "guardian-26",
+        ],
+      ],
+      [
+        "student-37",
+        [
+          "guardian-41",
+          "guardian-42",
+        ],
+      ],
+      [
+        "student-39",
+        [
+          "guardian-45",
+          "guardian-46",
+        ],
+      ],
+      [
+        "student-4",
+        [
+          "guardian-2",
+          "guardian-3",
+          "staff-homeroom-4",
+        ],
+      ],
+      [
+        "student-43",
+        [
+          "guardian-49",
+          "guardian-50",
+        ],
+      ],
+      [
+        "student-44",
+        [
+          "guardian-51",
+        ],
+      ],
+      [
+        "student-45",
+        [
+          "guardian-52",
+          "guardian-53",
+        ],
+      ],
+      [
+        "student-47",
+        [
+          "guardian-54",
+          "guardian-55",
+        ],
+      ],
+      [
+        "student-49",
+        [
+          "guardian-56",
+        ],
+      ],
+      [
+        "student-51",
+        [
+          "guardian-59",
+          "guardian-60",
+        ],
+      ],
+      [
+        "student-52",
+        [
+          "guardian-59",
+          "guardian-60",
+        ],
+      ],
+      [
+        "student-9",
+        [
+          "guardian-6",
+          "guardian-7",
+        ],
+      ],
+      [
+        "student-demo-10",
+        [
+          "guardian-1",
+          "guardian-demo-1",
         ],
       ],
     ],
@@ -23047,6 +23462,119 @@ exports[`communication on PostgreSQL > serves the seeded announcements, calendar
         [
           "guardian-4",
           "guardian-5",
+        ],
+      ],
+    ],
+  },
+  {
+    "section": {
+      "courseName": "Tafseer 9–12",
+      "id": "section-60",
+    },
+    "students": [
+      [
+        "student-10",
+        [
+          "guardian-6",
+          "guardian-7",
+        ],
+      ],
+      [
+        "student-13",
+        [
+          "guardian-10",
+          "guardian-11",
+          "guardian-62",
+        ],
+      ],
+      [
+        "student-24",
+        [
+          "guardian-25",
+          "guardian-26",
+        ],
+      ],
+      [
+        "student-37",
+        [
+          "guardian-41",
+          "guardian-42",
+        ],
+      ],
+      [
+        "student-39",
+        [
+          "guardian-45",
+          "guardian-46",
+        ],
+      ],
+      [
+        "student-4",
+        [
+          "guardian-2",
+          "guardian-3",
+          "staff-homeroom-4",
+        ],
+      ],
+      [
+        "student-43",
+        [
+          "guardian-49",
+          "guardian-50",
+        ],
+      ],
+      [
+        "student-44",
+        [
+          "guardian-51",
+        ],
+      ],
+      [
+        "student-45",
+        [
+          "guardian-52",
+          "guardian-53",
+        ],
+      ],
+      [
+        "student-47",
+        [
+          "guardian-54",
+          "guardian-55",
+        ],
+      ],
+      [
+        "student-49",
+        [
+          "guardian-56",
+        ],
+      ],
+      [
+        "student-51",
+        [
+          "guardian-59",
+          "guardian-60",
+        ],
+      ],
+      [
+        "student-52",
+        [
+          "guardian-59",
+          "guardian-60",
+        ],
+      ],
+      [
+        "student-9",
+        [
+          "guardian-6",
+          "guardian-7",
+        ],
+      ],
+      [
+        "student-demo-10",
+        [
+          "guardian-1",
+          "guardian-demo-1",
         ],
       ],
     ],

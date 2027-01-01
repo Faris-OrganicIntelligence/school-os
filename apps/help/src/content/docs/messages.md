@@ -13,6 +13,10 @@ The same choice applies to Staff Hub.
 
 Only the people in a conversation can read it.
 
+To hold email and phone notifications at night, set your [quiet hours](/quiet-hours/).
+
+Parents see under the box when teachers and the office usually reply.
+
 ## Find and sort messages
 
 - To find an old message, type in **Search messages**.
@@ -22,10 +26,12 @@ Only the people in a conversation can read it.
 
 ## Teachers: start a message
 
-1. Tap **New message**.
+1. Tap **New message**. If you are asked who it is for, choose **A family**.
 2. Choose a class.
 3. Choose the students, parents or teachers to write to.
 
 Each family gets its own conversation, so families never see each other.
 
 Only a student's own parents and guardians get messages about that student.
+
+If you see **You can't write to** and a name, the message won't reach that person. Ask the office if you need to reach them.

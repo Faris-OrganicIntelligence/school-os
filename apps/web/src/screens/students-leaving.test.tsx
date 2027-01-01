@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom-server
 // Several are leaving (issue 949) while the data changes under the page: a save with no answer, a
 // colleague saving first, and students who come and go. With no answer nothing can be changed until
-// "Check again" or "Start over"; the grade changes only on a press; nobody unseen is ticked.
+// "Check again"; the grade changes only on a press; nobody unseen is ticked.
 import type { PersonId, StudentRow } from "@school-os/contract";
 import { createApiUtils } from "@school-os/contract/react";
 import { act } from "react";
@@ -83,7 +83,7 @@ async function saveWithNoAnswer(
   if (how === "lost") school.network.lost = SAVE;
   else school.network.offline = true;
   await click(button);
-  await findText("Couldn’t confirm the save");
+  await findText("Couldn't confirm the save");
   school.network.lost = undefined;
   school.network.offline = false;
 }
@@ -102,7 +102,7 @@ describeServer("several are leaving, as the data changes", () => {
     const count = students.length;
     await saveWithNoAnswer(school, students, 12, PAST);
 
-    const message = await findText("Couldn’t confirm the save");
+    const message = await findText("Couldn't confirm the save");
     expect(document.activeElement?.contains(message)).toBe(true);
     const first = await box(students[0]!.familyName);
     for (const control of [first, buttons("Grade 11")[0]!, await findField("Last day at school")])
@@ -152,17 +152,32 @@ describeServer("several are leaving, as the data changes", () => {
     30_000,
   );
 
-  it("sends nothing on Start over, and reloads the list", async () => {
+  it("saves once when pressed twice at once, and keeps Undo", async () => {
     const { school, students } = await open(12);
     const ids = students.map((s) => s.id);
+    await type(await findField("Last day at school"), PAST);
+    const button = await save(ids.length, 12);
+    await waitFor(() => !button.hasAttribute("disabled"), "Save to be ready");
+    // The second press lands before the button can turn itself off.
+    button.click();
+    await click(button);
+    await findText(`Last day saved for ${ids.length} students`);
+    await click(await findButton("Undo"));
+    await findText(`Undone for ${ids.length} students`);
+    expect(await lastDays(school, ids)).toEqual(ids.map(() => null));
+  }, 30_000);
+
+  it("stays held, with focus on why, when Check again gets no answer either", async () => {
+    const { school, students } = await open(12);
     await saveWithNoAnswer(school, students, 12, PAST);
-    await colleague(ids.slice(0, 1), null);
-    await click(await findButton("Start over"));
-    // Reloaded: only the one the colleague cleared is still here.
-    await findButton("Save for 1 student in Grade 12");
-    expect(queryText("Couldn’t confirm the save")).toBe(false);
-    expect((await box(students[0]!.familyName)).closest("fieldset")?.disabled).toBe(false);
-    expect(await lastDays(school, ids)).toEqual([null, ...ids.slice(1).map(() => PAST)]);
+    school.network.lost = SAVE;
+    await click(await findButton("Check again"));
+    const message = await findText("Couldn't confirm the save");
+    await waitFor(() => document.activeElement?.contains(message), "focus on the message");
+    expect((await findField("Last day at school")).closest("fieldset")?.disabled).toBe(true);
+    school.network.lost = undefined;
+    await click(await findButton("Check again"));
+    await findText(`Last day saved for ${students.length} students`);
     await clear(students);
   }, 30_000);
 
@@ -178,7 +193,7 @@ describeServer("several are leaving, as the data changes", () => {
     const nobody = await findText("Nobody is left in Grade 10 to mark.");
     await findText("No longer on this list:");
     await findText(students[0]!.familyName);
-    expect(queryText("Couldn’t confirm the save")).toBe(false);
+    expect(queryText("Couldn't confirm the save")).toBe(false);
     await waitFor(() => document.activeElement?.contains(nobody), "focus on the message");
     expect(pressed("Grade 10")).toBe("true");
     expect((await findButton("Choose who is leaving")).hasAttribute("disabled")).toBe(true);
@@ -209,6 +224,9 @@ describeServer("several are leaving, as the data changes", () => {
     // A press includes them.
     await click(await box(joins.familyName));
     await save(all.length - 1, 9);
+    const row = (await box(joins.familyName)).closest("li")!;
+    expect(row.textContent).toContain("New since you opened this page.");
+    expect(row.textContent).not.toContain("Press to include");
   }, 30_000);
 
   it("never ticks someone whose grade changes to the one shown", async () => {

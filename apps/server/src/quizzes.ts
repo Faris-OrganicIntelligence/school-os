@@ -34,11 +34,14 @@ import {
   lineItemFor,
   lockWork,
   lockWorkToChange,
+  guardClosed,
+  savesGrading,
   recordQuizScore,
   refuseAfterLeaving,
   resultOf,
   setLineItemPoints,
 } from "./gradebook.ts";
+import { contentsVersion, NONE, refuseStaleList } from "./versions.ts";
 
 const os = authed;
 type LineItemRow = typeof t.lineItem.$inferSelect;
@@ -59,6 +62,9 @@ async function quizOf(db: SchoolDb, lineItemId: string): Promise<Quiz | null> {
   const { lineItemId: assignmentId, schoolId: _s, ...quiz } = row;
   return { assignmentId, ...quiz };
 }
+
+/** What the builder saves, as stored, is its version (issue 983). Attempts aren't part of it. */
+const versionOfQuiz = ({ assignmentId: _id, ...saved }: Quiz) => contentsVersion(saved);
 
 /**
  * One student's attempts at a quiz in their order, the started one last. Each carries the work's
@@ -191,33 +197,50 @@ export const quizzes = {
   get: os.quizzes.get.handler(async ({ context, input }) => {
     const row = await quizWork(context.db, input.assignmentId);
     await can.readWork(context, row.sectionId);
-    return quizOf(context.db, row.id);
+    const quiz = await quizOf(context.db, row.id);
+    // Only for those who may save over it.
+    if (!quiz || !(await savesGrading(context, row))) return quiz;
+    return { ...quiz, version: versionOfQuiz(quiz) };
   }),
 
   save: os.quizzes.save.handler(async ({ context, input }) => {
     const { db, schoolId, today } = context;
     const found = await quizWork(db, input.assignmentId);
     await can.gradeWork(context, found.sectionId);
-    // Those with an accommodation already keep it after leaving the class or school (issue 947).
-    const register = new Set([
-      ...(await studentsOn(db, found.sectionId, today)).map((p) => p.id),
-      ...((await quizOf(db, found.id))?.accommodations.map((a) => a.studentId) ?? []),
-    ]);
-    if (input.accommodations.some((a) => !register.has(a.studentId)))
-      throw new ORPCError("BAD_REQUEST", {
-        message: "Accommodations are only for students in this class.",
-      });
-    const { assignmentId: _a, ...fields } = input;
+    const { assignmentId: _a, version, ...fields } = input;
     const grader = graderOf(context);
     return db.transaction(async (tx) => {
       // Saves of one quiz take turns.
       const row = await lockWorkToChange(tx, found.id);
+      // Before the comparison: who may not change a closed quarter is told that, and no version.
+      await guardClosed(tx, grader, row.sectionId, row.gradingPeriodId);
+      const mine = contentsVersion(fields);
+      const stored = await quizOf(tx, row.id);
+      if (version !== undefined) {
+        const held = stored ? versionOfQuiz(stored) : NONE;
+        refuseStaleList({ version: held, contents: held }, mine, version);
+      }
+      if (fields.accommodations.length) {
+        // Those with an accommodation already keep it after leaving the class or school (issue 947).
+        const eligible = new Set([
+          ...(await studentsOn(tx, row.sectionId, today)).map((p) => p.id),
+          ...(stored?.accommodations.map((a) => a.studentId) ?? []),
+        ]);
+        const ids = fields.accommodations
+          .map((accommodation) => accommodation.studentId)
+          .filter((id) => !eligible.has(id));
+        if (ids.length)
+          throw new ORPCError("BAD_REQUEST", {
+            message: "Some quiz accommodations can no longer be saved.",
+            data: { reason: "quizAccommodationUnavailable", ids },
+          });
+      }
       await setLineItemPoints(tx, grader, row, quizPoints(input.questions));
       await tx
         .insert(t.quiz)
         .values({ lineItemId: row.id, schoolId, ...fields })
         .onConflictDoUpdate({ target: t.quiz.lineItemId, set: fields });
-      return { assignmentId: row.id, ...fields };
+      return { assignmentId: row.id, ...fields, version: mine };
     });
   }),
 

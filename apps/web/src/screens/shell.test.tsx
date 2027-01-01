@@ -40,16 +40,19 @@ describeServer("the sibling switcher", () => {
 });
 
 describeServer("the pages for students and parents", () => {
-  it.each([
-    ["/grades", "Grades"],
-    ["/units", "Units"],
-  ])("tells staff who %s is for", async (path, title) => {
-    await renderApp(path, DEMO.teacher);
+  it("tells staff who /units is for", async () => {
+    await renderApp("/units", DEMO.teacher);
     await findText("This page is for students and parents.");
-    expect(document.querySelector("h1")?.textContent).toBe(title);
+    expect(document.querySelector("h1")?.textContent).toBe("Units");
   });
 
-  it.each(["/grades", "/units"])(
+  it("takes staff from an old /grades address to their own classes (issue 800)", async () => {
+    const { router } = await renderApp("/grades", DEMO.teacher);
+    await findText("Your classes");
+    expect(router.state.location.pathname).toBe("/classes");
+  });
+
+  it.each(["/classes", "/grades", "/units"])(
     "tells a parent with no linked children what to do on %s",
     async (path) => {
       const { client } = fakeSchool(DEMO.parent);
@@ -117,5 +120,29 @@ describeServer("text people write", () => {
     );
     expect(subject.getAttribute("dir")).toBe("auto");
     expect(document.documentElement.dir).toBe("ltr");
+  });
+});
+
+describeServer("a screen the server can't answer", () => {
+  it("says so in words, and Try again recovers", async () => {
+    const school = fakeSchool(DEMO.principal);
+    school.network.broken = "messaging/inbox";
+    await renderApp("/inbox", school);
+    await findText("The school system had a problem. Try again in a moment.");
+    school.network.broken = undefined;
+    await click(await findButton("Try again"));
+    await waitFor(() => document.querySelector("main li a"), "the conversations");
+    expect(queryText("The school system had a problem.")).toBe(false);
+  });
+});
+
+describeServer("an old Staff Hub link to the activity tab", () => {
+  it("lands on the front page", async () => {
+    await renderApp("/staff-hub?view=activity", "staff-homeroom-1");
+    const heading = await waitFor(
+      () => [...document.querySelectorAll("main h2")].find((h) => /^Needs you/.test(h.textContent)),
+      "what needs them",
+    );
+    expect(heading.isConnected).toBe(true);
   });
 });

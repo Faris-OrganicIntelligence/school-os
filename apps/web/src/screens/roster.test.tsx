@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom-server
 import { personName } from "@school-os/ui/lib/format";
 import { act } from "react";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import {
   click,
   DEMO,
@@ -24,6 +24,12 @@ async function teacherClass() {
   return { school, sectionId: section!.id, assignmentId: online.assignment.lineItem.id };
 }
 
+const described = (field: HTMLElement) =>
+  (field.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent)
+    .join(" ");
+
 describeServer("the assignment form", () => {
   it("marks what's missing, keeps the dialog open, then saves", async () => {
     const { school, sectionId } = await teacherClass();
@@ -37,9 +43,24 @@ describeServer("the assignment form", () => {
     // Save waits for the form's standards (issue 807).
     await findButton("Add standards");
     await click(await findButton("Save assignment"));
-    for (const field of [title, due, points])
+    for (const field of [title, due, points]) {
       expect(field.getAttribute("aria-invalid")).toBe("true");
+      expect(described(field)).toBe("Fill this in.");
+    }
+    expect(document.activeElement).toBe(title);
     expect(queryText("Assignment saved")).toBe(false);
+
+    // The contract's limits, in words that say them.
+    const instructions = await findField("Instructions");
+    await type(title, "a".repeat(201));
+    expect(described(title)).toBe("Use no more than 200 characters.");
+    await type(points, "10001");
+    expect(described(points)).toBe("Enter 10000 or less.");
+    await type(points, "0");
+    expect(described(points)).toBe("Enter a number more than 0.");
+    await type(instructions, "a".repeat(10_001));
+    expect(described(instructions)).toBe("Use no more than 10000 characters.");
+    await type(instructions, "");
 
     await type(title, "Fractions practice");
     await type(due, "2026-12-20T09:00");
@@ -55,6 +76,26 @@ describeServer("the assignment form", () => {
       dueAt: "2026-12-20T09:00:00",
       pointsPossible: 20,
     });
+  });
+});
+
+describeServer("the assignment form in Arabic", () => {
+  it("says what is wrong in Arabic", async () => {
+    const { school, sectionId } = await teacherClass();
+    await school.client.core.setLanguage({ language: "ar" });
+    onTestFinished(async () => {
+      await school.client.core.setLanguage({ language: "en" });
+    });
+    await renderApp(`/classes/${sectionId}/assignments`, school);
+    await click(await findButton("واجب جديد"));
+    const title = await findField("العنوان");
+    await findButton("إضافة معايير");
+    await click(await findButton("حفظ الواجب"));
+    await findText("املأ هذا الحقل.");
+    await type(title, "ا".repeat(201));
+    expect(described(title)).toBe("لا تستخدم أكثر من 200 حرف.");
+    await type(await findField("الدرجات"), "0");
+    await findText("أدخل عددًا أكبر من 0.");
   });
 });
 
@@ -121,5 +162,40 @@ describeServer("grading one assignment", () => {
     expect(queryText(`2 / ${entries.length}`)).toBe(true);
     const after = await school.client.assignments.queue({ assignmentId });
     expect(after.entries[1]?.result).toEqual(entries[1]?.result);
+  });
+});
+
+describeServer("a class's people", () => {
+  it("sorts by either name, filters by part of one, and sends custody to the office", async () => {
+    await renderApp("/classes/section-57/people", "staff-islamic");
+    await findText("15 students");
+    const rows = () => [...document.querySelectorAll("tbody tr")];
+    /** Top to bottom: 0 the family names, 1 the given names. */
+    const column = (i: number) => rows().map((r) => r.children[i]?.textContent ?? "");
+    const isSorted = (names: string[]) =>
+      names.every((n, i) => i === 0 || names[i - 1]!.localeCompare(n) <= 0);
+    // By family name first; a press on a heading sorts by it, and another turns it round.
+    expect(column(0)[0]).toContain("Aziz");
+    expect(column(0).at(-1)).toContain("Zaman");
+    const givenName = await findButton("Given name");
+    await click(givenName);
+    expect(givenName.closest("th")?.getAttribute("aria-sort")).toBe("ascending");
+    expect(isSorted(column(1))).toBe(true);
+    await click(givenName);
+    expect(column(1)[0]).toContain("Yusuf");
+
+    // By part of a name, in any case; clearing it brings everyone back.
+    const filter = await findField("Filter by name");
+    await type(filter, "johns");
+    await findText("1 of 15 students");
+    // There is a court order on file. He sees only where to ask.
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]?.textContent).toContain("Safiya");
+    expect(rows()[0]?.textContent).toContain("Custody: ask the office");
+    expect(document.querySelector("main")?.textContent).not.toMatch(/court|pickup/i);
+    await type(filter, "nobody");
+    await findText("No students match that name.");
+    await type(filter, "");
+    await waitFor(() => rows().length === 15, "everyone");
   });
 });

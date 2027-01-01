@@ -68,7 +68,28 @@ pnpm --filter @school-os/web dev   # the app alone, passing API calls on to port
 - `apps/server/src/server.test.ts` and `communication.test.ts` pin what each person sees through snapshots in `apps/server/src/__snapshots__/`, recorded when the server still matched the old in-browser fake school. When a change to the seed or a procedure changes them on purpose, re-record with `pnpm vitest run <file> --update` and read the diff. Server suites that need PostgreSQL use `describePostgres` from `apps/server/src/testing.ts`: they run against `CONTROL_DATABASE_URL`, or against the `pnpm db:up` server when that is unset. If it doesn't answer, the whole run fails and asks you to run `pnpm db:up`. Without Docker, set `SKIP_DB_TESTS=1` to run only the other tests, and say so in your pull request; CI never skips them. Local runs use 4 test workers and longer time limits than CI, because other threads share the PC and its PostgreSQL. The control database is created if it is missing.
 - The screen tests in `apps/web/src/screens/` run the real server in the same process (`apps/web/src/testing/app.tsx`, on the `happy-dom-server` test environment that keeps Node's `fetch`), so they also need PostgreSQL and follow the same rule (`describeServer`).
 
-Every browser check runs on the real stack (`apps/web/playwright.config.ts`): it builds the app, seeds its own `school_os_e2e` and `school_os_e2e_control` databases (so it never wipes your dev school), adds a second school on `127.0.0.1` with only a Principal in it (`school_os_e2e_new`, for `journeys.new-school.e2e.ts`), and serves the build from `apps/server` on port 4291 with the clock at the fake school's day. Specs sign in with `apps/web/e2e/sign-in.ts`; `apps/web/e2e/people.ts` opens the app as several people at once, each on their own device. Its projects are `desktop` and `phone` (`pnpm check:speed`), `layout` (`pnpm check:layout`), `journeys` (`pnpm check:journeys`, `journeys*.e2e.ts`; a journey that changes who is on staff is tagged `@staffing` and runs after the rest in `journeys-staffing` (the run fails if an untagged one does), add `--no-deps` to run one alone), and `server` (`pnpm check:e2e:server`, `server*.e2e.ts`, which fail on any console error). It needs `pnpm db:up`; CI gives each e2e job its own PostgreSQL service.
+Every browser check runs on the real stack (`apps/web/playwright.config.ts`): it builds the app, seeds this worktree's own `school_os_e2e_<hash>` and `school_os_e2e_<hash>_control` databases (so it never wipes your dev school or another worktree's run), adds a second school on `127.0.0.1` with only a Principal in it (`school_os_e2e_<hash>_new`, for `journeys.new-school.e2e.ts`), and serves the build from `apps/server` on the worktree's own port with the clock at the fake school's day. The names and the port come from the worktree's folder (`scripts/dev-database.ts`), so several worktrees can run the checks at the same time, each with its own migrations; if two folders happen to get the same port, the later run stops with `EADDRINUSE`: run them one after the other. Don't start two runs in one worktree: the second stops the same way once the first one's server is up, but before that they reseed the same databases. If you switch a worktree to a branch with other migrations and seeding fails, or a page misses a column, drop its `school_os_e2e_<hash>` databases; `pnpm worktrees prune` drops them with the worktree. Specs sign in with `apps/web/e2e/sign-in.ts`; `apps/web/e2e/people.ts` opens the app as several people at once, each on their own device. Its projects are `desktop` and `phone` (`pnpm check:speed`), `layout` (`pnpm check:layout`), `journeys` (`pnpm check:journeys`, `journeys*.e2e.ts`; a journey that changes who is on staff is tagged `@staffing` and runs after the rest in `journeys-staffing` (the run fails if an untagged one does), add `--no-deps` to run one alone), and `server` (`pnpm check:e2e:server`, `server*.e2e.ts`, which fail on any console error). It needs `pnpm db:up`; CI gives each e2e job its own PostgreSQL service. A failed journey leaves its error and step, the text of the page and a screenshot of each person's screen in `apps/web/test-results`, which CI uploads as `e2e-test-results-<shard>`. Traces stay off, because they slow down passing journeys too; to get one, run that journey here with `--trace on`.
+
+### Which test goes where
+
+A browser test takes seconds of CI on every run and can fail at random, so keep one only if it guards something serious or likely to break:
+
+- **In the browser** (`apps/web/e2e`): a person doing a real task, as each role that uses it; who may see or do something; saving, drafts, offline, undo and lost or slow connections; keyboard, focus, touch, layout and scrolling; a bug that only a browser shows.
+- **In a fast test** (`apps/web/src/screens/`, which renders the whole app on the real server, or a test beside the code): exact wording, a label or badge, sorting, dates and numbers, an empty or failed state, a link or redirect, and one more combination of a rule that is already tested.
+
+When unsure, use the browser. Before you move a browser test, break the product code on purpose and see the fast test fail. Never move or delete one because it is slow or fails at random: find out why it fails.
+
+### Checking a rule with an oracle
+
+An oracle (`*.oracle.test.ts`, with [TanStack Oracles](https://github.com/TanStack/oracles)) states a rule in one sentence, works out the right answer from that sentence alone, and compares it with the code on hundreds of made-up cases. `packages/contract/src/access.oracle.test.ts` holds who may see a student, their work and school news. `apps/server/src/class-access.oracle.test.ts` asks the running server the same kind of question after roles, teaching, covers and family links change one after another, so it also checks how those facts are read from the database (about 20 seconds). `pnpm test` runs both like any other test.
+
+- **Worth writing** for a rule about privacy, access or grades where several things combine (roles, dates, classes, family links), so nobody can list every case by hand. For one screen, one message or a rule with a few cases, write an ordinary test.
+- **Every rule quotes its written source** in `authority`: a document here, an issue, or words the app shows people. Never take a rule from the code, since the code is what it checks. When no document decides a case, leave it out, say so in `limits`, and open an issue for the owner.
+- **Never change a rule to make a failure pass.** A failure means the code is wrong, or the written rule changed. Fix the code, or change the document first with the owner's yes, then the rule, in the same pull request. The cold verifier checks this.
+- **Some cases are new on every run**, so a failure can show up on a change that didn't cause it. It is still a real case, and the output prints it. To run it again, run the printed `oracle-replay` command from the package that holds the file, with the path starting at `src/`. File a bug or fix it, don't rerun until it passes.
+- **After you change an access rule**, run `pnpm --filter @school-os/contract oracle:gaps` (under a minute). It breaks `access.ts` in small ways, one at a time, and lists each break no rule notices: add the missing rule or case. It is not a CI check.
+
+Dependabot updates `@tanstack/oracles` alone, since each `0.0.x` may change how rules are checked. Read its changelog and run `oracle:gaps` before you merge one.
 
 ## Load tests
 
@@ -81,7 +102,7 @@ Every browser check runs on the real stack (`apps/web/playwright.config.ts`): it
 - **Morning rush**: 250 staff and students sign in over 30 seconds, and each opens their home screen.
 - **Outage reconnect**: every teacher's device comes back online at once and sends its queue in order (each class's attendance, a score for each student on one assignment, and a reply in a thread), with idempotency keys as the offline queue sends them. Then every change is sent again at once, as if every answer was lost. Each change must be saved once: no student marked twice, no result saved twice, one message per reply. Marks and scores replace themselves (a fixed mark ID, a unique result), so the message count is what tests the idempotency keys; the other two guard those constraints.
 
-It prints a table: p50 and p95 latency for reads and writes (sign-ins count as writes), the share of calls that failed, the server's peak resident memory, the peak memory of the `school-os-pg` container (every database on it, not only this school; "unknown" without Docker) and the most connections the school's database held, against the school pool's 8. It exits 1 when a scenario has a failed call, a duplicate, or a server plus PostgreSQL peak over 2 GB. Pool exhaustion shows as failed calls: a request waits 5 seconds for a connection, then fails with a 500.
+It prints a table: p50 and p95 latency for reads and writes (sign-ins count as writes), the share of calls that failed, the server's peak resident memory, the peak memory of the `school-os-pg` container (every database on it, not only this school; "unknown" without Docker) and the most connections the school's database held (the default pool has 8). It exits 1 when a scenario has a failed call, a duplicate, or a server plus PostgreSQL peak over 2 GB. Pool exhaustion shows as failed calls: a request waits 5 seconds for a connection, then fails with a 500.
 
 The connection count can read one above the pool size for a moment while a closed connection's backend exits.
 
@@ -118,6 +139,54 @@ Measured 2026-12-20 on the same Windows PC, `pnpm load` run before, after, befor
 
 Most of what is left is the freshly started server itself: the same burst repeated on a warm server answered in 140 to 190 ms (p50), and 180 requests that touch no database took 200 ms on a cold server. When you add a read to a screen many people open at once, use `shared` or `batched`; the query must depend on nothing but their arguments.
 
+### Hosted school capacity
+
+Run `pnpm load --schools 3`, `pnpm load --schools 7` and `pnpm load --schools 12` against
+the shared development PostgreSQL, with no other dev servers or tests running. Each school
+gets its own generated database of 150 students on a separate loopback address. One server
+handles all schools. The classroom burst and morning rush start at the same time in each
+school. The last scenario compresses one school's rush into five seconds while the others
+make light use of Home. The report gives the other schools' latency and errors separately.
+A failed call from any school fails the run.
+
+The multi-school run checks a 4 GiB budget and sets `MAX_SCHOOL_POOLS` to the greater of
+seven and the number of schools. To compare with the default pool count, set
+`MAX_SCHOOL_POOLS=7` in the shell before running it. Apply CPU and memory limits outside
+the harness. It reports process and PostgreSQL peak memory and the combined number of school
+connections. Run it on a machine or VM that matches the intended host before sizing a deployment.
+
+Measured on 29 December 2026 on a Windows development PC with PostgreSQL 19 in Docker.
+The load process and app shared one logical CPU and a 2 GiB memory limit. PostgreSQL had
+a one-CPU quota in a Docker VM with just under 2 GiB of RAM. This covers the app and
+database, with no proxy, backups, network transit or browser rendering.
+
+| Schools | Classroom read p95 | Morning read / sign-in p95 | Failed calls in the morning | Peak app + DB | Other schools during one busy school's rush |
+| --- | --- | --- | ---: | ---: | --- |
+| 3 | 2.96 s | 1.40 s / 0.65 s | 0 of 2,970 | 645 MiB | 0 of 120 failed, read p95 0.87 s |
+| 7 | 6.66 s | 23.98 s / 10.38 s | 0 of 6,930 | 1,297 MiB | 0 of 360 failed, read p95 1.47 s |
+| 12, first run | 12.57 s | 44.03 s / 20.56 s | 780 of 11,095 | 1,705 MiB | 0 of 660 failed, read p95 2.53 s |
+| 12, second run | not recorded | not recorded | not recorded | not recorded | 183 of 596 failed, read p95 not recorded |
+
+The classroom bursts recorded in the table had no failed calls. **At twelve schools,
+isolation was not reliable on this host**: with twelve pools, one busy school's rush
+failed no calls from the other schools in the first run and 183 of 596 in the second. Plan
+for the worse run.
+
+At twelve schools, rerunning with the original seven-pool setting under the same CPU
+and memory limits exhausted PostgreSQL connections during classroom sign-in (`53300`).
+The harness reports the failed setup and still runs the remaining scenarios.
+
+| Twelve schools | Classroom burst | Morning-rush calls failed | Other schools' calls failed in the busy-school run | Most school connections |
+| --- | --- | ---: | ---: | ---: |
+| Original seven pools, eight connections each | Stopped at sign-in | 2,155 of 2,271 | 286 of 344 | 90 |
+| Twelve pools, five connections each, first run | 0 of 2,160 failed | 780 of 11,095 | 0 of 660 | 61 |
+| Twelve pools, five connections each, second run | not recorded | not recorded | 183 of 596 | not recorded |
+
+A failed sign-in leaves no session for the Home requests that would follow it, so the
+failing runs attempted fewer calls. The new setting removes the connection churn at
+twelve schools, but the simultaneous morning rush still timed out waiting for connections
+on this host, and one busy school could still make the others' calls fail.
+
 ### Staff Hub load and access checks
 
 Run `pnpm db:up` and `pnpm load:staff`. The command seeds separate disposable databases, calls the authenticated procedures, and drops its databases on exit. Use `--small` for the first stage or `--roster` to exercise the largest directory with 10,000 posts. The full run adds 100, 1,000 and 5,000 learners to the demo school in stages. It includes three school years, 400 messages per topic, a mix of common and rare phrases, and one generated PDF reference per 250 messages. One fifth of the topics are outside the reader’s history window.
@@ -149,6 +218,10 @@ With two million messages, collecting every matching ID before limiting the page
 | Abdur-Rahman            | `student-demo-7`   | Student, grade 7                                                             |
 | Layla                   | `student-demo-10`  | Student, grade 10                                                            |
 | Sara Mansour            | `staff-math`       | Math teacher (the default). Dashboard, classes, calendar, inbox and projects |
+| Ustadha Mona Fadel      | `staff-arabic`     | Arabic teacher                                                               |
+| Ustadh Bilal Rashid     | `staff-islamic`    | Islamic Studies teacher                                                      |
+| Sheikh Idris Diallo     | `staff-quran`      | Qur'an teacher                                                               |
+| Ustadha Maryam Haddad   | `staff-tafseer`    | Tafseer teacher for grades 9–12                                               |
 | Leila Barakat           | `staff-homeroom-2` | 2nd grade homeroom teacher                                                   |
 | Daniel Toure            | `staff-homeroom-4` | 4th grade teacher with a child in 4th grade                                  |
 | Khadija Abdullah-Rahman | `staff-principal`  | Principal                                                                    |
@@ -175,7 +248,7 @@ The data has the hard cases: Arabic names, long names, a family with four childr
 - `VITE_DEMO` marks the build. The app reads it only to hide its feedback buttons, whose notes nobody would read, and Sign out, because there is no sign-in page.
 - Links pick a person: `?as=<personId>` on any route.
 
-`pnpm --filter @school-os/demo test` builds it and runs its browser tests: a visitor's tasks in Chromium, a phone, Firefox and WebKit, and every route in the feature map in Chromium. They live in `apps/demo/e2e`, not in `apps/web/e2e`, because they need the demo's build. `.github/workflows/deploy-demo.yml` deploys it after every push to `main`.
+`pnpm --filter @school-os/demo test` builds it and runs its browser tests: a visitor's tasks in Chromium, a phone, Firefox and WebKit, and every route in the feature map in Chromium. They live in `apps/demo/e2e`, not in `apps/web/e2e`, because they need the demo's build. `.github/workflows/deploy-demo.yml` deploys it after CI passes on `main`.
 
 What doesn't work there: file uploads (refused with a message), opening attached files and calendar feed links, importing curriculum standards from a link (a file works), and live updates, which arrive by the app's regular refresh instead. Messages, emails and notifications are saved but never sent.
 

@@ -32,6 +32,8 @@ export const test = base.extend<{ as: (personId: string, options?: Options) => P
       page.on("console", (message) => {
         if (
           message.type() === "error" &&
+          // Only a test that takes its own device offline can cause this.
+          !message.text().includes("net::ERR_INTERNET_DISCONNECTED") &&
           ![403, refused].some((status) => message.text().includes(`status of ${status}`))
         )
           problems.push(`${personId}: ${message.text()}`);
@@ -55,3 +57,13 @@ export async function open(page: Page, path: string) {
 /** A toast; the screen-reader announcer shows the same text, so this looks only in the toasts. */
 export const toast = (page: Page, text: string | RegExp) =>
   page.getByRole("region", { name: "Notifications" }).getByText(text);
+
+/**
+ * Waits until a toast is gone, so the next one with the same words is a new one. Not through `toast`:
+ * the region loses its role while its last toast still slides away (issue 998). A toast stays 5 seconds,
+ * the server tests' whole limit for a check, so this has the journeys' 20.
+ */
+export const toastGone = (page: Page, text: string | RegExp) =>
+  expect(page.locator('[data-slot="toast"]').filter({ hasText: text })).toHaveCount(0, {
+    timeout: 20_000,
+  });

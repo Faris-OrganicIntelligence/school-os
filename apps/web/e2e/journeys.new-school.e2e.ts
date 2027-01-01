@@ -15,7 +15,7 @@ import { open, test, toast } from "./people.ts";
 // A new school moves in, works for a day and takes its grades out again (issue 873). It is a school of
 // its own on another host name (apps/server/src/admin/seed-new-school.ts), with only a Principal in it. Its
 // today is Wednesday, Dec 9, in Quarter 2; Quarter 1 ended on Oct 23.
-test.use({ baseURL: "http://127.0.0.1:4291", actionTimeout: 20_000 });
+test.use({ baseURL: process.env["E2E_NEW_SCHOOL_ORIGIN"], actionTimeout: 20_000 });
 test.describe.configure({ timeout: 240_000 });
 
 const COURSE = "Arabic 5";
@@ -128,8 +128,8 @@ test("a school with only a Principal moves in from files, teaches a day and take
   const herHome = huda.getByRole("main");
   await open(huda, "/");
   await expect(herHome.getByText(/مريم.* was marked absent today$/)).toBeVisible();
-  await open(huda, `/grades?student=${maryam.id}`);
-  await herHome.getByRole("link", { name: "Open class page" }).click();
+  await open(huda, `/classes?student=${maryam.id}`);
+  await herHome.getByRole("region", { name: "Everything turned in" }).getByRole("link").click();
   await expect(herHome.getByRole("listitem").filter({ hasText: NEW_WORK })).toContainText("9 / 10");
 
   // Yusuf's parent sees his own grade, and nothing of Maryam's, even at her address.
@@ -137,12 +137,12 @@ test("a school with only a Principal moves in from files, teaches a day and take
   const theirHome = rana.getByRole("main");
   await open(rana, "/");
   await expect(theirHome.getByText(/was marked absent today$/)).toHaveCount(0);
-  await open(rana, `/grades?student=${yusuf.id}`);
-  await theirHome.getByRole("link", { name: "Open class page" }).click();
+  await open(rana, `/classes?student=${yusuf.id}`);
+  await theirHome.getByRole("region", { name: "Everything turned in" }).getByRole("link").click();
   await expect(theirHome.getByRole("listitem").filter({ hasText: NEW_WORK })).toContainText(
     "7 / 10",
   );
-  await open(rana, `/grades?student=${maryam.id}`);
+  await open(rana, `/classes?student=${maryam.id}`);
   await expect(rana.getByText("مريم")).toHaveCount(0);
   for (const path of ["grades", "attendance"])
     expect((await rana.request.get(`/api/students/${maryam.id}/${path}`)).status(), path).toBe(403);

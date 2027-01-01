@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, type ComponentType } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { SearchIcon, TagIcon } from "lucide-react";
+import { SearchIcon, SquarePenIcon, TagIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { clock, personName } from "@school-os/ui/lib/format";
 import { usePaletteSearch, useSections } from "../core/hooks.ts";
@@ -35,6 +35,8 @@ export type GoToCommand = {
   label: string;
   keywords: string[];
   href: string;
+  /** The child it opens for a parent (`childFor`). */
+  student?: string | undefined;
   icon: ComponentType<{ className?: string }>;
   /** `g` then this letter goes here too, when the person has single-key shortcuts on (issue 475). */
   sequence?: string | undefined;
@@ -54,6 +56,7 @@ export function CommandPalette({
   person,
   pathname,
   labels,
+  onCompose,
 }: {
   pathname: string;
   labels: ModuleManifest["records"];
@@ -61,6 +64,7 @@ export function CommandPalette({
   /** `commandsFor` this person: anything else never shows, even if a screen offers it. */
   commands: readonly ModuleCommand[];
   person: Person;
+  onCompose?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -268,7 +272,7 @@ export function CommandPalette({
                     keywords={c.keywords}
                     onSelect={() => {
                       setOpen(false);
-                      void navigate({ to: c.href });
+                      void navigate({ to: c.href, search: { student: c.student } });
                     }}
                   >
                     <c.icon />
@@ -282,8 +286,25 @@ export function CommandPalette({
                   </CommandItem>
                 ))}
               </CommandGroup>
-              {others.length > 0 && (
+              {(onCompose || others.length > 0) && (
                 <CommandGroup heading={t("palette.actions")}>
+                  {onCompose && (
+                    <CommandItem
+                      value="command:new-message"
+                      label={t("messages.compose")}
+                      keywords={["en", "ar"].flatMap((lng) => [
+                        t("messages.compose", { lng }),
+                        ...t("palette.command.composeKeywords", { lng }).split(","),
+                      ])}
+                      onSelect={() => {
+                        setOpen(false);
+                        onCompose();
+                      }}
+                    >
+                      <SquarePenIcon aria-hidden />
+                      {t("messages.compose")}
+                    </CommandItem>
+                  )}
                   {others.map((c) => (
                     <CommandItem
                       key={c.labelKey}

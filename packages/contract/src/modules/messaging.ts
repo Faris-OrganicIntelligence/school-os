@@ -49,7 +49,16 @@ export const ThreadWithPeople = Thread.omit({ starredBy: true, archivedBy: true 
 /** A class the signed-in person may write about. Families are reached through their child. */
 export const RecipientClass = z.object({
   section: Section.pick({ id: true, courseName: true }),
-  students: z.array(z.object({ student: Person, guardians: z.array(Person) })),
+  students: z.array(
+    z.object({
+      student: Person,
+      guardians: z.array(Person),
+      /** The student's other guardians, whom a message can't reach. Never why: they may have left. */
+      unreachable: z.array(
+        Person.pick({ id: true, givenName: true, familyName: true, arabicName: true }),
+      ),
+    }),
+  ),
 });
 
 export type ThreadWithPeople = z.infer<typeof ThreadWithPeople>;
@@ -103,6 +112,13 @@ export const messagingProcedures = {
       summary: "The signed-in person's conversations, newest first. Only threads they are in.",
     })
     .output(z.array(ThreadWithPeople)),
+  canStartFamily: api
+    .route({
+      method: "GET",
+      path: "/me/can-start-family-message",
+      summary: "Whether the signed-in person may start a message to at least one family.",
+    })
+    .output(z.boolean()),
   recipients: api
     .route({
       method: "GET",
@@ -110,20 +126,34 @@ export const messagingProcedures = {
       summary: "The classes the signed-in person may write about, each with its families",
     })
     .output(z.array(RecipientClass)),
+  groupRecipients: api
+    .route({
+      method: "GET",
+      path: "/groups/{groupId}/recipients",
+      summary:
+        "A group's families, for the person who runs it or manages groups and may write to every one of them; otherwise none, with `some` when a family is out of their reach (issue 962)",
+    })
+    .errors({ NOT_FOUND: {} })
+    .input(z.object({ groupId: id }))
+    .output(z.object({ students: RecipientClass.shape.students, some: z.boolean() })),
   start: api
     .route({
       method: "POST",
       path: "/threads",
       summary: "Start conversations: one per family, so families never see each other",
     })
-    .errors({ FORBIDDEN: {} })
+    .errors({ FORBIDDEN: {}, NOT_FOUND: {} })
     .input(
-      z.object({
-        sectionId: SectionId,
-        studentIds: z.array(PersonId).min(1).max(100),
-        subject: z.string().trim().min(1).max(200),
-        body: MessageBody,
-      }),
+      z
+        .object({
+          /** The class written about, or instead the group whose families these are. */
+          sectionId: SectionId.optional(),
+          groupId: id.optional(),
+          studentIds: z.array(PersonId).min(1).max(100),
+          subject: z.string().trim().min(1).max(200),
+          body: MessageBody,
+        })
+        .refine((i) => !i.sectionId !== !i.groupId, "Name a class or a group."),
     )
     .output(z.array(ThreadWithPeople)),
   send: api

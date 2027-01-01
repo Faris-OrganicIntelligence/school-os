@@ -34,6 +34,8 @@ import {
   gte,
   sql,
   type Column,
+  type SQL,
+  type SQLWrapper,
 } from "drizzle-orm";
 import { addDays, school as schoolRow, schoolToday, todayIn } from "./clock.ts";
 import { schoolSchema as t, type SchoolDb } from "./db/index.ts";
@@ -443,14 +445,39 @@ const whoIsStaff = sql`(who.roles && '{teacher,admin}' or ('student' <> all(who.
 )))`;
 
 /**
+ * SQL: did the office set "No school contact" for this person and a child this `messageThread` is
+ * about (issue 789)? Then it is closed to them, staff or not. A conversation from before every child
+ * was kept may also be about someone it doesn't name: anyone who has been in its class counts, or, when
+ * it names a child, only that child's family there, since a conversation never held two families.
+ */
+export const closedByOffice = (personId: SQL | PersonId) => sql<boolean>`exists (
+  select 1 from ${t.noSchoolContact} closed
+  where closed.guardian_id = ${personId} and (
+    closed.student_id = any(array_prepend(${t.messageThread.studentId}, ${t.messageThread.otherStudentIds}))
+    or ((${t.messageThread.studentId} is null or not ${t.messageThread.childrenKnown}) and exists (
+      select 1 from ${t.sectionMember} was
+      where was.section_id = ${t.messageThread.sectionId} and was.person_id = closed.student_id and was.kind = 'student'
+        and (was.starts_on is null or was.starts_on <= (select (now() at time zone time_zone)::date from ${t.school}))
+    ) and (
+      ${t.messageThread.studentId} is null
+      or exists (select 1 from ${t.guardianship} a join ${t.guardianship} b on b.guardian_id = a.guardian_id
+        where a.student_id = closed.student_id and b.student_id = ${t.messageThread.studentId})
+      or exists (select 1 from ${t.familyMember} a join ${t.familyMember} b on b.family_id = a.family_id
+        where a.person_id = closed.student_id and b.person_id = ${t.messageThread.studentId})
+    ))
+  )
+)`;
+
+/**
  * SQL: is this `threadParticipant` still in the conversation? Query it with its `messageThread` (issue
  * 972). Who may read it, who a reply reaches and whose notices of it stand all ask this. Being in it
  * once isn't enough: for one about children, a person must be a parent of every one of them, as
- * `isOwnChild` sees it, or the staff member who started it. A disabled account is in none.
+ * `isOwnChild` sees it, or the staff member who started it. A disabled account is in none, nor is
+ * someone the office closed it to.
  */
 export const inConversation = sql<boolean>`exists (
   select 1 from ${t.person} who
-  where who.id = ${t.threadParticipant.personId} and not who.disabled and (
+  where who.id = ${t.threadParticipant.personId} and not who.disabled and not ${closedByOffice(sql`who.id`)} and (
     ${t.messageThread.studentId} is null
     -- startThreads, the only writer, puts the staff member who starts one first.
     or (${t.threadParticipant.position} = 0 and ${whoIsStaff})
@@ -468,17 +495,27 @@ export const inForceOn = (startsOn: Column, endsOn: Column, day: string) =>
   and(or(isNull(startsOn), lte(startsOn, day)), or(isNull(endsOn), gte(endsOn, day)));
 
 /**
- * The section_member rows that put someone on a class's lists on `day`: in force then, and for a
- * student still at the school then (issue 947). Without a day, everyone ever, for records. Pass
- * `today` with a day that may be past.
+ * SQL: does this person hold the teacher role now? Only that makes a class theirs to teach or cover.
+ * Taking the role leaves the rows, so giving it back brings the classes back (issue 1089).
+ */
+export const holdsTeacherRole = (personId: Column) =>
+  sql`exists (select 1 from ${t.person} where ${t.person.id} = ${personId} and ${t.person.roles} @> '{teacher}')`;
+
+/**
+ * The section_member rows that put someone on a class's lists on `day`: in force then, for a
+ * student still at the school then (issue 947), and for a teacher holding the teacher role now.
+ * Without a day, everyone ever, for records. Pass `today` with a day that may be past.
  */
 export const memberOn = (day: string | undefined, today = day) =>
   day
     ? and(
         inForceOn(t.sectionMember.startsOn, t.sectionMember.endsOn, day),
         or(
-          ne(t.sectionMember.kind, "student"),
-          sql`exists (select 1 from ${t.person} where ${t.person.id} = ${t.sectionMember.personId} and ${onListOn(day, today ?? day)})`,
+          and(eq(t.sectionMember.kind, "teacher"), holdsTeacherRole(t.sectionMember.personId)),
+          and(
+            eq(t.sectionMember.kind, "student"),
+            sql`exists (select 1 from ${t.person} where ${t.person.id} = ${t.sectionMember.personId} and ${onListOn(day, today ?? day)})`,
+          ),
         ),
       )
     : undefined;
@@ -542,17 +579,26 @@ const wardsOf = batched(async (db: SchoolDb, ids: PersonId[]) =>
 );
 
 async function gatherFacts({ db, viewer, today }: Viewing): Promise<ViewerFacts> {
-  const [teaches, covers, wards] = await Promise.all([
+  const [teaches, covers, wards, staffGroups] = await Promise.all([
     sectionIdsOf(db, viewer.id, "teacher", today),
     hasRole(viewer, "teacher") ? coveredSectionIds(db, viewer.id, today) : [],
     wardsOf(db, viewer.id),
+    // Being named in a group decides only for someone no role makes a student or staff.
+    GROUP_ROLES.some((r) => hasRole(viewer, r)) ? [] : staffGroupRows(db),
   ]);
   const children = wards.map((ward) => ({
     studentId: ward.studentId,
     seesGrades: ward.seesGrades,
     ...(!isAtSchool(ward, today) && { left: true as const }),
   }));
-  return { person: viewer, today, teaches: new Set(teaches), covers: new Set(covers), children };
+  return {
+    person: viewer,
+    today,
+    teaches: new Set(teaches),
+    covers: new Set(covers),
+    staff: groupPlace(viewer, new Set(namedInGroups(staffGroups))) === "staff",
+    children,
+  };
 }
 
 const canSeeStudent = async (v: Viewing, studentId: PersonId) =>
@@ -611,6 +657,7 @@ const coverRows = batched(async (db: SchoolDb, ids: PersonId[], day: string) =>
       .where(
         and(
           inArray(t.coverGrant.teacherId, ids),
+          holdsTeacherRole(t.coverGrant.teacherId),
           inForceOn(t.coverGrant.startsOn, t.coverGrant.endsOn, day),
         ),
       ),
@@ -618,8 +665,62 @@ const coverRows = batched(async (db: SchoolDb, ids: PersonId[], day: string) =>
   ),
 );
 
+/**
+ * SQL: may this person know of "No school contact" set about this student, and why (issue 789)? Only
+ * those who may set it, and never about a child of their own, whichever parent it is set for.
+ */
+export const knowsNoContact = (
+  viewer: Pick<Person, "id" | "roles" | "access">,
+  studentId: Column,
+) =>
+  and(
+    sql`${holds(viewer, "setNoContact")}::boolean`,
+    sql`not exists (
+      select 1 from ${t.guardianship} own where own.guardian_id = ${viewer.id} and own.student_id = ${studentId}
+    )`,
+  );
+
 const allow = (ok: boolean) => {
   if (!ok) throw new ORPCError("FORBIDDEN");
+};
+
+/**
+ * SQL: may this staff member read a reason this guardian gave for this student (issue 769)? What
+ * another guardian said about the staff member's own child stays between that guardian and the school.
+ */
+export const knowsAbsenceReason = (viewerId: PersonId, guardianId: SQLWrapper, studentId: Column) =>
+  sql`(${guardianId} = ${viewerId} or not exists (
+    select 1 from ${t.guardianship} own where own.guardian_id = ${viewerId} and own.student_id = ${studentId}
+  ))`;
+
+/**
+ * SQL: may this staff member know of the project with this ID (issue 843)? One for only the people on
+ * it is known to its owner, its helpers and the Principal; being able to change other people's
+ * projects isn't enough. Every way to a project asks this, and answers as if it weren't there.
+ */
+export const knowsProject = (
+  viewer: Pick<Person, "id" | "roles" | "access">,
+  projectId: SQLWrapper,
+) =>
+  sql`(${policy.hasFullAccess(viewer)}::boolean or not exists (
+    select 1 from ${t.project} closed
+    where closed.id = ${projectId} and closed.visibility = 'people' and closed.owner_id <> ${viewer.id}
+      and not closed.helper_ids @> ${JSON.stringify([viewer.id])}::jsonb
+  ))`;
+
+/**
+ * SQL: may this person know of this `calendarEvent`, if it is a project's due date? The date of a
+ * deleted project is nobody's: what said who may know of it is gone.
+ */
+export const knowsProjectDate = (viewer: Pick<Person, "id" | "roles" | "access">) => {
+  const projectId = sql`regexp_replace(${t.calendarEvent.id}, '^due-', '')`;
+  return or(
+    ne(t.calendarEvent.kind, "project"),
+    and(
+      sql`exists (select 1 from ${t.project} dated where dated.id = ${projectId})`,
+      knowsProject(viewer, projectId),
+    ),
+  );
 };
 
 /** A row the database must have: one just written or read by key, or one a foreign key guarantees. None is a server bug. */
@@ -804,6 +905,15 @@ export async function reachOf(v: Viewing, studentId?: PersonId) {
  * about a child; project due dates, staff only (#31); the office school and grade events, not every
  * class test; teachers may opt into section events across grades.
  */
+/** Who changes, deletes and brings back a stored event: its owner, or for a shared one, the office. */
+export const mayChangeEvent = (
+  viewer: Viewer,
+  e: { id: string; kind: string; ownerId: PersonId | null; workKind?: string | null },
+) => (e.ownerId ? e.ownerId === viewer.id : isSchoolEvent(e) && holds(viewer, "manageCalendar"));
+
+/** A teacher may see every class's calendar, to plan around it (issue 819: one event, too). */
+export const seesEveryClass = (viewer: Viewer) => hasRole(viewer, "teacher");
+
 export function seesEvent(
   person: Viewer,
   e: {
@@ -855,6 +965,23 @@ export const groupPlace = (
     : GROUP_STAFF_ROLES.some((r) => hasRole(person, r)) || inStaffGroups.has(person.id)
       ? "staff"
       : undefined;
+
+/**
+ * Those of these people who are still staff and have not left the school. A group that isn't a class
+ * keeps naming who ran it, but a former teacher or staff member runs it no more.
+ */
+export async function stillStaff(db: Pick<SchoolDb, "select">, ids: PersonId[]) {
+  if (!ids.length) return [];
+  const [people, groups] = await Promise.all([
+    db
+      .select({ id: t.person.id, roles: t.person.roles })
+      .from(t.person)
+      .where(and(inArray(t.person.id, ids), eq(t.person.disabled, false))),
+    staffGroupRows(db),
+  ]);
+  const named = new Set(namedInGroups(groups));
+  return people.filter((p) => groupPlace(p, named) === "staff").map((p) => p.id);
+}
 
 /** Resolve family access once for both the class reader and search. Siblings can
  * share a class. Prefer the viewer, then a child whose work the guardian may read. */
@@ -1001,9 +1128,12 @@ export const can = {
   },
   /** Setting and grading a class's work: its teachers and the Principal; the office only reads. */
   gradeWork: async (v: Viewing, sectionId: SectionId, studentId?: PersonId) => {
-    allow(holds(v.viewer, "changeGrades", sectionId) || (await teachesToday(v, sectionId)));
+    allow(await can.editsWork(v, sectionId));
     if (studentId) allow(!(await isOwnChild(v, studentId)));
   },
+  /** Whether `gradeWork` would let this person change the class's work at all. */
+  editsWork: async (v: Viewing, sectionId: SectionId): Promise<boolean> =>
+    holds(v.viewer, "changeGrades", sectionId) || (await teachesToday(v, sectionId)),
   /**
    * Adding, renaming, weighting or removing a class's categories (issue 861): whoever `gradeWork`
    * allows, except that a school can keep it from teachers.
@@ -1052,6 +1182,17 @@ export const can = {
   setFeeds: (viewing: Viewer) => allow(holds(viewing, "manageCalendarFeeds")),
   /** Staff never mark or correct their own child's record (issue 119). */
   markStudent: async (v: Viewing, studentId: PersonId) => allow(!(await isOwnChild(v, studentId))),
+  /**
+   * Saying why a child is away (issue 769): a guardian whose own child it is, still at the school.
+   * Never a student or staff, whatever roles they also hold.
+   */
+  giveAbsenceReason: async (v: Viewing, studentId: PersonId) => {
+    const f = await factsOf(v);
+    allow(
+      policy.isOwnChild(f, studentId) &&
+        !f.children.some((c) => c.studentId === studentId && c.left),
+    );
+  },
   /** The school's daily register: absences, corrections and export. Principal and Office. */
   keepRegister: (viewing: Viewer) => allow(holds(viewing, "keepRegister")),
   /** Granting substitute cover: Principal and Office. */
@@ -1060,6 +1201,15 @@ export const can = {
   importPeople: (actor: Viewer) => allow(holds(actor, "managePeople")),
   /** The Students list and each student's page (issue 946): those who manage people. */
   manageStudents: (viewing: Viewer) => allow(holds(viewing, "managePeople")),
+  /**
+   * "No school contact" for a guardian and a student (issue 789): whoever the school gives it to, but
+   * never about their own child. `knowsNoContact` is the same rule in SQL.
+   */
+  maySetNoContact: async (v: Viewing, studentId: PersonId) =>
+    holds(v.viewer, "setNoContact") &&
+    !(await factsOf(v)).children.some((c) => c.studentId === studentId),
+  setNoContact: async (v: Viewing, studentId: PersonId) =>
+    allow(await can.maySetNoContact(v, studentId)),
   /** Whether an import may create people, not just match them: Principal and Office (issue 284). */
   createPeople: (actor: Viewer) => policy.mayCreatePeople(actor),
   /**
@@ -1110,6 +1260,8 @@ export const can = {
   setSurveyRules: (actor: Viewer) => allow(policy.hasFullAccess(actor)),
   /** Granting admin permission sets: Principal only (#26). */
   setPermissions: (actor: Viewer) => allow(holds(actor, "manageRoles")),
+  /** A class naming them is theirs only while they hold the teacher role (issue 1089). */
+  teach: (person: Pick<Person, "roles">) => hasRole(person, "teacher"),
   /** Substitute cover goes only to teachers, so only teachers have covered classes. */
   cover: (person: PersonRow) => hasRole(person, "teacher"),
   /** Conference slots are a teacher's own times (issue 205). */
@@ -1143,8 +1295,8 @@ export const can = {
    * A group's register (issue 511): only the staff who run the group, not those who manage groups;
    * and, for the students left to the office (`leftToOffice`), whoever keeps the register (issue 815).
    */
-  takeGroupRegister: (person: Viewer, group: policy.StudentGroup, left: readonly PersonId[]) =>
-    allow(policy.runsGroup(person.id, group) || (left.length > 0 && holds(person, "keepRegister"))),
+  takeGroupRegister: (f: ViewerFacts, group: policy.StudentGroup, left: readonly PersonId[]) =>
+    allow(policy.runsGroup(f, group) || (left.length > 0 && holds(f.person, "keepRegister"))),
   /** Emergency texts to every family (#23): Principal only, as the contract says. */
   sendAlerts: (person: Viewer) => allow(holds(person, "sendAlerts")),
   /** The drills and training log (issue 485): whoever the school gives `recordDrills`. */

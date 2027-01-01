@@ -14,12 +14,14 @@ import {
   schoolById,
 } from "./db/index.ts";
 import { tellHost } from "./feedback.ts";
+import { sendGroupMessages } from "./groups.ts";
 import { deliverDue } from "./staff-hub/scheduled.ts";
 import { indexAttachments } from "./attachment-text.ts";
 import { runMemo } from "./memo-schedule.ts";
 import { createStorage } from "./storage.ts";
 import { startJobs, type Jobs } from "./jobs.ts";
 import { purgeOldSurveys } from "./surveys.ts";
+import { purgeDeletedEvents } from "./calendar.ts";
 import { devPrint, errorKind, log } from "./log.ts";
 import {
   type DeliveryJob,
@@ -59,11 +61,11 @@ let jobs:
   | undefined;
 const notifications = createNotifications({
   schoolFor: schoolById,
-  enqueue: (batch) => {
+  enqueue: (batch, startAfter = 0) => {
     if (!jobs) throw new Error("Notices were sent before the job queue started.");
     return jobs.sendMany(
       "notice.deliver",
-      batch.map((data) => ({ id: deliveryJobId(data.noticeId), data })),
+      batch.map((data) => ({ id: deliveryJobId(data.noticeId, data.waits), data, startAfter })),
     );
   },
   email:
@@ -102,7 +104,7 @@ jobs = await startJobs(CONTROL_DATABASE_URL, {
 });
 
 // The outbox sweep: queues notices a crash or a queue outage left stored but unqueued, at start
-// and every five minutes. It also deletes surveys past their retention period.
+// and every five minutes. It also deletes surveys and deleted events past their retention period.
 const RECOVER_EVERY_MS = 5 * 60_000;
 const fileStorage = createStorage();
 async function sweepSchool(id: string) {
@@ -111,6 +113,7 @@ async function sweepSchool(id: string) {
   if (queued) log.warn("recovered unqueued notices", { schoolId: id, queued });
   const purged = await purgeOldSurveys(school.db);
   if (purged) log.info("deleted old surveys", { schoolId: id, purged });
+  await purgeDeletedEvents(school.db);
   await indexAttachments(fileStorage, school);
 }
 async function recoverNotices() {
@@ -149,6 +152,13 @@ async function deliverStaffMessages() {
       await runMemo(await schoolById(id), notifications);
     } catch (error) {
       log.error("weekly memo sweep failed", { schoolId: id, error: errorKind(error) });
+    }
+    try {
+      // A new group member's family hears a couple of minutes after they were added.
+      // oxlint-disable-next-line no-await-in-loop -- as above
+      await sendGroupMessages(await schoolById(id), notifications);
+    } catch (error) {
+      log.error("group message sweep failed", { schoolId: id, error: errorKind(error) });
     }
   }
 }

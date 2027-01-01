@@ -47,6 +47,30 @@ export const schoolSettings = {
     staffHelp:
       "Each alert and its “All clear” show at the top of Home for every staff member. When this is off, only families get them, and staff who may read every notice, such as the office, still find them under Announcements. A change counts from the next alert.",
   },
+  news: {
+    title: "News on Home",
+    stays: "News stays on Home for",
+    days_one: "{{count}} day",
+    days_other: "{{count}} days",
+    staysHelp:
+      "Counted from the day it is posted. Whoever posts can pick another last day. Older news is never deleted: everyone still finds theirs with “See all news” on Home.",
+  },
+  hours: {
+    title: "School hours and quiet hours",
+    open: "Tell families the school’s hours",
+    openHelp:
+      "When a parent writes to staff, they see that teachers and the office usually reply during these hours. When this is off, they see “during school hours” without times.",
+    quiet: "Start everyone with quiet hours",
+    quietHelp:
+      "Email and phone notifications wait until these hours end. Emergency alerts and news about today never wait. This is only a start: people can choose their own or turn them off, and a change here leaves their choice alone.",
+  },
+  absence: {
+    title: "Reasons for an absence",
+    choices: "Ready-made reasons parents can pick, one on each line",
+    help: "Parents see them on Home when a child is marked absent or late, and can always write their own. Up to 8 reasons of 40 characters. Reasons already sent keep their words.",
+    wrong: "Use up to 8 different reasons, each with up to 40 characters.",
+    save: "Save reasons",
+  },
   categories: {
     title: "Grade categories",
     teachers: "Let teachers change the categories of their own classes",

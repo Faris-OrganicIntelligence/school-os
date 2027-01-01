@@ -13,7 +13,7 @@ import {
   type ApiClient,
 } from "@school-os/contract";
 import { DEMO } from "@school-os/fake-data";
-import { and, eq, getTableName, inArray, is, sql } from "drizzle-orm";
+import { and, eq, getTableName, inArray, is, isNotNull, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import * as z from "zod";
 import { readFile, rm } from "node:fs/promises";
@@ -31,6 +31,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
   let index: typeof import("./db/index.ts");
   let admin: typeof import("./admin.ts");
   let schoolA: string;
+  let data: Awaited<ReturnType<typeof import("./db/seed.ts").seed>>;
   const dbs = suiteDatabases("security");
   const dbUrl = dbs.url;
   const run = `${process.pid}_${Date.now().toString(36)}`;
@@ -56,7 +57,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     ({ app, router } = await import("./app.ts"));
     ({ signedIn } = await import("./access.ts"));
     const { seed } = await import("./db/seed.ts");
-    const data = await seed({ hostname: A_HOST, databaseUrl: dbUrl("a") });
+    data = await seed({ hostname: A_HOST, databaseUrl: dbUrl("a") });
     schoolA = data.school.id;
     await admin.addSchool({ id: B, hostname: B_HOST, name: "School B", databaseUrl: dbUrl("b") });
     const b = index.schoolDb(dbUrl("b"));
@@ -138,6 +139,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
         holidays: [],
         anonymousMinimum: 5,
         allowForward: false,
+        resolve: "managers",
       }),
     "staffHub.preferences": (c) => c.staffHub.preferences(hubDefaults),
     "staffHub.channel": (c) => c.staffHub.channel({ kind: "join", channelId: "staff", join: true }),
@@ -199,6 +201,14 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       c.students.setLeaving({ studentId: DEMO.student612, lastDay: null }),
     "students.undoLeaving": (c) =>
       c.students.undoLeaving({ studentId: DEMO.student612, saveId: "none" }),
+    "students.setNoContact": (c) =>
+      c.students.setNoContact({
+        studentId: DEMO.student612,
+        guardianId: DEMO.parent,
+        on: true,
+        reason: "None given",
+        was: null,
+      }),
     "students.leavingGroupPreview": (c) =>
       c.students.leavingGroupPreview({ studentIds: [DEMO.student612], lastDay: "2026-12-18" }),
     "students.setLeavingGroup": (c) =>
@@ -214,9 +224,12 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "core.setLanguage": (c) => c.core.setLanguage({ language: "ar" }),
     "core.setSingleKeyShortcuts": (c) => c.core.setSingleKeyShortcuts({ on: false }),
     "core.setEnterToSend": (c) => c.core.setEnterToSend({ on: false }),
+    "core.setQuietHours": (c) => c.core.setQuietHours({ kind: "off" }),
+    "core.setHours": (c) => c.core.setHours({ quietHours: { kind: "off" } }),
     "core.setPrintSettings": (c) =>
       c.core.setPrintSettings({ paperSize: "a4", confidentialLine: false }),
     "core.setStaffAlerts": (c) => c.core.setStaffAlerts({ on: false }),
+    "core.setNewsDays": (c) => c.core.setNewsDays({ days: 30 }),
     "core.sections": (c) => c.core.sections({}),
     "core.roster": (c) => c.core.roster({ sectionId: A.section }),
     "core.departed": (c) => c.core.departed({ sectionId: A.section }),
@@ -286,6 +299,11 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "attendance.take": (c) =>
       c.attendance.take({ sectionId: A.section, entries: [], date: "2026-01-01" }),
     "attendance.absencesToday": (c) => c.attendance.absencesToday(),
+    "attendance.myAbsence": (c) => c.attendance.myAbsence({ studentId: DEMO.student612 }),
+    "attendance.giveReason": (c) =>
+      c.attendance.giveReason({ studentId: DEMO.student612, date: "2026-12-09", reason: "x" }),
+    "attendance.reasonChoices": (c) => c.attendance.reasonChoices(),
+    "attendance.setReasonChoices": (c) => c.attendance.setReasonChoices({ choices: ["x"] }),
     "attendance.correct": (c) =>
       c.attendance.correct({
         studentId: DEMO.student612,
@@ -363,6 +381,11 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "calendar.sections": (c) => c.calendar.sections(),
     "calendar.otherSections": (c) => c.calendar.otherSections(),
     "calendar.createPersonal": (c) => c.calendar.createPersonal({ title: "x", date: "2026-12-01" }),
+    "calendar.audience": (c) => c.calendar.audience({ scope: "school" }),
+    "calendar.event": (c) => c.calendar.event({ id: "event-science-fair" }),
+    "calendar.updatePersonal": (c) =>
+      c.calendar.updatePersonal({ id: "event-science-fair", title: "x", date: "2026-12-01" }),
+    "calendar.restoreEvent": (c) => c.calendar.restoreEvent({ id: "event-science-fair" }),
     "calendar.saveSchoolEvent": (c) =>
       c.calendar.saveSchoolEvent({
         title: "x",
@@ -372,7 +395,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
         allDay: false,
         audience: { scope: "school" },
       }),
-    "calendar.deleteSchoolEvent": (c) => c.calendar.deleteSchoolEvent({ id: "event-science-fair" }),
+    "calendar.deleteEvent": (c) => c.calendar.deleteEvent({ id: "event-science-fair" }),
     "calendar.feed": (c) => c.calendar.feed({ scope: "me" }),
     "calendar.feedLink": (c) => c.calendar.feedLink(),
     "calendar.resetFeed": (c) => c.calendar.resetFeed(),
@@ -382,7 +405,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "messaging.threads": (c) => c.messaging.threads(),
     "messaging.inbox": (c) => c.messaging.inbox({}),
     "messaging.history": (c) => c.messaging.history({ threadId: A.thread }),
+    "messaging.canStartFamily": (c) => c.messaging.canStartFamily(),
     "messaging.recipients": (c) => c.messaging.recipients(),
+    "messaging.groupRecipients": (c) => c.messaging.groupRecipients({ groupId: "group-reading" }),
     "messaging.start": (c) =>
       c.messaging.start({
         sectionId: A.section,
@@ -417,6 +442,10 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       }),
     "home.student": (c) => c.home.student(),
     "home.teacher": (c) => c.home.teacher(),
+    "home.layout": (c) => c.home.layout({ home: "office" }),
+    "home.setLayout": (c) =>
+      c.home.setLayout({ home: "office", layout: { order: [], hidden: [], added: [] } }),
+    "home.resetLayout": (c) => c.home.resetLayout({ home: "office" }),
     "units.list": (c) => c.units.list({ sectionId: "any" }),
     "units.save": (c) => c.units.save({ sectionId: "any", title: "x", hidden: false, items: [] }),
     "units.move": (c) => c.units.move({ id: "any", direction: "up" }),
@@ -471,6 +500,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "projects.move": (c) => c.projects.move({ id: "project-library-move", stage: "done" }),
     "projects.comment": (c) => c.projects.comment({ id: "project-library-move", body: "x" }),
     "groups.list": (c) => c.groups.list(),
+    "groups.get": (c) => c.groups.get({ id: "group-reading" }),
     "groups.save": (c) =>
       c.groups.save({
         name: "x",
@@ -483,6 +513,22 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "groups.delete": (c) => c.groups.delete({ id: "group-hifdh" }),
     "groups.saveKinds": (c) =>
       c.groups.saveKinds({ kinds: [{ id: "x", name: "x", private: true }] }),
+    "groups.restore": (c) => c.groups.restore({ id: "group-hifdh" }),
+    "groups.candidates": (c) => c.groups.candidates({ id: "group-reading" }),
+    "groups.changeStudents": (c) =>
+      c.groups.changeStudents({
+        id: "group-reading",
+        changeId: "change-none-1",
+        add: [],
+        remove: [],
+      }),
+    "groups.undoStudents": (c) =>
+      c.groups.undoStudents({ id: "group-reading", changeId: "change-none-1" }),
+    "groups.callOffChoices": (c) => c.groups.callOffChoices({ id: "group-reading" }),
+    "groups.callOff": (c) =>
+      c.groups.callOff({ id: "group-reading", changeId: "change-none-1", date: "2026-01-01" }),
+    "groups.putBack": (c) => c.groups.putBack({ id: "group-reading", changeId: "change-none-1" }),
+    "groups.allowRunners": (c) => c.groups.allowRunners({ allowed: true }),
     "groups.allowAttendance": (c) => c.groups.allowAttendance({ allowed: true }),
     "groups.setAttendance": (c) => c.groups.setAttendance({ id: "group-soccer", on: true }),
     "attendance.groupToday": (c) => c.attendance.groupToday({ groupId: "group-soccer" }),
@@ -1102,8 +1148,10 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       ...(await read("0046_lunch_orders")).filter((s) => /^UPDATE/m.test(s)),
       // Those who sent announcements keep posting to staff; the department head role (issue 566).
       ...(await read("0051_staff_posting")),
+      // Office turns "No school contact" on and off (issue 789).
+      ...(await read("0080_no_school_contact")).filter((s) => /^UPDATE "staff_role"/m.test(s)),
     ];
-    expect(inserts).toHaveLength(9);
+    expect(inserts).toHaveLength(10);
     const state = async (tx: Pick<typeof db, "select">) => ({
       roles: (await tx.select().from(t.staffRole))
         .map((r) => ({ ...r, abilities: r.abilities.toSorted() }))
@@ -1132,6 +1180,41 @@ describePostgres("forbidden calls on PostgreSQL", () => {
             .where(eq(t.person.id, id));
         for (const statement of inserts) await tx.execute(sql.raw(statement));
         expect(await state(tx)).toEqual(seeded);
+        throw undo;
+      }),
+    ).rejects.toBe(undo);
+  });
+
+  it("the quiet hours migration keeps the hours saved in Staff Hub (issue 759)", async () => {
+    const db = index.schoolDb(dbUrl("a"));
+    const { person, hubProfile } = index.schoolSchema;
+    const file = new URL("../drizzle/school/0087_quiet_hours.sql", import.meta.url);
+    const copy = (await readFile(file, "utf8"))
+      .split("--> statement-breakpoint")
+      .filter((s) => /^UPDATE/m.test(s));
+    expect(copy).toHaveLength(1);
+    const undo = new Error("undo");
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.delete(hubProfile);
+        // What the release before this one stored: hours, none, and the same time twice.
+        for (const [personId, quietFrom, quietTo] of [
+          [DEMO.teacher, "21:30", "06:45"],
+          [DEMO.office, null, null],
+          [DEMO.homeroomTeacher, "09:00", "09:00"],
+        ] as const)
+          await tx.execute(
+            sql`insert into hub_profile (person_id, preferences) values (${personId}, ${JSON.stringify({ quietFrom, quietTo })}::jsonb)`,
+          );
+        await tx.execute(sql`insert into hub_profile (person_id) values (${DEMO.principal})`);
+        for (const statement of copy) await tx.execute(sql.raw(statement));
+        const kept = await tx
+          .select({ id: person.id, quietHours: person.quietHours })
+          .from(person)
+          .where(isNotNull(person.quietHours));
+        expect(kept).toEqual([
+          { id: DEMO.teacher, quietHours: { kind: "daily", from: "21:30", to: "06:45" } },
+        ]);
         throw undo;
       }),
     ).rejects.toBe(undo);
@@ -1619,6 +1702,22 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     noRole: "no",
   };
   const officeOnly: Answers = { ...nobody, office: "yes" };
+  /** A calendar change nobody else may make says only that there is nothing of theirs to change. */
+  const unchangeable: Answers = {
+    ...nobody,
+    parent: "hidden",
+    student: "hidden",
+    teacher: "hidden",
+    office: "hidden",
+    billing: "hidden",
+  };
+  /** Changing the private reading group's students: whoever can't see it is told it doesn't exist. */
+  const unseenGroup: Answers = {
+    ...nobody,
+    teacher: "hidden",
+    billing: "hidden",
+    student: "hidden",
+  };
   const staff: Answers = { ...officeOnly, teacher: "yes", billing: "yes" };
   /** For what only ever acts on the viewer's own records. Staff with no role yet still get nothing. */
   const everyone: Answers = { ...staff, parent: "yes", student: "yes" };
@@ -1648,6 +1747,19 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "students.undoLeaving": [
       officeOnly,
       (c, f) => c.students.undoLeaving({ studentId: f.notTaught.student, saveId: "none" }),
+    ],
+    // Off already, so this changes nothing for the rows after it.
+    "students.setNoContact": [
+      officeOnly,
+      (c, f) =>
+        c.students.setNoContact({
+          studentId: f.notTaught.student,
+          guardianId: data.guardianships.find((g) => g.studentId === f.notTaught.student)!
+            .guardianId,
+          on: false,
+          reason: "None given",
+          was: "Order",
+        }),
     ],
     "students.leavingGroupPreview": [
       officeOnly,
@@ -1679,12 +1791,15 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "core.setLanguage": [{ ...everyone, noRole: "yes" }],
     "core.setSingleKeyShortcuts": [everyone],
     "core.setEnterToSend": [everyone],
+    "core.setQuietHours": [everyone],
     // School settings (issue 672): the Principal and whoever the school gives changeSchoolSettings.
     "core.setPrintSettings": [
       nobody,
       (c) => c.core.setPrintSettings({ paperSize: "a4", confidentialLine: false }),
     ],
     "core.setStaffAlerts": [nobody, (c) => c.core.setStaffAlerts({ on: false })],
+    "core.setNewsDays": [nobody, (c) => c.core.setNewsDays({ days: 30 })],
+    "core.setHours": [nobody, (c) => c.core.setHours({ quietHours: { kind: "off" } })],
     "core.sections": [officeOnly, (c, f) => c.core.sections({ studentId: f.notTaught.student })],
     "core.roster": [officeOnly, (c, f) => c.core.roster({ sectionId: f.notTaught.id })],
     "core.departed": [officeOnly, (c, f) => c.core.departed({ sectionId: f.notTaught.id })],
@@ -1833,6 +1948,25 @@ describePostgres("forbidden calls on PostgreSQL", () => {
         }),
     ],
     "attendance.absencesToday": [officeOnly, (c) => c.attendance.absencesToday()],
+    // Only a child's own guardians (issue 769); who may is in absence-reasons.test.ts.
+    "attendance.myAbsence": [
+      nobody,
+      (c, f) => c.attendance.myAbsence({ studentId: f.notTaught.student }),
+    ],
+    "attendance.giveReason": [
+      nobody,
+      (c, f) =>
+        c.attendance.giveReason({
+          studentId: f.notTaught.student,
+          date: "2026-12-09",
+          reason: "x",
+        }),
+    ],
+    "attendance.reasonChoices": [nobody, (c) => c.attendance.reasonChoices()],
+    "attendance.setReasonChoices": [
+      nobody,
+      (c) => c.attendance.setReasonChoices({ choices: ["x"] }),
+    ],
     "attendance.correct": [
       officeOnly,
       (c, f) =>
@@ -2027,6 +2161,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "calendar.sections": [everyone],
     "calendar.otherSections": [{ ...nobody, teacher: "yes" }, (c) => c.calendar.otherSections()],
     "calendar.createPersonal": [everyone],
+    "calendar.audience": [officeOnly, (c) => c.calendar.audience({ scope: "school" })],
     "calendar.saveSchoolEvent": [
       officeOnly,
       (c) =>
@@ -2039,9 +2174,16 @@ describePostgres("forbidden calls on PostgreSQL", () => {
           audience: { scope: "school" },
         }),
     ],
-    "calendar.deleteSchoolEvent": [
-      officeOnly,
-      (c, f) => c.calendar.deleteSchoolEvent({ id: f.event }),
+    "calendar.deleteEvent": [officeOnly, (c, f) => c.calendar.deleteEvent({ id: f.event })],
+    "calendar.restoreEvent": [
+      { ...unchangeable, office: "yes" },
+      (c, f) => c.calendar.restoreEvent({ id: f.event }),
+    ],
+    // A school-wide event is everyone's to read, and nobody's own to change.
+    "calendar.event": [everyone, (c, f) => c.calendar.event({ id: f.event })],
+    "calendar.updatePersonal": [
+      unchangeable,
+      (c, f) => c.calendar.updatePersonal({ id: f.event, title: "x", date: "2026-12-01" }),
     ],
     "calendar.feed": [
       nobody,
@@ -2086,6 +2228,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "staffHub.inspect": [{ ...nobody, office: "hidden" }],
     "staffHub.review": [{ ...nobody, office: "hidden" }],
     "staffHub.pulse": [staff],
+    "messaging.canStartFamily": [everyone],
     "messaging.recipients": [everyone],
     "messaging.start": [
       officeOnly,
@@ -2148,6 +2291,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "incidents.reportClient": [everyone],
     "home.student": [{ ...officeOnly, student: "yes" }],
     "home.teacher": [everyone],
+    "home.layout": [everyone],
+    "home.setLayout": [everyone],
+    "home.resetLayout": [everyone],
     "units.list": [officeOnly, (c, f) => c.units.list({ sectionId: f.notTaught.id })],
     "units.save": [
       nobody,
@@ -2305,6 +2451,30 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     ],
     // Groups that aren't classes: whoever holds manageGroups, by default only the Principal (issue 483).
     "groups.list": [everyone],
+    // The private reading group: the parent's child is in it (and gets no families to message); the
+    // teacher, the student and Billing aren't told it exists.
+    "groups.get": [
+      {
+        ...nobody,
+        parent: "yes",
+        office: "yes",
+        student: "hidden",
+        teacher: "hidden",
+        billing: "hidden",
+      },
+      (c) => c.groups.get({ id: "group-reading" }),
+    ],
+    "messaging.groupRecipients": [
+      {
+        ...nobody,
+        parent: "yes",
+        office: "yes",
+        student: "hidden",
+        teacher: "hidden",
+        billing: "hidden",
+      },
+      (c) => c.messaging.groupRecipients({ groupId: "group-reading" }),
+    ],
     "groups.save": [
       nobody,
       (c) =>
@@ -2322,6 +2492,36 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       nobody,
       (c) => c.groups.saveKinds({ kinds: [{ id: "x", name: "x", private: true }] }),
     ],
+    // A group's students (issue 963): a private group's, only who manages groups.
+    "groups.restore": [nobody, (c) => c.groups.restore({ id: "group-reading" })],
+    "groups.candidates": [unseenGroup, (c) => c.groups.candidates({ id: "group-reading" })],
+    "groups.changeStudents": [
+      unseenGroup,
+      (c) =>
+        c.groups.changeStudents({
+          id: "group-reading",
+          changeId: "change-table-1",
+          add: [],
+          remove: [],
+        }),
+    ],
+    "groups.undoStudents": [
+      unseenGroup,
+      (c) => c.groups.undoStudents({ id: "group-reading", changeId: "change-table-1" }),
+    ],
+    // Calling off a meeting (issue 964): who runs the group or manages groups. A past day, so
+    // whoever may still changes nothing.
+    "groups.callOffChoices": [unseenGroup, (c) => c.groups.callOffChoices({ id: "group-reading" })],
+    "groups.callOff": [
+      unseenGroup,
+      (c) =>
+        c.groups.callOff({ id: "group-reading", changeId: "change-table-1", date: "2026-01-01" }),
+    ],
+    "groups.putBack": [
+      unseenGroup,
+      (c) => c.groups.putBack({ id: "group-reading", changeId: "change-table-1" }),
+    ],
+    "groups.allowRunners": [nobody, (c) => c.groups.allowRunners({ allowed: true })],
     // Attendance in groups (issue 511): the school by managers, a group by its owner too, and the
     // register by the group's own staff, or the office for a child only their parent could mark.
     "groups.allowAttendance": [nobody, (c) => c.groups.allowAttendance({ allowed: true })],
@@ -2665,14 +2865,18 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "students.leavingPreview": "read",
     "students.setLeaving": "student.leaving",
     "students.undoLeaving": "student.leaving",
+    "students.setNoContact": "student.noContact",
     "students.leavingGroupPreview": "read",
     "students.setLeavingGroup": "student.leaving",
     "students.undoLeavingGroup": "student.leaving",
     "core.setLanguage": "self",
     "core.setSingleKeyShortcuts": "self",
     "core.setEnterToSend": "self",
+    "core.setQuietHours": "self",
+    "core.setHours": "not-logged",
     "core.setPrintSettings": "not-logged",
     "core.setStaffAlerts": "not-logged",
+    "core.setNewsDays": "not-logged",
     "core.sections": "read",
     "core.roster": "read",
     "core.departed": "read",
@@ -2710,6 +2914,10 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "attendance.sectionToday": "read",
     "attendance.take": "not-logged", // The first marks of the day; corrections are logged.
     "attendance.absencesToday": "read",
+    "attendance.myAbsence": "read",
+    "attendance.giveReason": "absenceReason.given",
+    "attendance.reasonChoices": "read",
+    "attendance.setReasonChoices": "not-logged", // Like the other ready-made lists; no reason given changes.
     "attendance.correct": "attendance.changed",
     "attendance.register": "read",
     "gradebook.studentGrades": "read",
@@ -2751,6 +2959,7 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "memo.settings": "read",
     "memo.setSettings": "memoSettings.changed",
     "calendar.events": "read",
+    "calendar.audience": "read",
     "calendar.sections": "read",
     "calendar.otherSections": "read",
     "calendar.createPersonal": "self",
@@ -2760,7 +2969,10 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "calendar.feedSettings": "read",
     "calendar.setFeedSettings": "feeds.changed",
     "calendar.saveSchoolEvent": "calendarEvent.saved",
-    "calendar.deleteSchoolEvent": "calendarEvent.deleted",
+    "calendar.deleteEvent": "calendarEvent.deleted",
+    "calendar.restoreEvent": "calendarEvent.restored",
+    "calendar.event": "read",
+    "calendar.updatePersonal": "self",
     "messaging.threads": "read",
     "messaging.inbox": "read",
     "messaging.history": "read",
@@ -2787,7 +2999,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "staffHub.forward": "not-logged",
     "staffHub.inspect": "not-logged",
     "staffHub.review": "not-logged",
+    "messaging.canStartFamily": "read",
     "messaging.recipients": "read",
+    "messaging.groupRecipients": "read",
     "messaging.start": "self",
     "messaging.send": "self",
     "messaging.update": "self",
@@ -2815,6 +3029,9 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "incidents.reportClient": "not-logged", // Holds nothing about a person.
     "home.student": "read",
     "home.teacher": "read",
+    "home.layout": "read",
+    "home.setLayout": "self",
+    "home.resetLayout": "self",
     "units.list": "read",
     "units.save": "not-logged", // Like creating an assignment.
     "units.move": "not-logged",
@@ -2850,13 +3067,22 @@ describePostgres("forbidden calls on PostgreSQL", () => {
     "projects.list": "read",
     "projects.delete": "project.deleted",
     "projects.create": "not-logged",
-    "projects.update": "not-logged",
+    "projects.update": "project.visibility", // Only a change to who can see it.
     "projects.move": "project.moved", // Only a change of stage; a reorder within one isn't logged.
     "projects.comment": "not-logged",
     "groups.list": "read",
+    "groups.get": "read",
     "groups.save": "group.saved",
     "groups.delete": "group.deleted",
     "groups.saveKinds": "groupKinds.saved",
+    "groups.restore": "group.restored",
+    "groups.candidates": "read",
+    "groups.changeStudents": "group.students",
+    "groups.undoStudents": "group.students",
+    "groups.callOffChoices": "read",
+    "groups.callOff": "group.calledOff",
+    "groups.putBack": "group.putBack",
+    "groups.allowRunners": "groupRunners.allowed",
     "groups.allowAttendance": "groupAttendance.allowed",
     "groups.setAttendance": "group.saved",
     "attendance.groupToday": "read",
@@ -3653,12 +3879,26 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       "attendance.correct": {
         actor: DEMO.office,
         call: async (c) => {
-          // Two different marks, so one of them is a change whatever the day held.
+          // The first is refused if the day already holds another mark; either way it then holds one.
           const day = { studentId: student, date: yesterday, sectionId: null, reason: "Audit" };
-          await c.attendance.correct({ ...day, status: "excused" });
-          await c.attendance.correct({ ...day, status: "absent" });
+          await c.attendance.correct({ ...day, status: "absent" }).catch(() => {});
+          await c.attendance.correct(day);
         },
         subject: student,
+      },
+      "attendance.giveReason": {
+        actor: DEMO.parent,
+        call: async (c) => {
+          const day = { studentId: DEMO.studentK5, date: today };
+          await fresh(DEMO.office).attendance.correct({
+            ...day,
+            sectionId: null,
+            status: "absent",
+            reason: "Audit",
+          });
+          await c.attendance.giveReason({ ...day, reason: "Audit" });
+        },
+        subject: DEMO.studentK5,
       },
       "gradebook.setFinalGrade": {
         actor: DEMO.teacher,
@@ -3731,9 +3971,14 @@ describePostgres("forbidden calls on PostgreSQL", () => {
           }),
         subject: "event-science-fair",
       },
-      "calendar.deleteSchoolEvent": {
+      "calendar.deleteEvent": {
         actor: DEMO.principal,
-        call: (c) => c.calendar.deleteSchoolEvent({ id: "event-noon" }),
+        call: (c) => c.calendar.deleteEvent({ id: "event-noon" }),
+        subject: "event-noon",
+      },
+      "calendar.restoreEvent": {
+        actor: DEMO.principal,
+        call: (c) => c.calendar.restoreEvent({ id: "event-noon" }),
         subject: "event-noon",
       },
       "surveys.setRules": {
@@ -3808,6 +4053,18 @@ describePostgres("forbidden calls on PostgreSQL", () => {
         },
         subject: leaver,
       },
+      "students.setNoContact": {
+        actor: DEMO.office,
+        call: (c) =>
+          c.students.setNoContact({
+            studentId: leaver,
+            guardianId: data.guardianships.find((g) => g.studentId === leaver)!.guardianId,
+            on: true,
+            reason: "Order on file",
+            was: null,
+          }),
+        subject: leaver,
+      },
       "students.setLeavingGroup": {
         actor: DEMO.office,
         call: async (c) => {
@@ -3839,6 +4096,11 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       "projects.move": {
         actor: DEMO.principal,
         call: (c) => c.projects.move({ id: "project-science-fair", stage: "doing", nextStep: "x" }),
+        subject: "project-science-fair",
+      },
+      "projects.update": {
+        actor: DEMO.principal,
+        call: (c) => c.projects.update({ id: "project-science-fair", visibility: "people" }),
         subject: "project-science-fair",
       },
       "projects.delete": {
@@ -3873,6 +4135,72 @@ describePostgres("forbidden calls on PostgreSQL", () => {
       "groups.allowAttendance": {
         actor: DEMO.principal,
         call: (c) => c.groups.allowAttendance({ allowed: false }),
+        subject: schoolA,
+      },
+      "groups.restore": {
+        actor: DEMO.principal,
+        call: async (c) => {
+          const made = await c.groups.save({
+            newId: "audited-restore",
+            name: "Audited restore",
+            kindId: "activity",
+            ownerId: DEMO.teacher,
+            staffIds: [],
+            schedule: null,
+          });
+          await c.groups.delete({ id: made.id });
+          await c.groups.restore({ id: made.id });
+        },
+        subject: "group-audited-restore",
+      },
+      "groups.changeStudents": {
+        actor: DEMO.principal,
+        call: (c) =>
+          c.groups.changeStudents({
+            id: "group-soccer",
+            changeId: "change-audit-1",
+            add: [],
+            remove: [DEMO.student612],
+          }),
+        subject: "group-soccer",
+      },
+      "groups.callOff": {
+        actor: DEMO.principal,
+        call: async (c) => {
+          const { meetings } = await c.groups.callOffChoices({ id: "group-soccer" });
+          const date = meetings[0]!.date;
+          await c.groups.callOff({ id: "group-soccer", changeId: "change-audit-off", date });
+        },
+        subject: "group-soccer",
+      },
+      "groups.putBack": {
+        actor: DEMO.principal,
+        call: async (c) => {
+          const { meetings } = await c.groups.callOffChoices({ id: "group-soccer" });
+          const date = meetings.at(-1)!.date;
+          const changeId = "change-audit-on";
+          await c.groups.callOff({ id: "group-soccer", changeId, date });
+          await c.groups.putBack({ id: "group-soccer", changeId });
+        },
+        subject: "group-soccer",
+      },
+      "groups.undoStudents": {
+        actor: DEMO.principal,
+        call: async (c) => {
+          const changeId = "change-audit-2";
+          await c.groups.changeStudents({
+            id: "group-soccer",
+            changeId,
+            add: [],
+            remove: [PersonId.parse("student-3")],
+          });
+          await c.groups.undoStudents({ id: "group-soccer", changeId });
+        },
+        subject: "group-soccer",
+      },
+      "groups.allowRunners": {
+        actor: DEMO.principal,
+        call: (c) => c.groups.allowRunners({ allowed: true }),
         subject: schoolA,
       },
       // Only the office's marks, for a child only their own parent could mark (issue 815).

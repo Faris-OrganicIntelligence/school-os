@@ -1,10 +1,11 @@
 import { SourceHash } from "@school-os/ui/lib/source-target";
-import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { onlineManager } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commandsFor,
+  hasRole,
   hubSend,
   navFor,
   phonePlaces,
@@ -12,7 +13,8 @@ import {
   usesStaffHub,
 } from "@school-os/contract";
 import { ReadingTopic, StaffStatus, useStaffLive } from "@school-os/module-staff-hub";
-import { useUnreadCount } from "@school-os/module-messages";
+import { MarksLeft } from "@school-os/module-attendance";
+import { useCanStartFamily, useUnreadCount } from "@school-os/module-messages";
 import { CloudOffIcon, EllipsisIcon, SquarePenIcon } from "lucide-react";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@school-os/ui/components/alert";
 import { AppShell } from "@school-os/ui/components/app-shell";
@@ -21,6 +23,7 @@ import { setDraftOwner } from "@school-os/ui/lib/drafts";
 import { applyTheme } from "@school-os/ui/lib/theme";
 import { ThemeToggle } from "@school-os/ui/components/theme-toggle";
 import { AccountMenu } from "./components/account-menu.tsx";
+import { MessageAudience } from "./components/message-audience.tsx";
 import { CommandPalette } from "./components/command-palette.tsx";
 import { FeedbackButton } from "./components/feedback-button.tsx";
 import { HelpButton } from "./components/help-button.tsx";
@@ -46,9 +49,9 @@ import {
   useUnsentCount,
   useUnsentKept,
 } from "./lib/device.ts";
-import type { RefusedChange } from "./lib/offline-queue.ts";
+import { isRegister, type RefusedChange } from "./lib/offline-queue.ts";
 import i18next, { storedLanguage } from "./lib/i18n.ts";
-import { manifests, recordLabels } from "./menu.ts";
+import { childFor, manifests, recordLabels } from "./menu.ts";
 
 const QuickMessage = lazy(() => import("@school-os/module-staff-hub/pages/quick-message.tsx"));
 
@@ -80,7 +83,11 @@ function Frame() {
   }, [language, i18n]);
 
   // No role yet (issue 284): one plain page, and no calls the server would refuse.
-  return me.person.roles.length ? <Menu me={me} /> : <NoAccess person={me.person} />;
+  return me.person.roles.length ? (
+    <Menu key={me.person.id} me={me} />
+  ) : (
+    <NoAccess person={me.person} />
+  );
 }
 
 // Only the foreground tab interrupts the reader. Collapse a burst into one safe
@@ -154,12 +161,43 @@ function Menu({ me }: { me: ReturnType<typeof useMe> }) {
   const search = useRouterState({ select: (state) => state.location.search });
   const [reading, setReading] = useState<string>();
   const watching = pathname === "/staff-hub" ? (reading ?? search.topic) : undefined;
-  const { status: live, reconnecting } = useStaffLive(staff, watching);
+  const { status: live, reconnecting, revoked } = useStaffLive(staff, watching);
   useStaffAlerts(live, watching, search.message);
-  const [composing, setComposing] = useState(false);
+  const navigate = useNavigate();
+  const [composing, setComposing] = useState<"audience" | "staff">();
+  const composeButton = useRef<HTMLButtonElement>(null);
+  const { person } = me;
+  const mayWriteFamily =
+    hasRole(person, "teacher") ||
+    (hasRole(person, "admin") &&
+      person.access.some((grant) => grant.abilities.includes("startConversations")));
+  const familyAvailability = useCanStartFamily(mayWriteFamily);
+  const family = mayWriteFamily && familyAvailability.data === true;
+  const staffOnly = staff && live?.enabled === true;
+  const writeFamily = () => {
+    setComposing(undefined);
+    void navigate({ to: "/inbox", search: { compose: true } });
+  };
+  const writeStaff = () => setComposing("staff");
+  const familyUnconfirmed = mayWriteFamily && familyAvailability.data === undefined;
+  const staffUnconfirmed = staff && !revoked && live === undefined;
+  const familyUnavailable = familyUnconfirmed && familyAvailability.isError;
+  const staffUnavailable = staffUnconfirmed && reconnecting;
+  const waiting =
+    (familyUnconfirmed && !familyUnavailable) || (staffUnconfirmed && !staffUnavailable);
+  const startMessage = waiting
+    ? undefined
+    : (family && (staffOnly || staffUnavailable)) || (staffOnly && familyUnavailable)
+      ? () => setComposing("audience")
+      : family
+        ? writeFamily
+        : staffOnly
+          ? writeStaff
+          : undefined;
   const entries = navFor(manifests, me.person);
-  // A student's or parent's class page lives under /classes, but is reached from their grades.
-  const familyClass = pathname.startsWith("/classes/") && !entries.some((e) => e.to === "/classes");
+  // The child on screen, whether the address picks one or the page is about one.
+  const { studentId } = useParams({ strict: false });
+  const child = (to: string) => childFor(to, me, search.student ?? studentId);
   const items = entries.map((item) => {
     const count =
       item.badge === "unread-messages"
@@ -169,29 +207,26 @@ function Menu({ me }: { me: ReturnType<typeof useMe> }) {
           : 0;
     return {
       label: t(item.labelKey),
-      keywords: ["en", "ar"].map((lng) => t(item.labelKey, { lng })),
+      keywords: ["en", "ar"].flatMap((lng) =>
+        [item.labelKey, ...(item.alsoKey ? [item.alsoKey] : [])].map((key) => t(key, { lng })),
+      ),
       href: item.to,
+      student: child(item.to),
       icon: item.icon,
-      isActive:
-        item.to === "/"
-          ? pathname === "/"
-          : pathname.startsWith(item.to) || (familyClass && item.to === "/grades"),
+      isActive: item.to === "/" ? pathname === "/" : pathname.startsWith(item.to),
       badge: count || undefined,
       badgeLabel: count ? t("nav.unread", { count }) : undefined,
       sequence: me.singleKeyShortcuts ? item.sequence : undefined,
     };
   });
   const places = phonePlaces(entries, me.person);
-  const bar = places.bar.flatMap((place) =>
-    items
-      .filter((item) => item.href === place.to)
-      .map((item) => ({ ...item, label: t(place.labelKey) })),
-  );
+  const bar = places.bar.flatMap((place) => items.filter((item) => item.href === place.to));
   if (places.more.length)
     bar.push({
       label: t("nav.more"),
       keywords: [],
       href: "/more",
+      student: undefined,
       icon: EllipsisIcon,
       isActive:
         pathname === "/more" ||
@@ -215,26 +250,37 @@ function Menu({ me }: { me: ReturnType<typeof useMe> }) {
       bar={bar}
       barLabel={t("common.menu")}
       accountLabel={t("common.account")}
-      renderLink={(item) => <Link to={item.href} />}
+      renderLink={(item) => <Link to={item.href} search={{ student: child(item.href) }} />}
       headerActions={
         <>
-          {staff && live?.enabled !== false && pathname !== "/staff-hub" && (
-            <>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label={t("staffHub.newStaff")}
-                title={t("staffHub.newStaff")}
-                onClick={() => setComposing(true)}
-              >
-                <SquarePenIcon aria-hidden />
-              </Button>
-              {composing && (
-                <Suspense fallback={<FullPageSpinner />}>
-                  <QuickMessage context={pathname} close={() => setComposing(false)} />
-                </Suspense>
-              )}
-            </>
+          {startMessage && (
+            <Button
+              ref={composeButton}
+              size="icon"
+              variant="ghost"
+              aria-label={t("messages.compose")}
+              title={t("messages.compose")}
+              onClick={startMessage}
+            >
+              <SquarePenIcon aria-hidden />
+            </Button>
+          )}
+          {composing === "audience" && startMessage && (
+            <MessageAudience
+              onFamily={family ? writeFamily : undefined}
+              onStaff={staffOnly ? writeStaff : undefined}
+              onClose={() => setComposing(undefined)}
+              trigger={composeButton}
+            />
+          )}
+          {composing === "staff" && staffOnly && (
+            <Suspense fallback={<FullPageSpinner />}>
+              <QuickMessage
+                context={pathname}
+                close={() => setComposing(undefined)}
+                finalFocus={() => composeButton.current}
+              />
+            </Suspense>
           )}
           <CommandPalette
             key={me.person.id}
@@ -242,6 +288,7 @@ function Menu({ me }: { me: ReturnType<typeof useMe> }) {
             labels={recordLabels(manifests)}
             goTo={items}
             commands={commandsFor(manifests, me.person)}
+            onCompose={startMessage}
             person={me.person}
           />
           <HelpButton onShortcuts={showShortcuts} />
@@ -327,8 +374,13 @@ function UnsentBanner() {
   );
 }
 
+/** Marks someone else changed, before this save arrived or after: the rest of that save is in. */
+const marksLeft = (r: RefusedChange) => isRegister(r.change.path) && r.kind === "recordChanged";
 const canRetry = (r: RefusedChange) =>
-  r.change.input !== null && r.kind !== "attachmentUnavailable" && r.kind !== "topicMerged";
+  !marksLeft(r) &&
+  r.change.input !== null &&
+  r.kind !== "attachmentUnavailable" &&
+  r.kind !== "topicMerged";
 const clearedStaffMessage = (r: RefusedChange) =>
   r.change.path === "staffHub.send" && r.change.input === null;
 
@@ -348,7 +400,9 @@ function RefusedBanner() {
     <Alert variant="destructive" className="mb-4">
       <statusIcon.destructive aria-hidden />
       <AlertTitle>
-        {separate.length ? t("offline.refusedTitle") : t("offline.accessChanged")}
+        {!separate.length
+          ? t("offline.accessChanged")
+          : t(separate.every(marksLeft) ? "attendance.left.title" : "offline.refusedTitle")}
         {!separate.length && cleared.length > 1 && ` (${cleared.length})`}
       </AlertTitle>
       {!separate.length && <AlertAction className="top-1">{dismissCleared}</AlertAction>}
@@ -367,14 +421,18 @@ function RefusedBanner() {
           )}
           {separate.map((r) => (
             <li key={r.change.key} className="flex flex-col gap-2">
-              <span>
-                <span className="font-medium">{changeLabel(r.change.path)}</span>:{" "}
-                {r.change.input === null
-                  ? t("offline.retryStopped")
-                  : r.kind === "attachmentUnavailable"
-                    ? t("offline.replaceAttachment")
-                    : t(`errors.${r.kind}`)}
-              </span>
+              {marksLeft(r) ? (
+                <MarksLeft input={r.change.input} />
+              ) : (
+                <span>
+                  <span className="font-medium">{changeLabel(r.change.path)}</span>:{" "}
+                  {r.change.input === null
+                    ? t("offline.retryStopped")
+                    : r.kind === "attachmentUnavailable"
+                      ? t("offline.replaceAttachment")
+                      : t(`errors.${r.kind}`)}
+                </span>
+              )}
               {!canRetry(r) && r.change.input !== null && <UnsentMessage input={r.change.input} />}
               <span className="flex flex-wrap gap-2">
                 {canRetry(r) && (

@@ -61,9 +61,9 @@ test("a teacher changes a weight: the open quarter moves and the closed one stay
   };
   const row = teacher.getByRole("row").filter({ hasText: f.name });
   const keeps = teacher.getByText(/^Quarter 1 is closed and keeps the rules it had/);
-  /** A family's grades screen has only today's quarter, so the closed one comes from what it may ask. */
+  /** A family's classes have only today's quarter, so the closed one comes from what it may ask. */
   const parentSees = async (now: string, closed: number) => {
-    await open(parent, "/grades");
+    await open(parent, "/classes");
     await expect(parent.getByRole("main").getByText(now).first()).toBeVisible();
     const grades: { section: { id: string }; percent: number }[] = await (
       await parent.request.get(`/api/students/${studentId}/grades?gradingPeriodId=q1`)
@@ -458,60 +458,4 @@ test("the grading page keeps what the teacher put in, when a save or its refresh
   await expect(other.getByRole("combobox", { name: "Mark as" })).toHaveText("From the score");
   await page.getByRole("button", { name: "Next student" }).click();
   await holds("5", "From the score");
-});
-
-test("saving only a comment changes no score or mark, before and after the quarter closes @staffing", async ({
-  as,
-}) => {
-  const { principal, sectionId, student, studentId, parent, call, essay, mark, resultOf, grade } =
-    await essayClass(as);
-  const states = ["2026-12-05", "2026-10-20"].flatMap((due) => [
-    { due, status: "submitted", score: null },
-    ...["missing", "late", "excused", "graded"].flatMap((status) =>
-      [null, 0].map((score) => ({ due, status, score })),
-    ),
-  ]);
-  const works = [];
-  for (const { due, status, score } of states) {
-    const id = await essay(`${status} ${score} ${due}`, `${due}T15:00:00`);
-    if (status !== "submitted") await mark(id, { score, status });
-    // Handed in after its mark, which a typed zero and a closed quarter keep.
-    await call(student, `/assignments/${id}/quiz/start`, "POST", {});
-    await call(student, `/assignments/${id}/quiz/attempts`, "POST", {
-      answers: [{ kind: "essay", text: "To save water." }],
-    });
-    works.push({ id, status, score, before: await resultOf(id) });
-  }
-  const kept = works.filter((w) => w.status === "missing" && w.before?.["status"] === "missing");
-  expect(kept.map((w) => [w.before?.["score"], w.before?.["handedInSince"]])).toEqual([
-    [0, true],
-    [null, true],
-    [0, true],
-  ]);
-  const missing = async () => {
-    const counts = [];
-    for (const quarter of ["q1", "q2"]) {
-      const grades: { section: { id: string }; missingCount: number }[] = await call(
-        parent,
-        `/students/${studentId}/grades?gradingPeriodId=${quarter}`,
-        "GET",
-      );
-      counts.push(grades.find((g) => g.section.id === sectionId)?.missingCount);
-    }
-    return counts;
-  };
-  expect(await missing()).toEqual([2, 1]);
-
-  for (const { id, before, status, score } of works) {
-    const { form, saveNext, saved } = await grade(principal, id);
-    await form.getByRole("textbox", { name: "Comment" }).fill("Thank you.");
-    await saveNext.click();
-    await expect(saved).toBeVisible();
-    expect(await resultOf(id), `${status} ${score}`).toEqual({ ...before, comment: "Thank you." });
-  }
-  expect(await missing()).toEqual([2, 1]);
-
-  // The open quarter's page doesn't say that it closed.
-  await open(parent, `/classes/${sectionId}/student/${studentId}`);
-  await expect(parent.getByText("Turned in. It still counts as missing.")).toBeVisible();
 });

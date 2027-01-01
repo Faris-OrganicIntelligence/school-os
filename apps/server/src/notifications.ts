@@ -12,7 +12,7 @@ import { createTransport } from "nodemailer";
 import { sendNotification } from "web-push";
 import * as z from "zod";
 import { atSchool, inConversation, stillAtSchool } from "./access.ts";
-import { schoolToday } from "./clock.ts";
+import { schoolNow, schoolToday } from "./clock.ts";
 import { config } from "./config.ts";
 import { inBatches, type SchoolConnection, type SchoolDb } from "./db/index.ts";
 import {
@@ -22,9 +22,11 @@ import {
   guardianship,
   messageThread,
   pushSubscription,
+  school as schoolRow,
   threadParticipant,
 } from "./db/school-schema.ts";
 import { THREAD_PATH } from "./notice-text.ts";
+import { quietHoursOf, quietMinutes } from "./quiet-hours.ts";
 
 export type EmailSender = (mail: { to: string; subject: string; text: string }) => Promise<void>;
 /** What the SMS provider made of a text. Only a transient failure is tried again. */
@@ -35,19 +37,29 @@ export type SmsOutcome =
 export type SmsSender = (to: string, text: string) => Promise<SmsOutcome>;
 export type PushSubscription = { endpoint: string; keys: { p256dh: string; auth: string } };
 export type PushSender = (subscription: PushSubscription, payload: string) => Promise<void>;
-export type DeliveryJob = { schoolId: string; noticeId: string };
+/** `waits`: how often this delivery has already been put off for quiet hours. */
+export type DeliveryJob = { schoolId: string; noticeId: string; waits?: number };
 
 /** Each outside call gives up after this long, so a slow provider can't hold a job for long. */
 export const OUTSIDE_CALL_TIMEOUT_MS = 15_000;
 
 /**
  * A notice's delivery job ID, made from the notice ID: pg-boss skips a job whose ID it already has,
- * so queuing a notice twice (a retry, or `recover` after a crash) runs it once.
+ * so queuing a notice twice (a retry, or `recover` after a crash) runs it once. Each wait for quiet
+ * hours to end is a job of its own.
  */
-export function deliveryJobId(noticeId: string) {
-  const h = createHash("sha256").update(noticeId).digest("hex");
+export function deliveryJobId(noticeId: string, waits = 0) {
+  const h = createHash("sha256")
+    .update(waits ? `${noticeId} ${waits}` : noticeId)
+    .digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
 }
+
+/**
+ * A delivery held by quiet hours looks again at least this often, in minutes: the person may have
+ * turned them off, and a clock change can move their end by an hour.
+ */
+const LOOK_AGAIN = 60;
 
 /** The most notices one `recover` call queues. */
 const RECOVER_LIMIT = 1000;
@@ -64,20 +76,28 @@ export type NewNotice = {
   title: string;
   body: string;
   /** The same notice in other languages; each recipient gets the one for their language (ADR 0011). */
-  translations?: Partial<Record<Language, { title: string; body: string }>>;
+  translations?: Partial<Record<Language, { title: string; body: string; outside?: Outside }>>;
+  /** What email and push say instead, when the notice itself would tell a lock screen too much. */
+  outside?: Outside;
   /** The app page the email's sign-in link opens; the home page when not set. */
   path?: string;
   /** Goes to every guardian whatever their settings, and by SMS as well (issue 23). */
   emergency?: boolean;
+  /** About something today, so its email and push don't wait for quiet hours (issue 759). */
+  atOnce?: boolean;
   people?: PersonId[];
   /** The guardians of these students who receive notices (all of them in an emergency). */
   guardiansOf?: PersonId[];
 };
 
+type Outside = { title: string; body: string };
+
 export type Notifications = ReturnType<typeof createNotifications>;
 
-const pick = (n: NewNotice, language: Language | null | undefined) =>
-  (language && n.translations?.[language]) || { title: n.title, body: n.body };
+const pick = (n: NewNotice, language: Language | null | undefined) => {
+  const { title, body, outside } = (language && n.translations?.[language]) || n;
+  return { title, body, outsideTitle: outside?.title, outsideBody: outside?.body };
+};
 
 /** How many notices the inbox returns. shortcut: older ones aren't reachable; add paging if people need them. */
 export const INBOX_LIMIT = 200;
@@ -188,6 +208,7 @@ export async function storeNotices(
         recipientId,
         ...pick(input, languages.get(recipientId)),
         emergency: input.emergency ?? false,
+        atOnce: input.atOnce ?? false,
         path: input.path,
       })),
   );
@@ -197,8 +218,8 @@ export async function storeNotices(
 
 export function createNotifications(deps: {
   schoolFor: (schoolId: string) => Promise<SchoolConnection>;
-  /** Queues jobs in one insert, each with its `deliveryJobId`. */
-  enqueue: (jobs: DeliveryJob[]) => Promise<unknown>;
+  /** Queues jobs in one insert, each with its `deliveryJobId`, to run after this many seconds. */
+  enqueue: (jobs: DeliveryJob[], afterSeconds?: number) => Promise<unknown>;
   email: EmailSender;
   sms?: SmsSender | undefined;
   push?: PushSender | undefined;
@@ -252,17 +273,40 @@ export function createNotifications(deps: {
       savePushSubscription(school.db, personId, sub),
 
     /** The job handler. A channel already sent is skipped, so a retry never sends twice. */
-    async deliver({ schoolId, noticeId }: DeliveryJob) {
+    async deliver({ schoolId, noticeId, waits = 0 }: DeliveryJob) {
       const school = await deps.schoolFor(schoolId);
       const { db } = school;
+      const at = await schoolNow(db);
       const [row] = await db
-        .select({ notice, email: person.email, phone: person.phone })
+        .select({ notice, email: person.email, phone: person.phone, quietHours: quietHoursOf })
         .from(notice)
         .innerJoin(person, eq(person.id, notice.recipientId))
-        // Stored before they left, delivered after: not sent (issue 925), nor once out of its conversation.
-        .where(and(eq(notice.id, noticeId), atSchool(await schoolToday(db)), stillStands));
+        .innerJoin(schoolRow, eq(schoolRow.id, person.schoolId))
+        // Stored before they left, delivered after: not sent (issue 925).
+        .where(and(eq(notice.id, noticeId), atSchool(at.slice(0, 10))));
       if (!row) return;
       const { notice: n } = row;
+      // Asked at every try, so a retry in the night waits too. The inbox has the notice already.
+      const wait = n.emergency || n.atOnce ? 0 : quietMinutes(row.quietHours, at);
+      if (wait) {
+        await deps.enqueue(
+          [{ schoolId, noticeId, waits: waits + 1 }],
+          Math.min(wait, LOOK_AGAIN) * 60,
+        );
+        return;
+      }
+      // Nor once out of its conversation. Asked only for a notice about one: planning it is slow. Each
+      // channel asks again right before it sends (issue 789), since the one before it, or the sign-in
+      // link, can take long enough for the conversation to close.
+      const stands = async () =>
+        !n.path?.startsWith(THREAD_PATH) ||
+        (
+          await db
+            .select({ id: notice.id })
+            .from(notice)
+            .where(and(eq(notice.id, noticeId), stillStands))
+        ).length > 0;
+      if (!(await stands())) return;
       const done = new Set(
         (
           await db
@@ -291,7 +335,7 @@ export function createNotifications(deps: {
       // An SMS goes first in an emergency and is logged whatever the provider says. Only a
       // transient failure (no answer, a timeout, a 429 or 5xx) is retried with the job; a text the
       // provider accepted or refused is never sent again.
-      if (n.emergency && row.phone && deps.sms && !done.has("sms")) {
+      if (n.emergency && row.phone && deps.sms && !done.has("sms") && (await stands())) {
         const outcome = await deps
           .sms(row.phone, `${n.title}: ${n.body}`)
           .catch((error: unknown): SmsOutcome => ({ kind: "transient", detail: String(error) }));
@@ -310,16 +354,20 @@ export function createNotifications(deps: {
             outcome satisfies never;
         }
       }
+      // What a lock screen may show: the notice itself unless it says to send something plainer.
+      const out = { title: n.outsideTitle ?? n.title, body: n.outsideBody ?? n.body };
       if (row.email && !done.has("email")) {
         const to = row.email;
         try {
           const link = await deps.signInLink(school, to, n.path ?? undefined);
-          await deps.email({
-            to,
-            subject: n.title,
-            text: `${n.body}\n\nOpen it in the school app: ${link}\n`,
-          });
-          await log("email", "sent");
+          if (await stands()) {
+            await deps.email({
+              to,
+              subject: out.title,
+              text: `${out.body}\n\nOpen it in the school app: ${link}\n`,
+            });
+            await log("email", "sent");
+          }
         } catch (error) {
           await log("email", "failed", String(error));
           failures.push(error);
@@ -327,11 +375,12 @@ export function createNotifications(deps: {
       }
       if (deps.push && !done.has("push")) {
         const push = deps.push;
-        const subs = await db
+        const devices = await db
           .select()
           .from(pushSubscription)
           .where(eq(pushSubscription.personId, n.recipientId));
-        const payload = JSON.stringify({ title: n.title, body: n.body, noticeId });
+        const subs = devices.length && (await stands()) ? devices : [];
+        const payload = JSON.stringify({ ...out, noticeId });
         const results = await Promise.allSettled(subs.map((sub) => push(sub, payload)));
         const errors = results.flatMap((r) => (r.status === "rejected" ? [r.reason] : []));
         // The push service says a device unsubscribed: forget it rather than retry it forever.

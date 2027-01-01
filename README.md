@@ -1,6 +1,6 @@
 <h1 align="center"><a href="https://school-os-site.ayoub-abedrabbo.workers.dev"><img src="brand/media/readme.svg" width="1200" alt="school-os"></a></h1>
 
-<p align="center"><strong>Classes, grades, attendance and family messages in one place.</strong><br>Free, open source and built for schools to run on their own servers.</p>
+<p align="center"><strong>Free, open-source school management system: classes, grades, attendance and family messages in one place.</strong><br>A school can run it on its own server.</p>
 
 <p align="center">
   <a href="docs/roadmap.md"><img alt="Status: alpha" src="https://img.shields.io/badge/Status-Alpha-FFAD56?style=for-the-badge&amp;logo=github&amp;labelColor=242329"></a>
@@ -9,21 +9,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Today20092/school-os/discussions/58"><b>Join the pilot</b></a> ·
   <a href="https://school-os-demo.ayoub-abedrabbo.workers.dev"><b>Try the demo</b></a> ·
+  <a href="https://github.com/Today20092/school-os/discussions/58">Join the pilot</a> ·
   <a href="https://school-os-site.ayoub-abedrabbo.workers.dev">Website</a> ·
-  <a href="https://github.com/Today20092/school-os/discussions/categories/ideas">Suggest a feature</a> ·
-  <a href="docs/roadmap.md">Roadmap</a> ·
   <a href="https://school-os-site.ayoub-abedrabbo.workers.dev/features/">Features</a> ·
   <a href="https://school-os-site.ayoub-abedrabbo.workers.dev/changes/">What's new</a> ·
-  <a href="https://github.com/Today20092/school-os/issues/1">Decision map</a> ·
-  <a href="brand/README.md">Brand kit</a>
+  <a href="docs/roadmap.md">Roadmap</a>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/teacher-home-dark.webp">
-    <img src="docs/images/screenshots/teacher-home.webp" width="1440" height="900" alt="A teacher's home screen: today's six classes, each with a Take attendance button, quizzes waiting to be graded, new messages from parents, and upcoming school events.">
+    <img src="docs/images/screenshots/teacher-home.webp" width="1440" alt="A teacher's home screen: today's six classes, each with a Take attendance button, quizzes waiting to be graded, new messages from parents, and upcoming school events.">
   </picture>
 </p>
 
@@ -50,14 +47,14 @@ These are screens from the alpha. The school, the people and the grades are all 
     <td width="50%" valign="top">
       <b>Parents</b><br>
       See how each child is doing, and what would raise a grade.<br><br>
-      <a href="docs/images/screenshots/parent-grades.webp"><img src="docs/images/screenshots/parent-grades.webp" width="1440" height="900" alt="A parent's grades page with a button for each of three children, a grade for every class, a chart of one grade over time, and the work due next."></a>
+      <a href="docs/images/screenshots/parent-grades.webp"><img src="docs/images/screenshots/parent-grades.webp" width="1440" height="900" alt="A parent's Classes page with a button for each of three children, and one child's classes: the ones with missing work first, then the rest, each with its grade."></a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <b>Students</b><br>
       See what is missing, what is due next and recent grades.<br><br>
-      <a href="docs/images/screenshots/student-home.webp"><img src="docs/images/screenshots/student-home.webp" width="1440" height="900" alt="A grade 7 student's home screen: a to-do list with missing work first, then work by due date, beside recent grades and announcements."></a>
+      <a href="docs/images/screenshots/student-home.webp"><img src="docs/images/screenshots/student-home.webp" width="1440" height="900" alt="A grade 7 student's home screen: &quot;Needs you&quot; with missing work first, then the next week's work and events by day."></a>
     </td>
     <td width="50%" valign="top">
       <b>Administrators</b><br>
@@ -148,7 +145,7 @@ AI agents write and maintain the code, and follow [AGENTS.md](AGENTS.md).
 - **A small core and modules.** Sign-in, people, roles and the audit log are core; grades, attendance, messages and the rest are modules ([ADR 0005](docs/adr/0005-small-core-everything-else-a-module.md)).
 - **One Docker image.** An admin command line installs, upgrades, backs up and restores it ([ADR 0008](docs/adr/0008-install-and-admin-command-line.md), [deploy guide](docs/deploy.md)).
 
-[Decisions](docs/adr/README.md) lists every decision and the pull request that made it.
+[Decisions](docs/adr/README.md) lists every decision and the pull request that made it. The [brand kit](brand/README.md) has the logo, colours and type.
 
 ### Run it locally
 

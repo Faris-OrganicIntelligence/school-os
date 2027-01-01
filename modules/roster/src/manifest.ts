@@ -7,7 +7,7 @@ import {
   UsersRoundIcon,
 } from "lucide-react";
 import { lazy } from "react";
-import { hasRole, holds, mayInSomeClass, sectionsHeld } from "@school-os/contract";
+import { holds, mayInSomeClass, seesGroupsByRole, worksInClasses } from "@school-os/contract";
 import type { ModuleCommand, ModuleManifest, Person } from "@school-os/contract";
 
 // Only people who may see students' work reach the grading screen (issue 383).
@@ -55,6 +55,8 @@ export const manifest = {
     { path: "/classes" },
     { path: "/students" },
     { path: "/students/$studentId" },
+    { path: "/groups/$groupId", helpSlug: "groups" },
+    { path: "/groups/settings", helpSlug: "groups" },
     { path: "/classes/$sectionId/announcements" },
     { path: "/classes/$sectionId/assignments" },
     { path: "/classes/$sectionId/people" },
@@ -67,8 +69,7 @@ export const manifest = {
       icon: UsersIcon,
       helpSlug: "take-attendance",
       sequence: "c",
-      // Someone whose role covers only some classes works in them, as a teacher does (issue 383).
-      visible: (p) => hasRole(p, "teacher") || sectionsHeld(p, "viewStudents").length > 0,
+      visible: worksInClasses,
     },
     // Everyone at school, for the office to find a student or a family (issue 946).
     {
@@ -79,13 +80,15 @@ export const manifest = {
       helpSlug: "find-a-student",
       visible: (p) => holds(p, "managePeople"),
     },
-    // Groups that aren't classes (issue 483): every staff member sees the ones they may.
+    // Groups that aren't classes (issue 483): everyone who may see one. Someone whose roles never
+    // show one, such as Billing, has an entry only if they run a group (issue 962).
     {
       to: "/groups",
       labelKey: "nav.groups",
       hintKey: "navHint.groups",
       icon: UsersRoundIcon,
       helpSlug: "groups",
+      visible: (p) => seesGroupsByRole(p) || !!p.runsGroup,
     },
   ],
   widgets: [

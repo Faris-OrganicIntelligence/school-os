@@ -31,4 +31,19 @@ Before the day, **Change** moves it and **Not leaving** clears it. Both book aga
 
 **Undo** takes all of them back. A student you changed again since stays as they are, and the message names them.
 
-If no answer comes back, the page says **Couldn't confirm the save** and keeps everything as you sent it. **Check again** sends the same save: it is never applied twice, and you see what it did and get its Undo. **Start over** reloads the list and sends nothing.
+If no answer comes back, the page says **Couldn't confirm the save** and keeps everything as you sent it. **Check again** sends the same save: it is never applied twice, and you see what it did and get its Undo.
+
+## Stop messages between the school and one parent about one child
+
+Use this when, for example, a court order says so. It works for one parent and one child. The software never turns it on by itself.
+
+1. Open the student. Under the parent's name, tap **Stop messages about** with the child's name.
+2. Read **What stops** and **What stays**.
+3. Write the reason. Only staff who may change this see it.
+4. Tap **Stop messages about** with the child's name.
+
+The student's page then shows **Messages stopped** under the parent's name. The parent can no longer open, find, send or get messages about that child, old ones too. Some older messages about a brother or sister in the same class may be hidden too. Teachers see only that they can't write to this parent. Emergency alerts, school news, grades and attendance stay as they were.
+
+To end it, tap **Allow messages about** the child **again**. All the messages come back.
+
+A parent may still have the right to ask for the child's records. Answer such a request yourself, outside **Messages**.

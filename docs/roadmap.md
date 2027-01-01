@@ -29,7 +29,7 @@ Within each stage, modules are in order of the pain they remove at the pilot sch
 
 ## Browser tests
 
-The last step of alpha. Agents check every task, not the owner: each feature has a browser test that does its tasks as each role, on the fake school, and CI runs them all on every change (see `AGENTS.md`). There is no separate owner rehearsal or sign-off.
+The last step of alpha. Agents check every task, not the owner: each feature has a browser test that does its tasks as each role, on the fake school, and CI runs them all on every change to the app (see `AGENTS.md`). There is no separate owner rehearsal or sign-off.
 
 ## Pilot
 
@@ -117,6 +117,7 @@ Also in 1.0: agent-ready actions through an MCP server, "ask about my class", bu
 
 - **Learning tools:** more LTI 1.3 tools, course and quiz import and export, question banks, discussions, standards-based grading, group assignments.
 - **Google and Microsoft:** Google Classroom sync, Google Calendar push, the `microsoft-365` module, other sign-in providers.
+- **Editing files in the app:** possibly, free open-source editors for documents, sheets and slides (the ArtCraft apps), if a trial passes ([#1014](https://github.com/Today20092/school-os/issues/1014)).
 - **Messages:** the `sms-whatsapp` module for ordinary texts and WhatsApp, and an optional Zulip connector. [Staff Hub](communications/README.md) is the planned built-in staff workspace.
 - **Attendance:** pickup and early dismissal notices, if the school wants them.
 - **Staff work:** the `projects` board, if it is decided (it may come in beta instead).

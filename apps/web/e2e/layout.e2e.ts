@@ -17,6 +17,13 @@ async function open(page: Page, viewer: string, path: string, language: Language
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
 }
 
+/** On a parent's Home, opens the form that asks why their child is away (issue 769). */
+async function openReason(page: Page, viewer: string, path: string) {
+  if (viewer !== parent || path !== "/") return;
+  await page.getByRole("button", { name: /^(Give a reason|اذكر السبب): / }).click();
+  await expect(page.locator("main form")).toBeVisible();
+}
+
 /** The first link on `path` whose href matches, so the check needs no generated IDs. */
 async function firstHref(page: Page, viewer: string, path: string, href: string) {
   await open(page, viewer, path);
@@ -135,6 +142,7 @@ const inClass = "/classes/$sectionId";
 const screens: Record<string, Screen> = {
   "teacher home": { route: "/", viewer: teacher, path: "/" },
   more: { route: "/more", viewer: teacher, path: "/more" },
+  "office home": { route: "/", viewer: "staff-office", path: "/" },
   "parent home": { route: "/", viewer: parent, path: "/" },
   "student home": { route: "/", viewer: student, path: "/" },
   "K-5 home": { route: "/", viewer: studentK5, path: "/" },
@@ -143,6 +151,7 @@ const screens: Record<string, Screen> = {
     viewer: student,
     path: (page) => firstHref(page, student, "/", "/work/"),
   },
+  "all news": { route: "/news", viewer: parent, path: "/news" },
   "weekly memo": { route: "/memo", viewer: principal, path: "/memo" },
   classes: { route: "/classes", viewer: teacher, path: "/classes" },
   students: { route: "/students", viewer: principal, path: "/students" },
@@ -218,12 +227,18 @@ const screens: Record<string, Screen> = {
     viewer: teacher,
     path: async (page) => `${await someClass(page)}/discussions`,
   },
-  "parent grades": { route: "/grades", viewer: parent, path: "/grades" },
+  "old grades address": { route: "/grades", viewer: parent, path: "/grades" },
+  "family classes": { route: "/classes", viewer: parent, path: "/classes" },
   "parent units": { route: "/units", viewer: parent, path: "/units" },
   "family class page": {
     route: `${inClass}/student/$studentId`,
     viewer: parent,
     path: "/classes/section-55/student/student-demo-10",
+  },
+  "how a grade is worked out": {
+    route: `${inClass}/student/$studentId/grade`,
+    viewer: parent,
+    path: "/classes/section-55/student/student-demo-10/grade",
   },
   "student discussions": { route: "/discussions", viewer: student, path: "/discussions" },
   calendar: { route: "/calendar", viewer: teacher, path: "/calendar" },
@@ -231,6 +246,7 @@ const screens: Record<string, Screen> = {
   lunch: { route: "/lunch", viewer: parent, path: "/lunch" },
   "lunch menus": { route: "/lunch/manage", viewer: principal, path: "/lunch/manage" },
   inbox: { route: "/inbox", viewer: teacher, path: "/inbox" },
+  "quiet hours": { route: "/quiet-hours", viewer: teacher, path: "/quiet-hours" },
   "Staff Hub": { route: "/staff-hub", viewer: teacher, path: "/staff-hub" },
   "Staff Hub discussion": {
     route: "/staff-hub",
@@ -244,13 +260,15 @@ const screens: Record<string, Screen> = {
   },
   projects: { route: "/projects", viewer: principal, path: "/projects" },
   groups: { route: "/groups", viewer: principal, path: "/groups" },
+  group: { route: "/groups/$groupId", viewer: principal, path: "/groups/group-reading" },
+  "group settings": { route: "/groups/settings", viewer: principal, path: "/groups/settings" },
   surveys: { route: "/surveys", viewer: principal, path: "/surveys" },
   "group attendance": {
     route: "/groups/$groupId/attendance",
     viewer: teacher,
     // The school starts with group attendance off (issue 511): the principal turns it on first.
     path: async (page) => {
-      await open(page, principal, "/groups");
+      await open(page, principal, "/groups/settings");
       const allow = page.getByRole("checkbox", { name: "Groups can take attendance" });
       // The box shows the saved setting, so it turns checked only once the save comes back.
       if (!(await allow.isChecked())) await allow.click();
@@ -304,6 +322,7 @@ for (const [label, screen] of Object.entries(screens)) {
       for (const width of widths) {
         await page.setViewportSize({ width, height: 900 });
         await open(page, screen.viewer, path, language);
+        await openReason(page, screen.viewer, path);
         problems.push(
           ...(await page.evaluate(layoutProblems)).map((p) => `${width}px ${path}: ${p}`),
         );
@@ -349,8 +368,15 @@ const largeText: Record<string, string[]> = {
   ],
   [principal]: ["/", "/calendar", "/memo", "/lunch/manage"],
   "staff-office": ["/", "/inbox", "/calendar"],
-  [parent]: ["/", "/inbox", "/calendar", "/grades", "/classes/section-55/student/student-demo-10"],
-  "student-demo-10": ["/", "/classes", "/calendar", "/grades", "/discussions"],
+  [parent]: [
+    "/",
+    "/inbox",
+    "/calendar",
+    "/classes",
+    "/classes/section-55/student/student-demo-10",
+    "/classes/section-55/student/student-demo-10/grade",
+  ],
+  "student-demo-10": ["/", "/classes", "/calendar", "/discussions"],
   "student-demo-k5": ["/"],
 };
 for (const [viewer, paths] of Object.entries(largeText)) {
@@ -363,6 +389,7 @@ for (const [viewer, paths] of Object.entries(largeText)) {
       for (const next of paths) {
         path = next === "conversation" ? await firstHref(page, viewer, "/inbox", "?c=") : next;
         await open(page, viewer, path, language);
+        await openReason(page, viewer, path);
         await page.addStyleTag({ content: "html { font-size: 200% }" });
         await expect(page.locator("html")).toHaveCSS("font-size", "32px");
         await expect(page.locator("html")).toHaveAttribute("data-large-text", "");
@@ -418,6 +445,37 @@ test("large text keeps the names of students falling behind", async ({ page }) =
   expect(seen.filter((width) => width < 100)).toEqual([]);
 });
 
+// The phone number, the reason box and the buttons once squeezed the name to "No…" (issue 769).
+test("the office reads every absent child's whole name and grade", async ({ page }) => {
+  const cut: string[] = [];
+  for (const [width, size] of [
+    [320, "200%"],
+    [375, "100%"],
+    [768, "100%"],
+    [1024, "100%"],
+    [1024, "200%"],
+    [1280, "100%"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, "staff-office", "/", "en");
+    await page.addStyleTag({ content: `html { font-size: ${size} }` });
+    await expect(page.locator("html")).toHaveCSS("font-size", size === "200%" ? "32px" : "16px");
+    const rows = page.getByRole("region", { name: "Today's absences" }).getByRole("listitem");
+    await expect(rows.filter({ hasText: /Grade \d+/ }).first()).toBeVisible();
+    for (const lines of await rows.locator("> span:first-child > span").all())
+      cut.push(
+        ...(
+          await lines.evaluateAll((all) =>
+            all.flatMap((el) =>
+              el.clientWidth < 100 || el.scrollWidth > el.clientWidth ? [el.textContent] : [],
+            ),
+          )
+        ).map((text) => `${width}px at ${size}: ${text}`),
+      );
+  }
+  expect(cut).toEqual([]);
+});
+
 test("large text keeps the date and time readable in the add event form", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, teacher, "/calendar", "en");
@@ -425,7 +483,8 @@ test("large text keeps the date and time readable in the add event form", async 
   await expect(page.locator("html")).toHaveAttribute("data-large-text", "");
   await page.getByRole("button", { name: "Add event" }).click();
   const fields = page.getByRole("dialog").locator("input[type=date], input[type=time]");
-  await expect(fields).toHaveCount(2);
+  // The day, and the start and end times.
+  await expect(fields).toHaveCount(3);
   const seen = await fields.evaluateAll((all) => all.map((el) => el.clientWidth));
   expect(seen.filter((width) => width < 220)).toEqual([]);
 });
@@ -562,7 +621,9 @@ for (const language of languages) {
     await page.keyboard.press("Escape");
     await expect(preferences).toBeFocused();
     const start = ar ? "رسالة جديدة" : "New message";
-    await action(start).press("Enter");
+    // The header has a "New message" too; this is Staff Hub's own.
+    const compose = page.getByRole("main").getByRole("button", { name: start, exact: true });
+    await compose.press("Enter");
     await check(start);
     const to = page.getByRole("searchbox", { name: ar ? "إلى" : "To", exact: true });
     await to.fill("grade 6");
@@ -591,7 +652,7 @@ for (const language of languages) {
       await expect(trigger).toBeFocused();
     }
     await page.keyboard.press("Escape");
-    await expect(action(start)).toBeFocused();
+    await expect(compose).toBeFocused();
   });
   test(`Staff Hub keeps Send reachable when rotating a short screen (${language})`, async ({
     page,

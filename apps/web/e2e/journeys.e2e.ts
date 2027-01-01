@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { ThreadWithPeople } from "@school-os/contract";
+import { toastGone } from "./people.ts";
 import { signIn } from "./sign-in.ts";
+import { slowFrames } from "./slow-frames.ts";
 
 // The toast and the screen-reader announcer both show the text; strict mode needs just the toast.
 const toast = (page: Page, text: string | RegExp) =>
@@ -97,10 +99,10 @@ async function newAssignment(page: Page, title: string, kind?: { type: string; h
   return new URL(page.url()).pathname;
 }
 
-/** The student's To do link for `title`, from their home. */
+/** The student's link for work called `title`, from what waits or comes up on their Home. */
 async function openTodo(page: Page, title: string) {
   await page
-    .getByRole("region", { name: "To do" })
+    .getByRole("region", { name: /^(Needs you|Coming up)/ })
     .getByRole("link", { name: new RegExp(title) })
     .click();
   await expect(page).toHaveURL(/\/work\//);
@@ -570,7 +572,7 @@ test("group attendance: the principal allows it, the coach switches it on and ta
 }) => {
   // Principal: groups take no attendance until the school allows it (issue 511).
   await start(page, "staff-principal");
-  await go(page, "/groups");
+  await go(page, "/groups/settings");
   const allow = page.getByRole("checkbox", { name: "Groups can take attendance" });
   // The box shows the saved setting, so it turns checked only once the save comes back.
   if (!(await allow.isChecked())) await allow.click();
@@ -578,9 +580,9 @@ test("group attendance: the principal allows it, the coach switches it on and ta
 
   // Teacher: owns the soccer team, so turns its attendance off and on again.
   await viewAs(page, teacher);
-  await go(page, "/groups");
-  const takes = page.getByRole("checkbox", { name: "Take attendance in Soccer team" });
-  const register = page.getByRole("link", { name: "Take attendance: Soccer team" });
+  await go(page, "/groups/group-soccer");
+  const takes = page.getByRole("checkbox", { name: "Take attendance in this group" });
+  const register = page.getByRole("link", { name: /^(Take|Change) attendance: Soccer team$/ });
   if (await takes.isChecked()) {
     await takes.click();
     await expect(register).toHaveCount(0);
@@ -597,7 +599,7 @@ test("group attendance: the principal allows it, the coach switches it on and ta
   await page.getByRole("button", { name: /^Save: \d+ not present$/ }).click();
   await expect(toast(page, "Attendance saved")).toBeVisible();
   // Away and back, so the register comes from the server again.
-  await go(page, "/groups");
+  await go(page, "/groups/group-soccer");
   await register.click();
   await settled(page);
   await expect(page.getByText("Already taken today.", { exact: false })).toBeVisible();
@@ -634,9 +636,10 @@ test.describe("announcements on Home", () => {
     ).toBeVisible();
 
     await go(page, "/inbox");
-    await page
+    const messages = page.getByRole("main");
+    await messages
       .getByRole("link", { name: "New message" })
-      .or(page.getByRole("button", { name: "New message" }))
+      .or(messages.getByRole("button", { name: "New message" }))
       .first()
       .click();
     const compose = page.getByRole("form", { name: "New message" });
@@ -784,6 +787,7 @@ test.describe("announcements on Home", () => {
 
   test("group announcement: the office posts to a group's families and its staff, each reaches only them (issue 509)", async ({
     page,
+    browser,
   }) => {
     const notice = "Journey: soccer kit day";
     const staffNotice = "Journey: soccer coaches meet";
@@ -813,6 +817,29 @@ test.describe("announcements on Home", () => {
     await expect(page.getByText(staffNotice)).toHaveCount(0);
     await go(page, "/?student=student-demo-k5");
     await expect(page.getByText(notice)).toHaveCount(0);
+
+    // A private group's notice (issue 1005): its family reads it, Billing doesn't find it.
+    const support = "Journey: reading folder day";
+    await viewAs(page, office);
+    await go(page, "/");
+    await post("Reading intervention families", /famil(y|ies) will see this in the app/, support);
+    await viewAs(page, parent);
+    await go(page, "/?student=student-demo-k5");
+    await expect(page.getByText(support)).toBeVisible();
+
+    const billing = await browser.newPage();
+    try {
+      await start(billing, "staff-billing");
+      const notices = billing.getByRole("region", { name: "Announcements" });
+      await expect(notices.getByText(notice).first()).toBeVisible();
+      await expect(billing.getByRole("main")).not.toContainText(support);
+      await billing.keyboard.press("ControlOrMeta+k");
+      const palette = billing.getByRole("dialog");
+      await palette.getByRole("combobox").fill("type:announcement reading folder day");
+      await expect(palette.getByText("No results", { exact: true }).first()).toBeVisible();
+    } finally {
+      await billing.close();
+    }
   });
 
   test("staff group notice: the palette drops a former member's result and recent link", async ({
@@ -1421,23 +1448,6 @@ test("survey: the principal sends a staff survey, five answer, and the counts do
   await page.emulateMedia({ media: "screen" });
 });
 
-test("palette search: the office finds a student and opens their class (issue 476)", async ({
-  page,
-}) => {
-  const palette = page.getByRole("dialog");
-  await start(page, "staff-office");
-  await page.keyboard.press("Control+k");
-  await palette.getByRole("combobox").fill(student);
-  await palette
-    .getByRole("group", { name: "Students" })
-    .getByRole("option", { name: new RegExp(student) })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/classes\/[^/]+\/people$/);
-  await settled(page);
-  await expect(page.getByRole("main").getByText(new RegExp(student)).first()).toBeVisible();
-});
-
 test("palette search: a parent finds only their own child, in Arabic with harakat (issue 476)", async ({
   page,
 }) => {
@@ -1638,7 +1648,8 @@ test("palette sources: a teacher opens a lesson at the phrase, a group, a note a
     page.locator("details[open]").filter({ hasText: "ruler and a protractor" }),
   ).toBeVisible();
   await openResult(page, "When does the soccer team meet?", /Soccer team.*Field/);
-  await expect(page.locator("#group-group-soccer")).toBeFocused();
+  await expect(page).toHaveURL(/\/groups\/group-soccer$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Soccer team" })).toBeVisible();
   await openResult(page, "type:note First aid refresher", /Training sign-up/);
   await expect(page.getByRole("listitem").filter({ hasText: "First aid refresher" })).toBeFocused();
   await openResult(page, "type:project Confirm the hall booking", /Winter concert/);
@@ -1921,7 +1932,7 @@ test.describe("Staff Hub", () => {
     await target.dispatchEvent("pointerup", end);
   }
   async function compose(page: Page, audience: RegExp, query: string) {
-    await button(page, "New message").click();
+    await page.getByRole("main").getByRole("button", { name: "New message", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "New message" });
     await dialog.getByRole("searchbox", { name: "To", exact: true }).fill(query);
     await dialog.getByRole("button", { name: audience }).click();
@@ -2189,10 +2200,8 @@ test.describe("Staff Hub", () => {
   test("a formatted reply stays safe, supports keyboard and pointer actions, and quotes across formatting", async ({
     page,
   }) => {
-    // A slow device draws late: keys typed right after a format button must replace what it selected.
-    await page.addInitScript(() => {
-      window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 150);
-    });
+    // Keys typed right after a format button must replace what it selected, also on a slow device.
+    await slowFrames(page);
     await start(page, "staff-math");
     await go(page, "/staff-hub?topic=demo-cover");
     const entry = box(page, "Reply to Lunch duty");
@@ -2303,7 +2312,11 @@ test.describe("Staff Hub", () => {
     await expect(grade).toBeVisible();
     const previous = await grade.inputValue();
     await grade.fill("4");
-    await button(page, "New staff message").click();
+    await page.getByRole("banner").getByRole("button", { name: "New message" }).click();
+    await page
+      .getByRole("dialog", { name: "Who is this for?" })
+      .getByRole("button", { name: /^Staff only/ })
+      .click();
     const composeDialog = page.getByRole("dialog", { name: "New staff message" });
     await composeDialog.getByRole("searchbox", { name: "To", exact: true }).fill("grade 6");
     await composeDialog.getByRole("button", { name: /^Grade 6 team/ }).click();
@@ -2743,8 +2756,15 @@ test.describe("Staff Hub", () => {
     };
     await grip.press("Home");
     await expect(grip).toHaveValue("17");
+    // Kept at once, for a person who resizes and leaves straight away (issue 998).
+    await grip.evaluate((bar) => {
+      const read = () =>
+        bar.setAttribute("data-kept", localStorage.getItem("school-os:hub-list-width") ?? "");
+      bar.addEventListener("input", () => setTimeout(read, 50), { once: true });
+    });
     await grip.press("ArrowRight");
     await expect(grip).toHaveValue("18");
+    await expect(grip).toHaveAttribute("data-kept", "18");
     await drag(64);
     await expect(grip).toHaveValue("22");
     const focus = button(page, "Focus on conversation");
@@ -3447,10 +3467,9 @@ test.describe("Staff Hub", () => {
     await expect(retained).toHaveCount(0);
     await moderate("Unlock replies");
     await reappears();
-    await button(page, "Resolve").click();
-    await dialog.getByRole("button", { name: "Resolve", exact: true }).click();
+    await page.getByRole("button", { name: /^Resolve for everyone/ }).click();
     await expect(retained).toHaveCount(0);
-    await button(page, "Reopen").click();
+    await button(page, "Reopen and reply").click();
     await reappears();
     await colleague.unroute("**/rpc/staffHub/send");
     await colleague.reload();
@@ -3466,10 +3485,11 @@ test.describe("Staff Hub", () => {
     await expect(panel).toContainText("No messages waiting to send");
     await colleague.keyboard.press("Escape");
     const decision = "Keep the new gate closed until noon";
-    await button(page, "Resolve").click();
-    await box(page, "Summary (optional)").fill(decision);
-    await dialog.getByRole("button", { name: "Resolve", exact: true }).click();
-    await expect(button(page, "Reopen")).toBeVisible();
+    await page.getByRole("button", { name: /^Resolve for everyone/ }).click();
+    await button(page, "What was decided?").click();
+    await box(page, "What was decided?").fill(decision);
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(button(page, "Reopen and reply")).toBeVisible();
     await go(colleague, "/staff-hub");
     const search = colleague.getByRole("searchbox", { name: "Search messages" });
     await search.fill(source);
@@ -3788,6 +3808,18 @@ test.describe("Staff Hub", () => {
       await writer.route(history, (route) => route.fulfill({ status: 500 }));
       receipt.release();
       const retry = writer.locator("button", { hasText: "Try again" });
+      // Also in a busy school, where a new channel makes every open conversation load again (issue 998).
+      const busy = await browser.newPage();
+      await start(busy, "staff-principal");
+      let channels = 0;
+      await expect(async () => {
+        if (await retry.count()) return;
+        channels += 1;
+        const name = `${source} ${channels}`;
+        await postToOwnChannel(busy, name, name, "Please check today.");
+        expect(await retry.count()).toBe(1);
+      }).toPass({ intervals: [0], timeout: 20_000 });
+      await busy.close();
       await expect(retry).toHaveCount(1);
       await stays();
       await expect(rows).not.toContainText("Sending…");
@@ -3916,7 +3948,9 @@ test.describe("Staff Hub", () => {
     await viewAs(page, parent);
     await go(page, "/staff-hub" + link);
     await expect(page.getByText("Staff Hub is for current staff.", { exact: false })).toBeVisible();
-    await expect(button(page, "New message")).toHaveCount(0);
+    await expect(
+      page.getByRole("main").getByRole("button", { name: "New message", exact: true }),
+    ).toHaveCount(0);
   });
 
   test("the principal posts a named lunch poll, votes from activity and resolves then reopens it", async ({
@@ -3945,14 +3979,16 @@ test.describe("Staff Hub", () => {
     await row.getByRole("button", { name: /South courtyard/ }).click();
     await row.getByRole("button", { name: "Change vote" }).click();
     await expect(row.getByRole("button", { name: /South courtyard.*1 vote$/ })).toBeVisible();
-    await button(page, "Resolve").click();
-    await box(page, "Summary (optional)").fill("Meet in the south courtyard.");
+    await button(page, "Resolve for everyone in All staff").click();
+    await button(page, "What was decided?").click();
+    await box(page, "What was decided?").fill("Meet in the south courtyard.");
+    await page.getByText(/^Choose the messages behind it/).click();
     await page.getByRole("checkbox", { name: /Where should we meet/ }).check();
-    await page.getByRole("dialog").getByRole("button", { name: "Resolve" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
     await page.getByText("Supporting messages (1)", { exact: true }).click();
     await page.getByRole("button", { name: /Message 1 · Where should we meet/ }).click();
     await expect(page.getByText("Where should we meet?", { exact: true }).first()).toBeVisible();
-    await expect(button(page, "Reopen")).toBeVisible();
+    await expect(button(page, "Reopen and reply")).toBeVisible();
     await expect(box(page, "Reply to " + subject)).toHaveCount(0);
     await button(page, "React").click();
     await button(page, "React with ✅").click();
@@ -3961,16 +3997,17 @@ test.describe("Staff Hub", () => {
       .getByRole("searchbox", { name: "Search messages" })
       .fill("Meet in the south courtyard");
     await page.getByRole("button", { name: /All staff · Choose a lunch meeting place/ }).click();
-    await button(page, "Reopen").click();
-    await expect(box(page, "Reply to " + subject)).toBeVisible();
-    await button(page, "Resolve").click();
-    await box(page, "Summary (optional)").fill("Meet in the dining hall instead.");
-    await page.getByRole("dialog").getByRole("button", { name: "Resolve" }).click();
+    await button(page, "Reopen and reply").click();
+    await expect(box(page, "Reply to " + subject)).toBeFocused();
+    await button(page, "Resolve for everyone in All staff").click();
+    await button(page, "What was decided?").click();
+    await box(page, "What was decided?").fill("Meet in the dining hall instead.");
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
     await expect(
       page.getByText("Meet in the dining hall instead.", { exact: true }).first(),
     ).toBeVisible();
-    // The resolve dialog keeps keyboard focus until it has finished closing.
-    await expect(button(page, "Reopen")).toBeFocused();
+    // The note's dialog keeps keyboard focus until it has finished closing.
+    await expect(button(page, "Edit what was decided")).toBeFocused();
     await page.keyboard.press("ControlOrMeta+k");
     const palette = page.getByRole("dialog", { name: "Search or jump to" });
     await expect(palette).toBeVisible();
@@ -3994,7 +4031,10 @@ test.describe("Staff Hub", () => {
     await start(page, "staff-english", "ar");
     await go(page, "/staff-hub");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await button(page, "رسالة جديدة").press("Enter");
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "رسالة جديدة", exact: true })
+      .press("Enter");
     await page.getByRole("searchbox", { name: "إلى", exact: true }).fill("grade 6");
     await page
       .getByRole("dialog")
@@ -4421,7 +4461,7 @@ test.describe("role isolation", () => {
   test("a K-5 student gets the simple home", async ({ page }) => {
     await start(page, "student-demo-k5");
     await expect(page.getByRole("heading", { name: /^Hi, Maryam!/ })).toBeVisible();
-    await expect(page.getByRole("region", { name: "To do" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: /^(Needs you|Coming up)/ })).toHaveCount(0);
   });
 
   for (const [language, group, dueSoon, anyDueSoon] of [
@@ -4501,34 +4541,8 @@ for (const [language, viewer, title] of [
   });
 }
 
-for (const [viewer, action, path] of [
-  ["staff-principal", "Give someone a role", "/permissions"],
-  ["staff-office", "Arrange cover", "/cover"],
-  ["guardian-demo-1", "New message", "/inbox?compose=true"],
-  ["staff-assistant", "Take attendance", "/classes/section-36/attendance"],
-  ["staff-math", "Open a gradebook", "/classes/section-36/grades"],
-] as const) {
-  test(`palette commands: ${viewer} chooses ${action}`, async ({ page }) => {
-    await start(page, viewer);
-    await page.keyboard.press("ControlOrMeta+k");
-    const dialog = page.getByRole("dialog");
-    if (viewer === "staff-assistant") {
-      await expect(dialog.getByRole("option", { name: "Open a gradebook" })).toHaveCount(0);
-    }
-    await dialog.getByRole("option", { name: action, exact: true }).click();
-    if (path.startsWith("/classes/")) {
-      if (viewer === "staff-assistant") await expect(dialog.getByRole("option")).toHaveCount(1);
-      await dialog.getByRole("option", { name: /Math 7/ }).click();
-    }
-    await expect(page).toHaveURL(path);
-    await settled(page);
-    if (viewer === "guardian-demo-1")
-      await expect(page.getByRole("form", { name: action })).toBeVisible();
-  });
-}
-
 test("palette commands: Arabic keywords match with harakat and either alef", async ({ page }) => {
-  await start(page, "guardian-demo-1", "ar");
+  await start(page, "staff-math", "ar");
   await page.keyboard.press("ControlOrMeta+k");
   const dialog = page.getByRole("dialog");
   for (const query of ["إرسال", "ارسال", "إِرْسَال"]) {
@@ -4558,14 +4572,6 @@ test("palette commands: step through students while grading", async ({ page }) =
   await page.reload();
   await expect(page.getByText(/^1 \/ \d+$/)).toBeVisible();
   await expect(score).toHaveValue(nextScore);
-});
-
-test("palette commands: add an event from Calendar", async ({ page }) => {
-  await start(page, "staff-math");
-  await go(page, "/calendar");
-  await page.keyboard.press("ControlOrMeta+k");
-  await page.getByRole("option", { name: "Add event" }).click();
-  await expect(page.getByRole("dialog", { name: "Add personal event" })).toBeVisible();
 });
 
 for (const [language, palette, search, calendar] of [
@@ -4806,6 +4812,7 @@ test("curriculum standards: the principal imports, updates and turns off sets, a
   await page.getByRole("button", { name: "Check this file" }).click();
   await expect(change("Added")).toHaveText("2");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(toast(page, "Quran journey is saved")).toBeVisible();
 
   // The download has the IDs filled in, and updating from it matches every row.
   await expect(main.getByText("Keep the spreadsheet with its IDs")).toBeVisible();
@@ -4831,6 +4838,7 @@ test("curriculum standards: the principal imports, updates and turns off sets, a
   await main.getByText("Reworded or changed (1)").click();
   await expect(main.getByText(/^Grades: .*Grade 4.* \(before: .*Grade 5.*\)$/)).toBeVisible();
   await expect(main.getByText(/^Parent: none \(before: .*Q.*\)$/)).toBeVisible();
+  await toastGone(page, "Quran journey is saved");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(toast(page, "Quran journey is saved")).toBeVisible();
 

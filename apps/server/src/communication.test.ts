@@ -322,11 +322,13 @@ describePostgres("communication on PostgreSQL", () => {
       for (const g of away.guardians) expect(gone).not.toContain(g.id);
       // A reply in the earlier conversation tells none of them.
       await teacher.messaging.send({ threadId: earlier!.id, body: "Thursday works for us." });
-      // With nobody left to write to, the teacher isn't offered the family, and can't start one.
+      // With nobody left to write to, the teacher sees only that, never why (issue 789), and can't
+      // start one.
       const offered = (await teacher.messaging.recipients())
         .find((r) => r.section.id === mine!.id)!
-        .students.map((r) => r.student.id);
-      expect(offered).not.toContain(studentIds[0]);
+        .students.find((r) => r.student.id === studentIds[0]);
+      expect(offered).toMatchObject({ guardians: [] });
+      expect(offered!.unreachable.map((g) => g.id)).toEqual(expect.arrayContaining(gone));
       expect(
         await code(
           teacher.messaging.start({
@@ -592,6 +594,75 @@ describePostgres("communication on PostgreSQL", () => {
     await principal.core.deleteGroup({ groupId: maths.id });
   });
 
+  it("takes news off Home when it is old, and keeps it in the full list (issue 771)", async () => {
+    const { setNow } = await import("./clock.ts");
+    const principal = as(DEMO.principal);
+    const parent = as(DEMO.parent);
+    const post = (title: string, lastDay?: string) =>
+      principal.announcements.create({ title, body: "y", audience: { scope: "school" }, lastDay });
+    const ids: string[] = [];
+    const onHome = async (who: ApiClient) =>
+      (await who.announcements.list({ onHome: true }))
+        .map((a) => a.id)
+        .filter((id) => ids.includes(id));
+    try {
+      const plain = await post("Follows the school");
+      const short = await post("Today only", "2026-12-09");
+      const long = await post("Until January", "2027-01-15");
+      ids.push(plain.id, short.id, long.id);
+      expect([plain.lastDay, short.lastDay]).toEqual([undefined, "2026-12-09"]);
+      expect((await onHome(parent)).toSorted()).toEqual(ids.toSorted());
+      expect(await code(post("Over", "2026-12-08"))).toBe("BAD_REQUEST");
+
+      // The school's day decides, not the server's: it is still December 9, then 22, in New York.
+      setNow("2026-12-10T04:30:00Z");
+      expect(await onHome(parent)).toContain(short.id);
+      setNow("2026-12-10T05:30:00Z");
+      expect(await onHome(parent)).not.toContain(short.id);
+      setNow("2026-12-23T04:30:00Z");
+      expect(await onHome(parent)).toContain(plain.id);
+      setNow("2026-12-23T05:30:00Z");
+      expect(await onHome(parent)).toEqual([long.id]);
+
+      // Still in the full list, in pages, and behind its link.
+      const all = await parent.announcements.list({});
+      expect(all.map((a) => a.id)).toEqual(expect.arrayContaining(ids));
+      const paged: string[] = [];
+      let before: { id: string; publishedAt: string } | undefined;
+      do {
+        const page = await parent.announcements.list({ before, limit: 2 });
+        paged.push(...page.map((a) => a.id));
+        before =
+          page.length === 2
+            ? page[1] && { id: page[1].id, publishedAt: page[1].publishedAt }
+            : undefined;
+      } while (before);
+      expect(paged).toEqual(all.map((a) => a.id));
+      expect(await parent.announcements.list({ announcementId: plain.id })).toHaveLength(1);
+
+      // The school keeps news longer, and only who may change its settings decides that.
+      expect(await code(parent.core.setNewsDays({ days: 30 }))).toBe("FORBIDDEN");
+      expect(await code(principal.core.setNewsDays({ days: 0 }))).toBe("BAD_REQUEST");
+      await principal.core.setNewsDays({ days: 15 });
+      expect(await onHome(parent)).toContain(plain.id);
+
+      // An old day may stay when only the text changes; a new one can't be over already.
+      const text = { id: short.id, title: "Corrected", body: "y" };
+      expect((await principal.announcements.update(text)).lastDay).toBe("2026-12-09");
+      expect(await code(principal.announcements.update({ ...text, lastDay: "2026-12-10" }))).toBe(
+        "BAD_REQUEST",
+      );
+      expect(
+        (await principal.announcements.update({ ...text, lastDay: null })).lastDay,
+      ).toBeUndefined();
+      expect(await onHome(parent)).toContain(short.id);
+    } finally {
+      setNow(FAKE_SCHOOL_NOW);
+      await principal.core.setNewsDays({ days: 14 });
+      for (const id of ids) await principal.announcements.delete({ id });
+    }
+  });
+
   it("shows a staff notice's sender who has read it, and reminds only the rest (issue 470)", async () => {
     const t = index.schoolSchema;
     const db = index.schoolDb(dbUrl("school"));
@@ -635,6 +706,16 @@ describePostgres("communication on PostgreSQL", () => {
     });
     expect(await sent(DEMO.teacher)).toBe(readerBefore);
     expect(await sent(DEMO.homeroomTeacher)).toBe(otherBefore + 1);
+
+    // Another last day on Home keeps the read marks, and doesn't say the text was edited (issue 771).
+    const moved = await principal.announcements.update({
+      id: notice.id,
+      title: notice.title,
+      body: notice.body,
+      lastDay: "2026-12-20",
+    });
+    expect([moved.lastDay, moved.editedAt]).toEqual(["2026-12-20", undefined]);
+    expect((await principal.announcements.readers({ id: notice.id })).read).toHaveLength(1);
 
     // A correction makes everyone unread again, so a reminder reaches them all.
     await principal.announcements.update({
@@ -862,7 +943,7 @@ describePostgres("communication on PostgreSQL", () => {
     expect((await read(DEMO.parent)).when).toMatchObject({ event: moved });
 
     // Deleted: the part stays, without a day; its writer keeps the link and can still change it.
-    await principal.calendar.deleteSchoolEvent({ id: eventId });
+    await principal.calendar.deleteEvent({ id: eventId });
     expect(await read(DEMO.parent)).not.toHaveProperty("when");
     expect((await read(DEMO.principal)).when).toEqual({ kind: "event", eventId });
     const { weekOf: _weekOf, ...change } = part;
@@ -928,6 +1009,46 @@ describePostgres("communication on PostgreSQL", () => {
         throw undo;
       }),
     ).rejects.toBe(undo);
+  });
+
+  it("says who can start a family message, as the list of families does (issue 762)", async () => {
+    const { noSchoolContact, sectionMember } = index.schoolSchema;
+    const db = index.schoolDb(dbUrl("school"));
+    const answers = async (id: string) => {
+      const { canStartFamily, recipients } = as(id).messaging;
+      const listed = (await recipients()).some((c) => c.students.some((s) => s.guardians.length));
+      return { can: await canStartFamily(), listed };
+    };
+    const yes = { can: true, listed: true };
+    const no = { can: false, listed: false };
+    expect(await answers(DEMO.teacher)).toEqual(yes);
+    expect(await answers(DEMO.office)).toEqual(yes);
+    expect(await answers(DEMO.billing)).toEqual(no);
+    expect(await answers(DEMO.parent)).toEqual(no);
+
+    // The office stopped messages with every family the teacher has.
+    await db.insert(noSchoolContact).values(
+      data.guardianships.map(({ guardianId, studentId }) => ({
+        guardianId,
+        studentId,
+        schoolId: data.school.id,
+        reason: "test",
+      })),
+    );
+    try {
+      expect(await answers(DEMO.teacher)).toEqual(no);
+    } finally {
+      await db.delete(noSchoolContact);
+    }
+
+    const theirs = eq(sectionMember.personId, DEMO.teacher);
+    const classes = await db.select().from(sectionMember).where(theirs);
+    await db.delete(sectionMember).where(theirs);
+    try {
+      expect(await answers(DEMO.teacher)).toEqual(no);
+    } finally {
+      await db.insert(sectionMember).values(classes);
+    }
   });
 
   it("starts one thread per household, so a separate-household guardian is alone with the teacher", async () => {
@@ -1171,7 +1292,7 @@ describePostgres("communication on PostgreSQL", () => {
     const [row] = await db.select().from(calendarEvent).where(eq(calendarEvent.id, exam.id));
     expect(row?.public).toBe(true);
 
-    await office.calendar.deleteSchoolEvent({ id: exam.id });
+    await office.calendar.deleteEvent({ id: exam.id });
     expect(await ids(DEMO.teacher)).not.toContain(exam.id);
     const logged = await db.select().from(auditEntry).where(eq(auditEntry.subjectId, exam.id));
     expect(logged.map((e) => e.action).toSorted()).toEqual([
@@ -1188,8 +1309,10 @@ describePostgres("communication on PostgreSQL", () => {
     const work = (await as(DEMO.teacher).calendar.events({ from: "2026-12-01", to: "2026-12-31" }))
       .filter((e) => e.workKind)
       .at(0);
-    for (const id of [personal.id, work?.id ?? "event-missing", exam.id])
-      expect(await code(office.calendar.deleteSchoolEvent({ id }))).toBe("NOT_FOUND");
+    // Deleting again, as after a lost answer, is already done rather than an error (issue 819).
+    expect(await code(office.calendar.deleteEvent({ id: exam.id }))).toBe("ok");
+    for (const id of [personal.id, work?.id ?? "event-missing", "event-never"])
+      expect(await code(office.calendar.deleteEvent({ id }))).toBe("NOT_FOUND");
   });
 
   it("gives each class feed its own secret link, with its own reset", async () => {
@@ -1411,6 +1534,35 @@ describePostgres("communication on PostgreSQL", () => {
       });
     expect(await meeting(parent)).toEqual([]);
     expect(await code(parent.conferences.cancel({ slotId }))).toBe("NOT_FOUND");
+
+    // That was two days ahead, so its notice may wait for quiet hours; today's never does (issue 759).
+    const { notice } = index.schoolSchema;
+    const urgent = async () =>
+      (
+        await index
+          .schoolDb(dbUrl("school"))
+          .select()
+          .from(notice)
+          .where(and(eq(notice.recipientId, DEMO.parent), eq(notice.atOnce, true)))
+      ).length;
+    const already = await urgent();
+    const { setNow } = await import("./clock.ts");
+    const startsAt = "2026-12-10T16:00:00";
+    await teacher.conferences.offer({ date: "2026-12-10", time: "16:00", count: 2, minutes: 20 });
+    const cancelNext = async () => {
+      const slot = (await parent.conferences.list()).find((x) => x.startsAt >= startsAt);
+      await parent.conferences.book({ slotId: slot!.id, studentId: DEMO.student612 });
+      await teacher.conferences.cancel({ slotId: slot!.id });
+    };
+    try {
+      await cancelNext();
+      expect(await urgent()).toBe(already);
+      setNow("2026-12-10T13:00:00Z");
+      await cancelNext();
+      expect(await urgent()).toBe(already + 1);
+    } finally {
+      setNow(FAKE_SCHOOL_NOW);
+    }
   });
   it("pages beyond 100 household threads and 200 simultaneous replies, rejecting outsider cursors", async () => {
     const t = index.schoolSchema;

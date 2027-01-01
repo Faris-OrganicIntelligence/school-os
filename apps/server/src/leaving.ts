@@ -6,6 +6,7 @@
 import type { LeavingBooking, LeavingReason, PersonId } from "@school-os/contract";
 import { and, asc, eq, gte, inArray, lt, gt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { can } from "./access.ts";
 import { record } from "./audit.ts";
 import { addDays, schoolNow } from "./clock.ts";
 import { familiesOf } from "./messaging.ts";
@@ -431,10 +432,13 @@ export async function changeLeavings(tx: SchoolDb, actorId: PersonId, inputs: On
     tx,
     done.flatMap((p) => [...p.cancelled, ...p.restored, ...p.lost]),
   );
+  // Someone who no longer teaches hears nothing about a family (issue 1092).
+  const teaches = (id: PersonId) => teachers.some((p) => p.id === id && can.teach(p));
+  const atOnce = (startsAt: string) => startsAt.slice(0, 10) === today;
   // One notice per teacher: several meetings in one save are listed in one.
   const notices: NewNotice[] = [];
   for (const again of [false, true]) {
-    const mine = conferences.filter((c) => c.again === again);
+    const mine = conferences.filter((c) => c.again === again && teaches(c.teacherId));
     for (const teacherId of new Set(mine.map((c) => c.teacherId))) {
       const meetings = mine
         .filter((c) => c.teacherId === teacherId)
@@ -448,7 +452,13 @@ export async function changeLeavings(tx: SchoolDb, actorId: PersonId, inputs: On
             ? noticeText.conferenceBackOn(first.student, first.startsAt)
             : first.lastDay &&
               noticeText.conferenceCancelledByLeaving(first.student, first.startsAt, first.lastDay);
-      if (text) notices.push({ ...text, path: "/conferences", people: [teacherId] });
+      if (text)
+        notices.push({
+          ...text,
+          atOnce: meetings.some((m) => atOnce(m.startsAt)),
+          path: "/conferences",
+          people: [teacherId],
+        });
     }
   }
   // The child's own parents hear of it from the school, not in the teacher's name, and never why.
@@ -472,6 +482,7 @@ export async function changeLeavings(tx: SchoolDb, actorId: PersonId, inputs: On
       if (teacher)
         notices.push({
           ...noticeText.familyConference(teacher, startsAt, again),
+          atOnce: atOnce(startsAt),
           path: "/conferences",
           people: parents,
         });

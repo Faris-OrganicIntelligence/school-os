@@ -8,7 +8,6 @@ import {
   and,
   arrayOverlaps,
   eq,
-  gte,
   inArray,
   isNotNull,
   isNull,
@@ -20,8 +19,9 @@ import {
 } from "drizzle-orm";
 import { can, withAccess } from "./access.ts";
 import { record } from "./audit.ts";
-import { addDays, schoolNow, wallTimeIn } from "./clock.ts";
+import { addDays, noSchoolDays, schoolNow, wallTimeIn } from "./clock.ts";
 import { schoolSchema as t, type SchoolConnection, type SchoolDb } from "./db/index.ts";
+import { toldAbout } from "./groups.ts";
 import { initTold, reachOfParts, tellChanges } from "./memo-changes.ts";
 import type { NewNotice, Notifications } from "./notifications.ts";
 
@@ -71,23 +71,8 @@ export async function noSchool(db: SchoolDb, weekOf: string) {
   const sections = await db.select({ days: t.section.days }).from(t.section);
   const meeting = new Set(sections.flatMap((s) => s.days));
   if (!meeting.size) return false;
-  const days = [...meeting].map((d) => addDays(weekOf, d - 1));
-  const holidays = (
-    await db
-      .select()
-      .from(t.calendarEvent)
-      .where(
-        and(
-          eq(t.calendarEvent.kind, "holiday"),
-          eq(t.calendarEvent.allDay, true),
-          lte(t.calendarEvent.startsAt, `${addDays(weekOf, 6)}T23:59:59`),
-          gte(t.calendarEvent.endsAt, `${weekOf}T00:00:00`),
-        ),
-      )
-  ).filter((h) => h.audience.scope === "school");
-  return days.every((day) =>
-    holidays.some((h) => h.startsAt.slice(0, 10) <= day && day <= h.endsAt.slice(0, 10)),
-  );
+  const closed = await noSchoolDays(db, weekOf, addDays(weekOf, 6));
+  return [...meeting].every((d) => closed.has(addDays(weekOf, d - 1)));
 }
 
 export async function weekRow(db: SchoolDb, weekOf: string) {
@@ -124,13 +109,13 @@ const goesOut = (weekOf: string, s: Settings, at: string) =>
   runs(weekOf, s) && sendsAt(weekOf, s) > at ? sendsAt(weekOf, s) : at;
 
 /**
- * The items held from the memo they are in: their linked event was deleted, or their day or event is
- * over before it goes out. Worked out each time and never stored, so only a new date or link (or
- * none) lets such an item go.
+ * The items held from the memo they are in: their linked event or group was deleted, or their day or
+ * event is over before it goes out. Worked out each time and never stored, so only a new date, link or
+ * audience (or an undone deletion) lets such an item go.
  */
 export async function dateTrouble(
   db: SchoolDb,
-  rows: Pick<Row, "id" | "when" | "weekOf">[],
+  rows: Pick<Row, "id" | "when" | "weekOf" | "audience">[],
   s: Settings,
   at: string,
 ) {
@@ -142,8 +127,25 @@ export async function dateTrouble(
         )
       : [],
   );
-  const trouble = new Map<string, "eventGone" | "past">();
-  for (const { id, when, weekOf } of rows) {
+  const groupIds = rows.flatMap(({ audience }) =>
+    audience.scope === "group" ? [audience.groupId] : [],
+  );
+  const groups = new Set(
+    groupIds.length
+      ? (
+          await db
+            .select({ id: t.studentGroup.id })
+            .from(t.studentGroup)
+            .where(inArray(t.studentGroup.id, groupIds))
+        ).map((g) => g.id)
+      : [],
+  );
+  const trouble = new Map<string, "eventGone" | "groupGone" | "past">();
+  for (const { id, when, weekOf, audience } of rows) {
+    if (audience.scope === "group" && !groups.has(audience.groupId)) {
+      trouble.set(id, "groupGone");
+      continue;
+    }
     if (!when) continue;
     const out = goesOut(weekOf, s, at);
     if (when.kind === "day") {
@@ -216,23 +218,43 @@ export async function readyIn(db: SchoolDb, weekOf: string, s: Settings, at: str
 export const movable = (db: SchoolDb, weekOf: string, s: Settings, at: string) =>
   unheld(db, and(eq(t.memoItem.weekOf, weekOf), unsent), s, at);
 
-/** A notice to everyone who checks memo parts. */
+/**
+ * Tells the checkers about these items. Each one counts only the items they may be told of, so a
+ * private group's item shows in no one else's count, and a checker with none hears nothing.
+ */
 async function toCheckers(
   db: SchoolDb,
+  { schoolId, today }: { schoolId: string; today: string },
   weekOf: string,
-  text: Pick<NewNotice, "title" | "body"> & { ar: { title: string; body: string } },
-): Promise<NewNotice> {
+  items: Pick<Row, "audience" | "authorId">[],
+  text: (count: number) => Pick<NewNotice, "title" | "body"> & {
+    ar: { title: string; body: string };
+  },
+): Promise<NewNotice[]> {
+  if (!items.length) return [];
   const staff = await db
     .select()
     .from(t.person)
     .where(and(eq(t.person.disabled, false), arrayOverlaps(t.person.roles, ["admin", "teacher"])));
-  const { ar, ...en } = text;
-  return {
-    ...en,
-    translations: { ar },
-    path: `/memo?week=${weekOf}`,
-    people: (await withAccess(db, staff)).filter((p) => holds(p, "reviewMemo")).map((p) => p.id),
-  };
+  const counted = await Promise.all(
+    (await withAccess(db, staff))
+      .filter((p) => holds(p, "reviewMemo"))
+      .map(async (viewer) => {
+        const told = await toldAbout({ db, viewer, today, schoolId }, items);
+        return { id: viewer.id, count: told.length };
+      }),
+  );
+  return [...new Set(counted.map((c) => c.count))]
+    .filter((count) => count > 0)
+    .map((count) => {
+      const { ar, ...en } = text(count);
+      return {
+        ...en,
+        translations: { ar },
+        path: `/memo?week=${weekOf}`,
+        people: counted.filter((c) => c.count === count).map((c) => c.id),
+      };
+    });
 }
 
 /** Claims the week for one outcome; false when it already has one. */
@@ -251,29 +273,34 @@ async function claim(db: SchoolDb, weekOf: string, outcome: "sent" | "missed") {
   return Boolean(row);
 }
 
-/** Moves a week's movable items to the next open week; returns how many. */
+/** Moves a week's movable items to the next open week; returns them. */
 async function moveOn(tx: SchoolDb, weekOf: string, settings: Settings, at: string) {
   const where = await movable(tx, weekOf, settings, at);
-  if (!(await tx.$count(t.memoItem, where))) return 0;
+  if (!(await tx.$count(t.memoItem, where))) return [];
   const to = await openWeek(tx, addDays(weekOf, 7), settings, at);
   const rows = await tx
     .update(t.memoItem)
     .set({ weekOf: to, movedFrom: weekOf, undo: null })
     .where(where)
     .returning();
-  return rows.length;
+  return rows;
 }
 
 /** Tells the checkers, once, that items left a week without going out. */
-const toldMoved = (tx: SchoolDb, weekOf: string, count: number) =>
-  toCheckers(tx, weekOf, {
+const toldMoved = (
+  tx: SchoolDb,
+  school: { schoolId: string; today: string },
+  weekOf: string,
+  items: Row[],
+) =>
+  toCheckers(tx, school, weekOf, items, (count) => ({
     title: `Memo items moved: ${count}, week of ${weekOf}`,
     body: "They didn't go out with that week's memo and are now in a later one.",
     ar: {
       title: `بنود المذكرة المنقولة: ${count}، أسبوع ${weekOf}`,
       body: "لم تُرسل مع مذكرة ذلك الأسبوع، وهي الآن في مذكرة لاحقة.",
     },
-  });
+  }));
 
 /**
  * Sends one week's memo in the caller's transaction and returns the notices to send with it, or
@@ -293,8 +320,8 @@ export async function release(
   if (!by && settings.skipNoSchool && (await noSchool(tx, weekOf))) {
     await set("skipped");
     const moved = await moveOn(tx, weekOf, settings, at);
-    const notices = moved ? [await toldMoved(tx, weekOf, moved)] : [];
-    return { published: 0, moved, notices };
+    const notices = await toldMoved(tx, { schoolId, today }, weekOf, moved);
+    return { published: [], moved, notices };
   }
   const rows = await tx
     .update(t.memoItem)
@@ -302,24 +329,23 @@ export async function release(
     .where(await readyIn(tx, weekOf, settings, at))
     .returning();
   await initTold(tx, rows);
-  const waiting = await tx.$count(t.memoItem, and(eq(t.memoItem.weekOf, weekOf), unsent));
+  const waiting = await tx
+    .select()
+    .from(t.memoItem)
+    .where(and(eq(t.memoItem.weekOf, weekOf), unsent));
   const moved = await moveOn(tx, weekOf, settings, at);
   if (rows.length === 0) {
     await set("nothing");
     // Nobody is told about a week that had nothing waiting for it.
-    const notices = waiting
-      ? [
-          await toCheckers(tx, weekOf, {
-            title: `No memo went out, week of ${weekOf}`,
-            body: `No item was ready to send. Items moved to a later memo: ${waiting}.`,
-            ar: {
-              title: `لم تُرسل مذكرة أسبوع ${weekOf}`,
-              body: `لم يكن أي بند جاهزًا للإرسال. البنود المنقولة إلى مذكرة لاحقة: ${waiting}.`,
-            },
-          }),
-        ]
-      : [];
-    return { published: 0, moved, notices };
+    const notices = await toCheckers(tx, { schoolId, today }, weekOf, waiting, (count) => ({
+      title: `No memo went out, week of ${weekOf}`,
+      body: `No item was ready to send. Items moved to a later memo: ${count}.`,
+      ar: {
+        title: `لم تُرسل مذكرة أسبوع ${weekOf}`,
+        body: `لم يكن أي بند جاهزًا للإرسال. البنود المنقولة إلى مذكرة لاحقة: ${count}.`,
+      },
+    }));
+    return { published: [], moved, notices };
   }
   await record(tx, {
     schoolId,
@@ -345,19 +371,25 @@ export async function release(
     people: [...reach.staff, ...reach.students],
     guardiansOf: reach.guardiansOf,
   };
-  const notices = moved ? [notice, await toldMoved(tx, weekOf, moved)] : [notice];
-  return { published: rows.length, moved, notices };
+  const notices = [notice, ...(await toldMoved(tx, { schoolId, today }, weekOf, moved))];
+  return { published: rows, moved, notices };
 }
 
 /** The day before: one reminder to the checkers, if parts are waiting. */
-async function remind(tx: SchoolDb, weekOf: string, s: Settings, at: string) {
+async function remind(
+  tx: SchoolDb,
+  school: { schoolId: string; today: string },
+  weekOf: string,
+  s: Settings,
+  at: string,
+) {
   const due = sendsAt(weekOf, s);
   const rows = await tx
     .select()
     .from(t.memoItem)
     .where(await movable(tx, weekOf, s, at));
-  const waiting = (await awaitingCheck(tx, rows, s)).size;
-  if (!waiting) return [];
+  const unchecked = await awaitingCheck(tx, rows, s);
+  if (!unchecked.size) return [];
   const [claimed] = await tx
     .insert(t.memoWeek)
     .values({ weekOf, reminded: true })
@@ -369,16 +401,15 @@ async function remind(tx: SchoolDb, weekOf: string, s: Settings, at: string) {
     .returning();
   if (!claimed) return [];
   const [day, time] = [due.slice(0, 10), due.slice(11, 16)];
-  return [
-    await toCheckers(tx, weekOf, {
-      title: `Memo items to check: ${waiting}`,
-      body: `The memo goes out on ${day} at ${time}. Items not checked by then move to next week.`,
-      ar: {
-        title: `بنود المذكرة المنتظرة: ${waiting}`,
-        body: `تُرسل المذكرة يوم ${day} الساعة ${time}. تنتقل البنود غير المراجَعة حينها إلى الأسبوع التالي.`,
-      },
-    }),
-  ];
+  const waiting = rows.filter((r) => unchecked.has(r.id));
+  return toCheckers(tx, school, weekOf, waiting, (count) => ({
+    title: `Memo items to check: ${count}`,
+    body: `The memo goes out on ${day} at ${time}. Items not checked by then move to next week.`,
+    ar: {
+      title: `بنود المذكرة المنتظرة: ${count}`,
+      body: `تُرسل المذكرة يوم ${day} الساعة ${time}. تنتقل البنود غير المراجَعة حينها إلى الأسبوع التالي.`,
+    },
+  }));
 }
 
 /** What is due for one week now, in the caller's transaction. */
@@ -394,7 +425,7 @@ async function step(
   // What nobody has to change in a week that already has its outcome moves on.
   if (row?.outcome) {
     const moved = await moveOn(tx, weekOf, settings, at);
-    return moved ? [await toldMoved(tx, weekOf, moved)] : [];
+    return toldMoved(tx, { schoolId: school.schoolId, today }, weekOf, moved);
   }
   const due = sendsAt(weekOf, settings);
   // Sending was turned on or moved after this week's time: it never fires by itself.
@@ -402,24 +433,22 @@ async function step(
   if (at < due) {
     if (at < hoursFrom(due, -24)) return [];
     if (settings.skipNoSchool && (await noSchool(tx, weekOf))) return [];
-    return remind(tx, weekOf, settings, at);
+    return remind(tx, { schoolId: school.schoolId, today }, weekOf, settings, at);
   }
   if (!passed && withinLate(due, at))
     return (await release(tx, weekOf, school, { at, today }))?.notices ?? [];
   // Too late to go out by itself: its items move on, and the checkers hear once.
   const left = await movable(tx, weekOf, settings, at);
   if (!(await tx.$count(t.memoItem, left)) || !(await claim(tx, weekOf, "missed"))) return [];
-  if (!(await moveOn(tx, weekOf, settings, at))) return [];
-  return [
-    await toCheckers(tx, weekOf, {
-      title: `The memo didn't go out, week of ${weekOf}`,
-      body: "Its time passed before it could go out. Its items moved to a later memo.",
-      ar: {
-        title: `لم تُرسل مذكرة أسبوع ${weekOf}`,
-        body: "مضى موعدها قبل أن تُرسل. انتقلت بنودها إلى مذكرة لاحقة.",
-      },
-    }),
-  ];
+  const moved = await moveOn(tx, weekOf, settings, at);
+  return toCheckers(tx, { schoolId: school.schoolId, today }, weekOf, moved, () => ({
+    title: `The memo didn't go out, week of ${weekOf}`,
+    body: "Its time passed before it could go out. Its items moved to a later memo.",
+    ar: {
+      title: `لم تُرسل مذكرة أسبوع ${weekOf}`,
+      body: "مضى موعدها قبل أن تُرسل. انتقلت بنودها إلى مذكرة لاحقة.",
+    },
+  }));
 }
 
 /** Sent back, or held for its date or event: its writer or a checker has to change it. */

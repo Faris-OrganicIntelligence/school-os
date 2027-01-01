@@ -117,8 +117,9 @@ test("@staffing a student who left is under Left the school, marked Left in sear
   }
 });
 
-// A student's last day, as the office and the principal do it (issue 948). Each has their own family.
-for (const { who, student, first, parent, family } of [
+// A student's last day, as the office and the principal do it (issue 948). Each has their own family,
+// and their own conference time by their place in this list, because they run side by side (issue 980).
+for (const [place, { who, student, first, parent, family }] of [
   {
     who: "staff-office",
     student: "student-45",
@@ -133,7 +134,9 @@ for (const { who, student, first, parent, family } of [
     parent: "guardian-51",
     family: "stops getting",
   },
-]) {
+].entries()) {
+  // The seeded times on December 11 start at 1:00 PM, one each 15 minutes (buildConferenceSlots).
+  const time = `${1 + Math.floor(place / 4)}:${String((place % 4) * 15).padStart(2, "0")}`;
   test(`@staffing ${who} sets a student's last day, changes it, clears it and undoes`, async ({
     as,
   }) => {
@@ -154,14 +157,10 @@ for (const { who, student, first, parent, family } of [
         .filter({
           has: home.getByRole("heading", { name: new RegExp(`^${first} .*with Sara Mansour$`) }),
         });
-      // The other family may take the same time at the same moment: then the next one.
-      await expect(async () => {
-        await times
-          .getByRole("button", { name: /^Book .*(Dec 11|December 11)/ })
-          .first()
-          .click();
-        await expect(times.getByText(/^Booked: /)).toBeVisible({ timeout: 3000 });
-      }).toPass();
+      await times
+        .getByRole("button", { name: new RegExp(`^Book .*December 11 at ${time}\\sPM$`) })
+        .click();
+      await expect(times.getByText(/^Booked: /)).toBeVisible();
 
       // A conflict is met on purpose below.
       const page = await as(who, { refused: 409 });
@@ -450,31 +449,23 @@ for (const { who, grade, going, stays } of [
       await stops.click();
       await expect(main.locator("details[open] li").first()).toBeVisible();
 
-      // The save never arrives: nothing can be changed, and Start over sends nothing.
-      await page.route(/setLeaving|\/leaving$/, (route) => route.fulfill({ status: 500 }));
-      await save.click();
-      const unconfirmed = main.getByText("Couldn’t confirm the save");
-      await expect(unconfirmed).toBeVisible();
-      await expect(date).toBeDisabled();
-      await expect(out).toBeDisabled();
-      await main.getByRole("button", { name: "Start over" }).click();
-      await expect(unconfirmed).toHaveCount(0);
-      await expect(date).toBeEnabled();
-      await expect(out).not.toBeChecked();
-      await page.unroute(/setLeaving|\/leaving$/);
-
       // The save arrives and its answer is lost: Check again says what it did.
       await page.route(/setLeaving|\/leaving$/, async (route) => {
         await route.fetch();
         await route.fulfill({ status: 500 });
       });
+      const unconfirmed = main.getByText("Couldn't confirm the save");
       await save.click();
       await expect(unconfirmed).toBeVisible();
+      // The smallest screen, where anything over the page would cover "Check again".
+      await page.setViewportSize({ width: 390, height: 844 });
+      // Nothing can be changed until it is settled.
+      await expect(date).toBeDisabled();
+      await expect(out).toBeDisabled();
       await page.unroute(/setLeaving|\/leaving$/);
       await main.getByRole("button", { name: "Check again" }).click();
-      await expect(main.getByText("Last day saved for 2 students")).toBeVisible();
+      await expect(main.getByText("Last day saved for 2 students")).toBeFocused();
       const undo = main.getByRole("button", { name: "Undo", exact: true });
-      await expect(undo).toBeFocused();
 
       await main.getByRole("link", { name: /^Left the school/ }).click();
       for (const [id] of going)

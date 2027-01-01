@@ -20,12 +20,15 @@ import {
   mustExist,
   type SignedIn,
   type Viewing,
+  holdsTeacherRole,
 } from "./access.ts";
 import { addDays, school, schoolNow } from "./clock.ts";
 import { peopleById } from "./core.ts";
 import { shared } from "./db/share.ts";
 import { schoolSchema as t, type SchoolDb } from "./db/index.ts";
-import { familiesOf, startThreads, type Writer } from "./messaging.ts";
+import { familiesToWrite, holdContact, startThreads } from "./messaging.ts";
+import { noticeText } from "./notice-text.ts";
+import type { NewNotice } from "./notifications.ts";
 
 const os = authed;
 const s = t.conferenceSlot;
@@ -63,7 +66,8 @@ export async function conferenceMeetings(
   const rows = (await bookedSlots(db, from, to)).filter(
     (r) =>
       (!studentId || r.studentId === studentId) &&
-      (r.teacherId === viewer.id || (r.studentId !== null && kids.includes(r.studentId))),
+      ((can.teach(viewer) && r.teacherId === viewer.id) ||
+        (r.studentId !== null && kids.includes(r.studentId))),
   );
   const name = await namesIn(db, rows);
   return rows.flatMap((r) =>
@@ -94,7 +98,7 @@ const lock = (tx: Pick<SchoolDb, "execute">, key: string) =>
 
 /**
  * Conference slots this viewer sees from today on, or the one with `slotId`: their own as the
- * teacher, and as a parent the open slots of the teachers of the classes their children are in
+ * teacher while they are one, and as a parent the open slots of the teachers of the classes their children are in
  * today, plus their own children's bookings, never another family's.
  */
 async function visibleSlots(v: SignedIn, slotId?: string): Promise<ConferenceSlot[]> {
@@ -123,6 +127,7 @@ async function visibleSlots(v: SignedIn, slotId?: string): Promise<ConferenceSlo
         .where(
           and(
             eq(m.kind, "teacher"),
+            holdsTeacherRole(m.personId),
             inArray(
               m.sectionId,
               enrolled.map((e) => e.sectionId),
@@ -147,7 +152,12 @@ async function visibleSlots(v: SignedIn, slotId?: string): Promise<ConferenceSlo
       and(
         slotId ? eq(s.id, slotId) : undefined,
         gte(s.startsAt, today),
-        or(eq(s.teacherId, me.id), teachers.length ? inArray(s.teacherId, teachers) : undefined),
+        or(
+          eq(s.teacherId, me.id),
+          teachers.length ? inArray(s.teacherId, teachers) : undefined,
+          // Their own bookings, also with someone who teaches the child no more.
+          kids.length ? inArray(s.studentId, kids) : undefined,
+        ),
       ),
     )
     .orderBy(asc(s.startsAt), asc(s.id));
@@ -155,7 +165,7 @@ async function visibleSlots(v: SignedIn, slotId?: string): Promise<ConferenceSlo
   // Nor a time after the last day of a child who is leaving (issue 948).
   const leftOn = new Map(children.map((k) => [k.id, k.leftOn]));
   return rows.flatMap((r): ConferenceSlot[] => {
-    const own = r.teacherId === me.id;
+    const own = can.teach(me) && r.teacherId === me.id;
     const taught = own
       ? []
       : taughtBy(r.teacherId).filter((k) => here.has(k) && r.startsAt < (leftOn.get(k) ?? "9999"));
@@ -277,7 +287,7 @@ export const conferences = {
     const { db, viewer: me } = context;
     const [slot] = await db.select().from(s).where(eq(s.id, input.slotId));
     if (!slot) throw new ORPCError("NOT_FOUND");
-    if (slot.teacherId === me.id) {
+    if (can.teach(me) && slot.teacherId === me.id) {
       const { defaultLanguage } = await school(db);
       const sentAt = await schoolNow(db);
       const notices = await db.transaction(async (tx) => {
@@ -287,8 +297,9 @@ export const conferences = {
           ? tellFamily(tx, me, { ...gone, studentId: gone.studentId }, defaultLanguage, sentAt)
           : [];
       });
+      const atOnce = slot.startsAt.slice(0, 10) === sentAt.slice(0, 10);
       // oxlint-disable-next-line no-await-in-loop -- notify only collects the notice in memory
-      for (const notice of notices) await context.notify?.(notice);
+      for (const notice of notices) await context.notify?.({ ...notice, atOnce });
     } else {
       const kids = (await childrenOf(db, me.id)).map((k) => k.id);
       if (!slot.studentId || !kids.includes(slot.studentId)) throw new ORPCError("NOT_FOUND");
@@ -306,15 +317,29 @@ export const conferences = {
  * in the guardian's language; returns the notices to send once the change commits.
  */
 async function tellFamily(
-  tx: Writer,
+  tx: SchoolDb,
   teacher: PersonRow,
   slot: { id: string; schoolId: string; startsAt: string; studentId: PersonId },
   defaultLanguage: (typeof t.school.$inferSelect)["defaultLanguage"],
   sentAt: string,
-) {
-  const guardianIds = [
-    ...new Set((await familiesOf(tx, [slot.studentId])).flatMap((f) => f.guardianIds)),
-  ];
+): Promise<NewNotice[]> {
+  await holdContact(tx, teacher.id, [slot.studentId]);
+  const { homes, leftOut, isClosed } = await familiesToWrite(tx, [slot.studentId]);
+  const guardianIds = [...new Set(homes.flatMap((f) => f.guardianIds))];
+  // No conversation with them (issue 789), but the school tells them, so nobody comes for nothing.
+  const plainNotice = (people: PersonId[]) =>
+    people.length
+      ? [
+          {
+            ...noticeText.familyConference(teacher, slot.startsAt, false),
+            path: "/conferences",
+            people,
+          },
+        ]
+      : [];
+  // Closed to the teacher, who is a guardian too: they start none, so everyone gets the notice.
+  if (isClosed(teacher.id, slot.studentId))
+    return plainNotice([...guardianIds, ...leftOut].filter((id) => id !== teacher.id));
   const people = await tx
     .select()
     .from(t.person)
@@ -356,5 +381,5 @@ async function tellFamily(
       };
     }),
   );
-  return started.map((thread) => thread.notice);
+  return [...started.map((thread) => thread.notice), ...plainNotice(leftOut)];
 }

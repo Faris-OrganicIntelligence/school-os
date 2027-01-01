@@ -7,8 +7,16 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import type { ApiClient, PersonId, SectionId } from "@school-os/contract";
-import { useApi, type ApiCache } from "@school-os/contract/react";
+import { useState } from "react";
+import {
+  errorKind,
+  newRequestId,
+  type ApiClient,
+  type GroupLeavingResult,
+  type PersonId,
+  type SectionId,
+} from "@school-os/contract";
+import { type ApiCache, useApi, useKeptWhenGone, readNow } from "@school-os/contract/react";
 
 /** The viewer, with the school's today. */
 export function useMe() {
@@ -133,13 +141,8 @@ export function useSaveAssignment() {
 export function useLoadAssignment() {
   const api = useApi();
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (assignmentId: string) =>
-      queryClient.fetchQuery({
-        ...api.assignments.queue.queryOptions({ input: { assignmentId } }),
-        staleTime: 0,
-      }),
-  });
+  return (assignmentId: string) =>
+    readNow(queryClient, api.assignments.queue.queryOptions({ input: { assignmentId } }));
 }
 
 export function useGrade() {
@@ -202,6 +205,46 @@ export function useGroups() {
   return useQuery(api.groups.list.queryOptions());
 }
 
+/** One group, as far as the viewer may see it (issue 962). */
+export function useGroup(id: string) {
+  const api = useApi();
+  return useQuery({ ...api.groups.get.queryOptions({ input: { id } }), retry: false });
+}
+
+/** The group as last read, kept once it is deleted: its open editor stays until that is read. */
+export function useKeptGroup({ data, error }: ReturnType<typeof useGroup>, id: string) {
+  return useKeptWhenGone(data, error, id);
+}
+
+/** The families the viewer may message for a group they run or manage; empty otherwise. */
+export function useGroupRecipients(groupId: string, enabled: boolean) {
+  const api = useApi();
+  return useQuery({
+    ...api.messaging.groupRecipients.queryOptions({ input: { groupId } }),
+    enabled,
+  });
+}
+
+/** Today's register of a group, to show whether it still needs taking. */
+export function useGroupRegisterToday(groupId: string, enabled: boolean) {
+  const api = useApi();
+  return useQuery({ ...api.attendance.groupToday.queryOptions({ input: { groupId } }), enabled });
+}
+
+/** Groups and kinds as stored now, for "load theirs". The list: a deleted group isn't an error there. */
+export function useLoadGroups() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return () => readNow(queryClient, api.groups.list.queryOptions());
+}
+
+/** The group as stored now, which also updates its page. */
+export function useLoadGroup() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return (id: string) => readNow(queryClient, api.groups.get.queryOptions({ input: { id } }));
+}
+
 function useRefreshGroups() {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -210,13 +253,15 @@ function useRefreshGroups() {
 
 export function useSaveGroup() {
   const api = useApi();
-  const onSuccess = useRefreshGroups();
-  return useMutation(api.groups.save.mutationOptions({ onSuccess }));
+  const onSettled = useRefreshGroups();
+  return useMutation(api.groups.save.mutationOptions({ onSettled }));
 }
 
 export function useDeleteGroup() {
   const api = useApi();
-  const onSuccess = useRefreshGroups();
+  const queryClient = useQueryClient();
+  // Only the list: asking again for the page of a group just deleted would answer "not found".
+  const onSuccess = () => queryClient.invalidateQueries({ queryKey: api.groups.list.key() });
   return useMutation(api.groups.delete.mutationOptions({ onSuccess }));
 }
 
@@ -225,6 +270,56 @@ export function useSaveGroupKinds() {
   const api = useApi();
   const onSuccess = useRefreshGroups();
   return useMutation(api.groups.saveKinds.mutationOptions({ onSuccess }));
+}
+
+/** The students the viewer may choose for a group's "Who is in it?" (issue 963). */
+export function useGroupCandidates(id: string) {
+  const api = useApi();
+  return useQuery(api.groups.candidates.queryOptions({ input: { id } }));
+}
+
+// Refreshed after a refusal or a lost answer too: the save may have gone through.
+export function useChangeStudents() {
+  const api = useApi();
+  const onSettled = useRefreshGroups();
+  return useMutation(api.groups.changeStudents.mutationOptions({ onSettled }));
+}
+
+export function useUndoStudents() {
+  const api = useApi();
+  const onSettled = useRefreshGroups();
+  return useMutation(api.groups.undoStudents.mutationOptions({ onSettled }));
+}
+
+export function useCallOffChoices(id: string) {
+  const api = useApi();
+  return useQuery(api.groups.callOffChoices.queryOptions({ input: { id } }));
+}
+
+/** A call-off shows on the group, the calendar, Home and the register, so all of them read again. */
+export function useCallOff() {
+  const api = useApi();
+  const onSettled = useRefreshAll();
+  return useMutation(api.groups.callOff.mutationOptions({ onSettled }));
+}
+
+export function usePutBack() {
+  const api = useApi();
+  const onSettled = useRefreshAll();
+  return useMutation(api.groups.putBack.mutationOptions({ onSettled }));
+}
+
+export function useRestoreGroup() {
+  const api = useApi();
+  const onSettled = useRefreshGroups();
+  return useMutation(api.groups.restore.mutationOptions({ onSettled }));
+}
+
+/** The school's switch for whether those who run an open group change its students (issue 963). */
+export function useAllowGroupRunners() {
+  const api = useApi();
+  const onSuccess = useRefreshGroups();
+  return useMutation(api.groups.allowRunners.mutationOptions({ onSuccess }));
 }
 
 /** The school's switch for attendance in groups (issue 511). */
@@ -280,13 +375,7 @@ function useRefreshAll() {
   return () => queryClient.invalidateQueries();
 }
 
-export function useSetLeaving() {
-  const api = useApi();
-  const onSettled = useRefreshAll();
-  return useMutation(api.students.setLeaving.mutationOptions({ onSettled }));
-}
-
-/** What saving `lastDay` for all of them would do (issue 949). */
+/** What saving `lastDay` for all of them would do. */
 export function useGroupLeavingPreview(studentIds: PersonId[], lastDay: string | undefined) {
   const api = useApi();
   return useQuery({
@@ -299,16 +388,71 @@ export function useGroupLeavingPreview(studentIds: PersonId[], lastDay: string |
   });
 }
 
-export function useSetLeavingGroup() {
+/** One last day for several students: all of them, or nobody. */
+/** Answers that mean nothing was saved; any other leaves it unknown. */
+const REFUSALS = new Set(["conflict", "badRequest", "forbidden", "notFound"]);
+
+/**
+ * One last day for several students, never done twice: a double press is one save, and one with no
+ * answer is held until `again` settles it. While `sent` is set, show the form as it was sent.
+ */
+export function useGroupLeavingSave<Student>(
+  onSaved: (result: GroupLeavingResult, students: Student[]) => void,
+) {
   const api = useApi();
   const onSettled = useRefreshAll();
-  return useMutation(api.students.setLeavingGroup.mutationOptions({ onSettled }));
+  const save = useMutation(
+    api.students.setLeavingGroup.mutationOptions({
+      onSettled,
+      // Its screen says what to do; the general pop-up would cover "Check again" on a phone.
+      meta: { reportsItself: true },
+    }),
+  );
+  type Input = Parameters<typeof save.mutate>[0];
+  // Made before the press, so a second press before the page can react has the same one.
+  const [saveId, setSaveId] = useState(newRequestId);
+  const [sent, setSent] = useState<{ input: Input; students: Student[]; unconfirmed: boolean }>();
+  const run = (next: NonNullable<typeof sent>) => {
+    setSent(next);
+    save.mutate(next.input, {
+      onSuccess: (result) => {
+        setSent(undefined);
+        setSaveId(newRequestId());
+        onSaved(result, next.students);
+      },
+      onError: (error) =>
+        setSent(REFUSALS.has(errorKind(error)) ? undefined : { ...next, unconfirmed: true }),
+    });
+  };
+  return {
+    sent,
+    unconfirmed: sent?.unconfirmed === true,
+    saving: save.isPending,
+    error: save.error,
+    clearError: save.reset,
+    send: (input: Omit<Input, "saveId">, students: Student[]) =>
+      run({ input: { ...input, saveId }, students, unconfirmed: false }),
+    again: () => sent && run(sent),
+  };
 }
 
 export function useUndoLeavingGroup() {
   const api = useApi();
   const onSettled = useRefreshAll();
   return useMutation(api.students.undoLeavingGroup.mutationOptions({ onSettled }));
+}
+
+export function useSetLeaving() {
+  const api = useApi();
+  const onSettled = useRefreshAll();
+  return useMutation(api.students.setLeaving.mutationOptions({ onSettled }));
+}
+
+/** "No school contact" changes what the viewer's own messages show too, so everything catches up. */
+export function useSetNoContact() {
+  const api = useApi();
+  const onSettled = useRefreshAll();
+  return useMutation(api.students.setNoContact.mutationOptions({ onSettled }));
 }
 
 export function useUndoLeaving() {

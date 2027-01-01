@@ -195,6 +195,32 @@ Add a shadcn component from the repo root: `pnpm ui:add <name>`. It lands in `pa
 
 Follow the shadcn rules: `gap-*` not `space-*`, full Card composition, `FieldGroup` + `Field` for forms, `Empty` for empty states, `Skeleton` for loading, icons in buttons with `data-icon`, `render` (UI SDK) for custom triggers.
 
+## Forms
+
+Use the form module (`@school-os/ui/components/form`, on TanStack Form) for any form that checks what was typed against a contract schema, or edits saved data that can change while it is open. A form with one to five independent boxes and no rules stays plain `Field`s.
+
+```tsx
+const form = useSchoolForm({
+  values: { title: saved?.title ?? "" }, // as typed; numbers are text
+  schema: ThingDraft, // from the contract
+  toInput: (typed) => typed, // turn text into what the schema takes (`typedNumber`)
+  onSubmit: (checked) => save.mutateAsync(checked), // return the promise
+});
+<Form of={form}>
+  <form.Text name="title" label={t("thing.title")} />
+</Form>;
+```
+
+- Parts: `Text`, `LongText`, `Number`, `DateTime`, `Checkbox`, `Choice`. Wrap anything else in `form.Control`, read `form.values` and write with `form.set`. Its wrong boxes need `aria-invalid`, or a `Mistake`, so the first mistake can be found. A form that stays on screen once sent goes back with `form.reset(values)`.
+- The module does the rest: problems show on the first save and then on each change, in words from `locales/*/form.ts`; the first one gets the focus; a second save waits for the first; the starting values are held, so a refresh can't change an open form.
+- `check` adds a rule the contract doesn't have; to show it before a save, give the part the same text as `error`.
+- Put what closes the form in the mutation's `onSuccess` option (`save.mutateAsync(x, { onSuccess })`), never in `.then` or after `await`. That is enough only if closing unmounts the form (`{open && <Editor />}`): then a late answer is dropped. A form that stays mounted when closed must reset and close only if `unchanged()` (the third argument of `onSubmit`) is true, and otherwise only show the toast; keep everything it sends in `values`, so the answer is right.
+- Don't type a contract limit again (`maxLength`, `min`, `max`); the schema refuses and the module says so.
+
+### Someone else changed it
+
+An editor of a saved record, which two people can have open, saves with `useVersionedSave` and shows `<SaveProblem>` (`@school-os/ui/components/save-problem`); wrap it in `<Reopenable>` when "load theirs" should start it again. The server returns the record's `version` to people who may edit it and refuses an older one (`apps/server/src/versions.ts`). Keep the editor mounted when its query drops a deleted record (`useKeptWhenGone`), or what was typed is lost.
+
 ## Large text
 
 `large-text:` styles apply only while `<html>` has `data-large-text`: the text is larger than 16px and the window is narrower than 40rem. [`large-text.ts`](../packages/ui/src/lib/large-text.ts) sets it, because a media or container query never sees the root font size.

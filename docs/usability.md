@@ -23,9 +23,9 @@ Rows for the other tasks (role homes, attendance, grades, imports, alerts, expor
 | --- | --- | --- | --- | --- | --- |
 | `attendance` | Teacher (Sara Mansour) | Tap "Take attendance" on a class, mark one student absent, save | "Attendance saved" shows | 3 | 20 |
 | `parent-week` | Parent on a phone (Nadia) | Pick a child | That child's work due this week shows | 1 | 10 |
-| `student-todo` | Student (Abdur-Rahman) | Read the To do list, open the next item | The item's page opens | 1 | 10 |
+| `student-todo` | Student (Abdur-Rahman) | Read "Needs you", open its first item | The item's page opens | 1 | 10 |
 | `message-reply` | Teacher (Sara Mansour) | Open a new message from home, type a reply, send | The reply shows in the conversation | 3 | 30 |
-| `staff-cover` | Teacher (Sara Mansour) | Start a staff message from Home, find Grade 6, check the six names and ask for lunch cover | “Sent” appears and Home stays open | 6 | 30 |
+| `staff-cover` | Teacher (Sara Mansour) | Start a message from Home, choose Staff only, find Grade 6, check the six names and ask for lunch cover | “Sent” appears and Home stays open | 7 | 30 |
 | `grading` | Teacher (Sara Mansour) | Open the grading row on Home (the oldest work); then for each of 4 students type a score and save | "4 of 4 graded", without leaving the grading screen | 11 | 60 |
 
 The seconds are for a person. The check holds the automated run to the same limit, so a slow page load or a stuck screen fails it, but a machine is always faster, so the seconds still need a real person with a stopwatch. A typed entry counts as one interaction however long the text is.
@@ -43,7 +43,7 @@ pnpm exec playwright install chromium --only-shell   # once per machine, inside 
 pnpm check:speed
 ```
 
-It builds the app and serves it on port 4291 with `vite preview`, in fake-data mode, then prints each flow's clicks and seconds. CI runs it after `pnpm check`. When a flow needs more steps on purpose, raise its budget here in the same pull request and say why.
+It builds the app and serves it from the real server on this worktree's own port ([Browser checks](development.md#run-it-on-the-server)), then prints each flow's clicks and seconds. CI runs it after `pnpm check`. When a flow needs more steps on purpose, raise its budget here in the same pull request and say why.
 
 ## Layout check
 
@@ -55,7 +55,7 @@ It builds the app and serves it on port 4291 with `vite preview`, in fake-data m
 - axe-core finds a serious or critical accessibility problem (checked at 1440 px, in light mode and again in dark mode);
 - a route in the router has no line in `screens`.
 
-It serves the app on port 4291 (same Chromium install) and runs the screens in parallel. CI builds the app once with `pnpm build` and runs the speed and layout checks on that `dist/` (`E2E_PREBUILT=1`); locally each check builds first. When you add a route, add a line to `screens` in that file. If it finds a real break you can't fix in the same pull request, file an issue and skip only that screen and width with a `TODO(#issue)`; don't loosen the check.
+It serves the app the same way (same Chromium install) and runs the screens in parallel. CI builds the app once with `pnpm build` and runs the speed and layout checks on that `dist/` (`E2E_PREBUILT=1`); locally each check builds first. When you add a route, add a line to `screens` in that file. If it finds a real break you can't fix in the same pull request, file an issue and skip only that screen and width with a `TODO(#issue)`; don't loosen the check.
 
 ## Automated checks that run
 

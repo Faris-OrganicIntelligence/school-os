@@ -19,7 +19,7 @@ import { Skeleton } from "@school-os/ui/components/skeleton";
 import { messageIcon } from "@school-os/ui/lib/icons";
 import { cn } from "@school-os/ui/lib/utils";
 import { useMe, useRecipients, useThread, useThreads } from "../hooks.ts";
-import { Compose } from "./compose.tsx";
+import { Compose, GroupCompose } from "./compose.tsx";
 import { Conversation } from "./conversation.tsx";
 import { Oversee } from "./oversee.tsx";
 import {
@@ -40,12 +40,15 @@ export function InboxPage({
   anchor,
   compose = false,
   family,
+  groupId,
 }: {
   threadId?: string | undefined;
   anchor?: string | undefined;
   compose?: boolean | undefined;
   /** Who a new message starts with, when one of the recipients. */
   family?: { section: string; student: string } | undefined;
+  /** A new message to this group's families. */
+  groupId?: string | undefined;
 }) {
   const { t } = useTranslation();
   const me = useMe();
@@ -77,8 +80,13 @@ export function InboxPage({
   const canWrite = (recipients.data?.length ?? 0) > 0;
   // Principal and Office may open others' threads with a reason; the server checks it again.
   const canOversee = holds(me.person, "overseeMessages");
-  const open = selected.isSuccess ? selected.data : undefined;
   const absent = selected.isError && errorKind(selected.error) === "notFound";
+  // Data stays through a failed refresh, with any reply being typed; a refusal forgets it.
+  const open = selected.data;
+  // Another's thread only ever answers "not found", and each refetch is pending again or may fail:
+  // once asked for a reason, keep asking, or showing what it opened.
+  const [overseen, setOverseen] = useState<string>();
+  if (absent && canOversee && overseen !== threadId) setOverseen(threadId);
   const detailOpen = compose || !!threadId;
   // Below md (no sidebar beside the page) an open chat fills the screen, like any messaging app.
   const chatOpen = !compose && !!open;
@@ -206,22 +214,32 @@ export function InboxPage({
               {t("messages.olderConversations")}
             </Button>
           )}
+          <Link
+            to="/quiet-hours"
+            className="flex min-h-6 w-fit items-center px-1 text-sm text-primary underline"
+          >
+            {t("messages.quietHours")}
+          </Link>
         </section>
 
         <div className={cn("min-w-0 lg:sticky lg:top-20", !detailOpen && "max-lg:hidden")}>
-          {compose ? (
-            recipients.isPending ? (
-              <Skeleton className="h-48 rounded-xl" />
+          {compose && groupId ? (
+            <GroupCompose groupId={groupId} />
+          ) : compose ? (
+            recipients.data ? (
+              <Compose classes={recipients.data} family={family} />
             ) : recipients.isError ? (
               <>
                 <BackLink />
                 <QueryError kind={errorKind(recipients.error)} onRetry={recipients.refetch} />
               </>
             ) : (
-              <Compose classes={recipients.data} family={family} />
+              <Skeleton className="h-48 rounded-xl" />
             )
           ) : open ? (
             <Conversation key={open.id + ":" + (anchor ?? "")} thread={open} anchor={anchor} />
+          ) : threadId && canOversee && overseen === threadId ? (
+            <Oversee key={threadId} threadId={threadId} />
           ) : threadId && selected.isPending ? (
             <Skeleton className="h-48 rounded-xl" />
           ) : threadId && selected.isError && !absent ? (
@@ -229,8 +247,6 @@ export function InboxPage({
               <BackLink />
               <QueryError kind={errorKind(selected.error)} onRetry={selected.refetch} />
             </>
-          ) : threadId && absent && canOversee ? (
-            <Oversee key={threadId} threadId={threadId} />
           ) : threadId && absent ? (
             <div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
               <BackLink />

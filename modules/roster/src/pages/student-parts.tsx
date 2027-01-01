@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { GroupLeavingResult, GroupUndoResult, StudentRow } from "@school-os/contract";
+import type { StudentRow } from "@school-os/contract";
 import { Avatar, AvatarFallback } from "@school-os/ui/components/avatar";
 import { Badge } from "@school-os/ui/components/badge";
 import { gradeName, initials, mediumDate, personName } from "@school-os/ui/lib/format";
+
+import type { GroupLeavingDone } from "./group-leaving.tsx";
 
 /**
  * Where the person was in the list, so Back returns there with the search kept (issue 946). In
@@ -19,13 +21,8 @@ export const listMemory = {
   /** The list it was opened from, which "Students" leads back to. */
   view: undefined as "left" | undefined,
   /** The last save for several students, said above the lists with its Undo (issue 949). */
-  group: undefined as GroupDone | undefined,
+  group: undefined as { done: GroupLeavingDone; seen: boolean } | undefined,
 };
-
-export type GroupDone =
-  /** `focus`: not yet shown since the save. */
-  | { kind: "saved"; result: GroupLeavingResult; focus: boolean }
-  | { kind: "undone"; result: GroupUndoResult; focus: boolean };
 
 type Row = Omit<StudentRow, "parents"> & { parents?: StudentRow["parents"] };
 

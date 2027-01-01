@@ -1,6 +1,14 @@
 // The app shell's own strings. Module and screen strings go in their own file here (ADR 0011).
 export const shell = {
   common: {
+    messageAudience: {
+      unavailable: "Unavailable right now",
+      title: "Who is this for?",
+      family: "A family",
+      familyHint: "Parents of your students will read it",
+      staff: "Staff only",
+      staffHint: "Families never see it",
+    },
     close: "Close",
     skipToContent: "Skip to content",
     menu: "Menu",
@@ -263,7 +271,10 @@ export const shell = {
   errors: {
     privateEndpoint: "That address is on the school's own network.",
     takeWindowClosed: "Attendance can only be taken on the day itself.",
+    notMarkedAway: "Nothing was sent: your child is no longer marked absent or late today.",
+    absenceDayOver: "Nothing was sent: that day is over. Write to the school office instead.",
     attachmentUnavailable: "An attachment is unavailable. Remove it and attach it again.",
+    quizAccommodationUnavailable: "Remove the marked accommodations, then save again.",
     smsNotSetUp:
       "Nothing was sent: text messages aren't set up on this server. Ask whoever runs it for your school.",
     topicMerged:
@@ -276,6 +287,18 @@ export const shell = {
       "Nothing was saved: this quarter is closed, and your school doesn't let you change its grades.",
     categoryInUse:
       "Nothing was saved: a category you removed has assignments. Close this and open it again to see how many, and move them to another category first.",
+    groupKindUnknown: "Nothing was saved: that kind of group is gone. Choose another kind.",
+    groupStudentsOnly: "Nothing was saved: only students who are at the school can join a group.",
+    groupStaffOnly: "Nothing was saved: only staff can run a group.",
+    groupKindInUse: "Nothing was saved: groups still use a kind you removed.",
+    groupKindNames: "Nothing was saved: give each kind its own name.",
+    groupAttendanceOff: "Nothing was saved: the school has turned off attendance for groups.",
+    groupNotMeeting:
+      "Nothing was saved: there is no meeting to change on that day. It may be over, or the group or school calendar changed. Look at the group again.",
+    groupStudentNotYours:
+      "Nothing was saved: you can't add or remove one of these students. Throw away your changes and choose again.",
+    deletedSince:
+      "Nothing was saved: this event was added before and then deleted. Save again to add it back.",
     recordChanged:
       "This changed after you opened it. Someone else may have changed it, or you in another tab, or your last save may have gone through after all. Nothing was saved just now, and your changes are still here.",
     unauthorized: "You're signed out. Sign in again.",

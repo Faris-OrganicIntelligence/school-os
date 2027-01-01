@@ -36,7 +36,7 @@ import {
 } from "@school-os/ui/components/select";
 import { Textarea } from "@school-os/ui/components/textarea";
 import { AttachmentList } from "@school-os/ui/components/work-attachments";
-import { useDraft } from "@school-os/ui/lib/drafts";
+import { saveWithDraft, useDraft } from "@school-os/ui/lib/drafts";
 import { personName, shortDate } from "@school-os/ui/lib/format";
 import { useScreenCommand } from "@school-os/ui/lib/shortcuts";
 import { gradeCommands } from "../manifest.ts";
@@ -113,13 +113,34 @@ export function GradePage({
     enabled: entries.length > 0,
   });
 
+  // Outside the guard below, at the same place in both: work someone deleted must not take what was
+  // typed with it before the person has read that it was deleted.
+  const editor = editing && list.data && (
+    <AssignmentForm
+      key={editing.round}
+      sectionId={sectionId}
+      categories={list.data.categories}
+      editing={editing.work}
+      locked={!grades}
+      onReload={(work) => setEditing({ work, round: editing.round + 1 })}
+      open
+      onOpenChange={() => setEditing(null)}
+    />
+  );
   if (!queue.data) {
-    if (!queue.isError) return <ListSkeleton rows={6} />;
-    const kind = errorKind(queue.error);
-    return kind === "notFound" ? (
-      <ErrorText>{t("work.notFound")}</ErrorText>
-    ) : (
-      <QueryError kind={kind} onRetry={queue.refetch} />
+    // Asked again, a deleted assignment has no data and no error for a moment: the editor stays.
+    const kind = queue.isError ? errorKind(queue.error) : undefined;
+    return (
+      <>
+        {!kind ? (
+          <ListSkeleton rows={6} />
+        ) : kind === "notFound" ? (
+          <ErrorText>{t("work.notFound")}</ErrorText>
+        ) : (
+          <QueryError kind={kind} onRetry={queue.refetch} />
+        )}
+        {editor}
+      </>
     );
   }
   const { assignment, standards } = queue.data;
@@ -128,171 +149,162 @@ export function GradePage({
   const done = entries.filter(isGraded).length;
 
   return (
-    <section aria-labelledby="grade-heading" className="flex flex-col gap-4">
-      <Link
-        to="/classes/$sectionId/assignments"
-        params={{ sectionId }}
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
-      >
-        <ArrowLeftIcon className="size-4 rtl:rotate-180" aria-hidden />
-        {t("work.back")}
-      </Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 id="grade-heading" className="text-lg font-semibold" dir="auto">
-            {t("work.gradeTitle", { title: item.title })}
-          </h2>
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {t("classes.assignments.due", { date: shortDate(item.dueAt) })} ·{" "}
-            {t("work.progress", { done, total: entries.length })}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {assignment.submission === "quiz" && (
-            <Link
-              to="/classes/$sectionId/assignments/$assignmentId/questions"
-              params={{ sectionId, assignmentId }}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              <ListChecksIcon data-icon="inline-start" />
-              {t("quizzes.questions")}
-            </Link>
-          )}
-          {assignment.submission !== "quiz" && (
-            <Link
-              to="/classes/$sectionId/assignments/$assignmentId/rubric"
-              params={{ sectionId, assignmentId }}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              <TableIcon data-icon="inline-start" />
-              {t("rubrics.title")}
-            </Link>
-          )}
-          {edits && list.data && (
-            <Button variant="outline" onClick={() => setEditing({ work: queue.data, round: 0 })}>
-              <PencilIcon data-icon="inline-start" />
-              {t("work.edit")}
-            </Button>
-          )}
-          {/* Quizzes and discussions carry questions and replies a copy can't take along. */}
-          {/* A copy keeps the due date, so it would land in the closed quarter. */}
-          {grades &&
-            otherClasses.length > 0 &&
-            assignment.submission !== "quiz" &&
-            assignment.submission !== "discussion" && (
-              <Button variant="outline" onClick={() => setCopying(true)}>
-                <CopyIcon data-icon="inline-start" />
-                {t("work.copy")}
+    <>
+      <section aria-labelledby="grade-heading" className="flex flex-col gap-4">
+        <Link
+          to="/classes/$sectionId/assignments"
+          params={{ sectionId }}
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
+        >
+          <ArrowLeftIcon className="size-4 rtl:rotate-180" aria-hidden />
+          {t("work.back")}
+        </Link>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 id="grade-heading" className="text-lg font-semibold" dir="auto">
+              {t("work.gradeTitle", { title: item.title })}
+            </h2>
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {t("classes.assignments.due", { date: shortDate(item.dueAt) })} ·{" "}
+              {t("work.progress", { done, total: entries.length })}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {assignment.submission === "quiz" && (
+              <Link
+                to="/classes/$sectionId/assignments/$assignmentId/questions"
+                params={{ sectionId, assignmentId }}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <ListChecksIcon data-icon="inline-start" />
+                {t("quizzes.questions")}
+              </Link>
+            )}
+            {assignment.submission !== "quiz" && (
+              <Link
+                to="/classes/$sectionId/assignments/$assignmentId/rubric"
+                params={{ sectionId, assignmentId }}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <TableIcon data-icon="inline-start" />
+                {t("rubrics.title")}
+              </Link>
+            )}
+            {edits && list.data && (
+              <Button variant="outline" onClick={() => setEditing({ work: queue.data, round: 0 })}>
+                <PencilIcon data-icon="inline-start" />
+                {t("work.edit")}
               </Button>
             )}
-          {grades && (
-            <Button
-              variant={assignment.posted ? "outline" : "default"}
-              disabled={setPosted.isPending}
-              onClick={() => setPosted.mutate({ assignmentId, posted: !assignment.posted })}
-            >
-              {assignment.posted ? t("work.hold") : t("work.post")}
-            </Button>
-          )}
+            {/* Quizzes and discussions carry questions and replies a copy can't take along. */}
+            {/* A copy keeps the due date, so it would land in the closed quarter. */}
+            {grades &&
+              otherClasses.length > 0 &&
+              assignment.submission !== "quiz" &&
+              assignment.submission !== "discussion" && (
+                <Button variant="outline" onClick={() => setCopying(true)}>
+                  <CopyIcon data-icon="inline-start" />
+                  {t("work.copy")}
+                </Button>
+              )}
+            {grades && (
+              <Button
+                variant={assignment.posted ? "outline" : "default"}
+                disabled={setPosted.isPending}
+                onClick={() => setPosted.mutate({ assignmentId, posted: !assignment.posted })}
+              >
+                {assignment.posted ? t("work.hold") : t("work.post")}
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
-      <p className="text-sm" aria-live="polite">
-        {assignment.posted ? t("work.posted") : t("work.held")}
-      </p>
-      <ClosedNote closed={closed} />
-      <StandardsDetails standards={standards} />
-      {setPosted.isError && <ErrorText>{t("work.postFailed")}</ErrorText>}
+        <p className="text-sm" aria-live="polite">
+          {assignment.posted ? t("work.posted") : t("work.held")}
+        </p>
+        <ClosedNote closed={closed} />
+        <StandardsDetails standards={standards} />
+        {setPosted.isError && <ErrorText>{t("work.postFailed")}</ErrorText>}
 
-      {editing && list.data && (
-        <AssignmentForm
-          key={editing.round}
-          sectionId={sectionId}
-          categories={list.data.categories}
-          editing={editing.work}
-          locked={!grades}
-          onReload={(work) => setEditing({ work, round: editing.round + 1 })}
-          open
-          onOpenChange={() => setEditing(null)}
-        />
-      )}
-      {copying && (
-        <CopyAssignment
-          assignmentId={assignmentId}
-          classes={otherClasses}
-          open
-          onOpenChange={setCopying}
-        />
-      )}
+        {copying && (
+          <CopyAssignment
+            assignmentId={assignmentId}
+            classes={otherClasses}
+            open
+            onOpenChange={setCopying}
+          />
+        )}
 
-      {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("work.noStudents")}</p>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
-          <nav aria-label={t("work.students")} className="hidden md:block">
-            <ul className="flex flex-col divide-y rounded-xl border bg-card">
-              {entries.map((e, i) => (
-                <li key={e.student.id}>
-                  <button
-                    type="button"
-                    aria-current={i === index || undefined}
-                    onClick={() => setIndex(i)}
-                    className={cn(
-                      "flex w-full items-center justify-between gap-2 p-2.5 text-start text-sm",
-                      "hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-                      i === index && "bg-muted font-medium",
-                    )}
-                  >
-                    <span className="min-w-0 truncate" dir="auto">
-                      {e.student.familyName}, {e.student.givenName}
-                      {e.left && (
-                        <span className="ms-1 text-muted-foreground">· {t("work.left")}</span>
+        {entries.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("work.noStudents")}</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
+            <nav aria-label={t("work.students")} className="hidden md:block">
+              <ul className="flex flex-col divide-y rounded-xl border bg-card">
+                {entries.map((e, i) => (
+                  <li key={e.student.id}>
+                    <button
+                      type="button"
+                      aria-current={i === index || undefined}
+                      onClick={() => setIndex(i)}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 p-2.5 text-start text-sm",
+                        "hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                        i === index && "bg-muted font-medium",
                       )}
-                    </span>
-                    <StatusBadge entry={e} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          {current && (
-            <div className="flex min-w-0 flex-col gap-4">
-              <GradeForm
-                key={current.student.id}
-                entry={current}
-                assignmentId={assignmentId}
-                pointsPossible={item.pointsPossible}
-                mode={assignment.submission}
-                position={`${index + 1} / ${entries.length}`}
-                onPrevious={index > 0 ? () => move(-1) : undefined}
-                onNext={index < entries.length - 1 ? () => move(1) : undefined}
-                onSaved={setSavedFor}
-                readOnly={!grades}
-                closed={closed}
-              />
-              <p className="text-sm" aria-live="polite">
-                {savedFor && (
-                  <>
-                    <statusIcon.done
-                      className="me-1 inline size-4 text-muted-foreground"
-                      aria-hidden
-                    />
-                    {t("work.savedFor", { name: savedFor })}
-                  </>
-                )}
-              </p>
-              {grades && !current.left && (
-                <DueDateForm
-                  key={`due-${current.student.id}`}
+                    >
+                      <span className="min-w-0 truncate" dir="auto">
+                        {e.student.familyName}, {e.student.givenName}
+                        {e.left && (
+                          <span className="ms-1 text-muted-foreground">· {t("work.left")}</span>
+                        )}
+                      </span>
+                      <StatusBadge entry={e} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            {current && (
+              <div className="flex min-w-0 flex-col gap-4">
+                <GradeForm
+                  key={current.student.id}
                   entry={current}
                   assignmentId={assignmentId}
-                  classDueAt={item.dueAt}
+                  pointsPossible={item.pointsPossible}
+                  mode={assignment.submission}
+                  position={`${index + 1} / ${entries.length}`}
+                  onPrevious={index > 0 ? () => move(-1) : undefined}
+                  onNext={index < entries.length - 1 ? () => move(1) : undefined}
+                  onSaved={setSavedFor}
+                  readOnly={!grades}
+                  closed={closed}
                 />
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </section>
+                <p className="text-sm" aria-live="polite">
+                  {savedFor && (
+                    <>
+                      <statusIcon.done
+                        className="me-1 inline size-4 text-muted-foreground"
+                        aria-hidden
+                      />
+                      {t("work.savedFor", { name: savedFor })}
+                    </>
+                  )}
+                </p>
+                {grades && !current.left && (
+                  <DueDateForm
+                    key={`due-${current.student.id}`}
+                    entry={current}
+                    assignmentId={assignmentId}
+                    classDueAt={item.dueAt}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+      {editor}
+    </>
   );
 }
 
@@ -417,10 +429,8 @@ function GradeForm({
   const { student, submission, result } = entry;
   const marking = useMarkingQuiz();
   const [score, setScore] = useState(result?.score == null ? "" : String(result.score));
-  const [comment, setComment, forgetComment] = useDraft(
-    `grade-comment:${assignmentId}:${student.id}`,
-    result?.comment,
-  );
+  const draftKey = `grade-comment:${assignmentId}:${student.id}`;
+  const [comment, setComment] = useDraft(draftKey, result?.comment);
   // Missing work that came in since is waiting for its score, so that score decides.
   const [mark, setMark] = useState(() =>
     markOf(result && result.score === null ? workStatus(result) : result?.status),
@@ -445,24 +455,31 @@ function GradeForm({
     const value = score.trim() === "" ? null : Number(score);
     if (value !== null && !(value >= 0)) return;
     onSaved(undefined);
-    grade.mutate(
-      {
-        assignmentId,
-        studentId: student.id,
-        score: value,
-        comment,
-        ...(mark !== "auto" && { status: mark }),
-      },
-      {
-        // No toast: it sat over "Save and next" (found by pnpm check:speed). An inline status
-        // confirms instead, also when re-grading or saving the last student (no count change).
-        onSuccess: () => {
-          if (picked.current === mark) picked.current = undefined;
-          forgetComment();
-          onSaved(name);
-          onNext?.();
+    let mounted = false;
+    saveWithDraft({ [draftKey]: comment }, () =>
+      grade.mutateAsync(
+        {
+          assignmentId,
+          studentId: student.id,
+          score: value,
+          comment,
+          ...(mark !== "auto" && { status: mark }),
         },
-      },
+        {
+          // No toast: it sat over "Save and next" (found by pnpm check:speed). An inline status
+          // confirms instead, also when re-grading or saving the last student (no count change).
+          onSuccess: () => {
+            mounted = true;
+            if (picked.current === mark) picked.current = undefined;
+            onSaved(name);
+          },
+        },
+      ),
+    ).then(
+      // A comment changed since the press stays open, so it can be saved too.
+      ({ draftUnchanged }) => mounted && draftUnchanged && onNext?.(),
+      // The form shows a failed save from `grade.isError`.
+      () => {},
     );
   };
 

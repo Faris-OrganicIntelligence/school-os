@@ -136,6 +136,8 @@ const HARD_DELETE_ALLOWED = new Set([
   "closedGradingRules",
   "conferenceSlot",
   "staffLinkPin",
+  // How a person arranged their own Home, no school record; back to the default (issue 438).
+  "homeLayout",
   // An address of a file kept elsewhere, not a school record; removing it is redone by adding it again.
   "staffLink",
   // A cleared lunch order, and a menu option nobody ordered (issue 487).
@@ -148,10 +150,18 @@ const HARD_DELETE_ALLOWED = new Set([
   // The same: access to a class for some days, never a record of the class. Its cover.takenBack audit
   // entry keeps who, which class and which days (issue 732).
   "coverGrant",
-  // A shared event names no one, and its calendarEvent.deleted audit entry keeps all of it (issue 360).
+  // The same: who may read some conversations, on or off. Its student.noContact audit entries keep
+  // who, about which child, when, and the reason for each change (issue 789).
+  "noSchoolContact",
+  // Deleting moves it to deletedCalendarEvent. A shared one names no one, and its
+  // calendarEvent.deleted audit entry keeps all of it (issue 360).
   "calendarEvent",
+  // A deleted event kept for Undo: Undo moves it back, and it is purged after 30 days (issue 819).
+  "deletedCalendarEvent",
   // A group that isn't a class: its audit entry keeps the whole group (issue 483).
   "studentGroup",
+  // A deleted group kept for Undo: Undo itself moves it back (issue 963).
+  "deletedGroup",
   // Temporary: remove each one when it gets a soft delete (issue 370, wave 2).
   "announcement",
   "unit",
@@ -234,6 +244,8 @@ const WRITERS: Record<string, string[]> = {
   finalGrade: [GRADEBOOK],
   gradingRules: [GRADEBOOK],
   closedGradingRules: [GRADEBOOK],
+  noSchoolContact: ["apps/server/src/no-contact.ts"],
+  absenceReason: ["apps/server/src/absence-reasons.ts"],
   // The school's setup file adds categories and changes their weights with the rest of the setup.
   category: [GRADEBOOK, "apps/server/src/setup.ts"],
 };
@@ -330,8 +342,20 @@ const outerDbUses = (file: string, source: string): string[] => {
     const call = code.slice(start.index + start[0].length, end);
     const outer = start[1] ?? start[2] ?? "";
     // A callback that names its transaction `db` hides the outer one, so `db` there is right.
-    const param = /^\s*(?:async\s*)?\(?\s*(\w+)/.exec(call)?.[1];
-    return [...new Set([outer, "context.db"])]
+    const callback = call.trimStart().replace(/^(?:async\b\s*)?(?:function\b\s*[\w$]*\s*)?/, "");
+    let firstParam = 0;
+    if (callback.startsWith("<")) {
+      // Skip type parameters, including constraints with their own generics or function types.
+      let depth = 1;
+      firstParam = 1;
+      for (; firstParam < callback.length && depth > 0; firstParam++) {
+        const char = callback[firstParam];
+        if (char === "<") depth++;
+        if (char === ">" && callback[firstParam - 1] !== "=") depth--;
+      }
+    }
+    const param = /^\s*\(?\s*([\w$]+)/.exec(callback.slice(firstParam))?.[1];
+    return [...new Set([outer, "context.db", "db"])]
       .filter((name) => name !== param)
       .filter((name) =>
         new RegExp(`(?<![\\w.]|\\.\\.)${name.replaceAll(".", "\\.")}(?!\\w|\\s*:)`).test(call),
@@ -358,6 +382,7 @@ describe("transactions", () => {
     const refused = [
       "await db.transaction(async (tx) => { await schoolNow(db); });",
       "await context.db.transaction(async (tx) => context.db.select());",
+      "const { db } = context; await context.db.transaction(async (tx) => db.select());",
       "await db.transaction(async (tx) => save({ db, id }));",
       "await change(db, async (tx) => read(db));",
     ];
@@ -365,6 +390,11 @@ describe("transactions", () => {
     const allowed = [
       "await db.transaction(async (tx) => send({ ...c, db: tx }));",
       "await c.db.transaction(async (db) => { await guard(db); });",
+      "await context.db.transaction(async function (db) { await db.select(); });",
+      "await context.db.transaction(async <T,>(db) => db.select());",
+      "await context.db.transaction(async function query<T>(db) { return db.select(); });",
+      "await context.db.transaction(async <T extends () => Promise<T>>(db) => db.select());",
+      "const { db } = context; await context.db.transaction(async (db) => db.select());",
       'await db.transaction(async (tx) => log("db")); // db\nawait db.select();',
     ];
     expect(allowed.flatMap((source) => outerDbUses("x.ts", source))).toEqual([]);
@@ -407,10 +437,9 @@ const EMPTY_FALLBACK_ALLOWED: Record<string, number> = {
   "modules/admin/src/pages/webhooks.tsx": 2,
   "modules/attendance/src/pages/attendance.tsx": 2,
   "modules/calendar/src/components/add-to-calendar.tsx": 1,
-  "modules/calendar/src/components/school-event-dialog.tsx": 1,
+  "modules/calendar/src/components/event-form.tsx": 1,
   "modules/calendar/src/pages/calendar.tsx": 3,
-  "modules/discussions/src/components/new-discussion.tsx": 2,
-  "modules/gradebook/src/pages/grades.tsx": 1,
+  "modules/discussions/src/components/new-discussion.tsx": 1,
   "modules/home/src/pages/k5-home.tsx": 1,
   "modules/home/src/pages/office-home.tsx": 1,
   "modules/home/src/pages/parent-home.tsx": 2,
@@ -518,5 +547,30 @@ describe("keyboard shortcuts", () => {
     ];
     expect(refused.filter((source) => rawShortcuts(file, source).length !== 1)).toEqual([]);
     expect(rawShortcuts(file, 'input.addEventListener("keydown", onKey);')).toEqual([]);
+  });
+});
+
+// Forms go through one module, so they all check, speak and move focus alike (issue 982).
+const FORM_MODULE = "packages/ui/src/components/form.tsx";
+const strayFormImports = (file: string, source: string) =>
+  file !== FORM_MODULE && specifiers(source).some((s) => /^@tanstack\/(react-)?form/.test(s))
+    ? [`${file}: imports TanStack Form; use @school-os/ui/components/form`]
+    : [];
+
+describe("one form module", () => {
+  it("only it imports TanStack Form", () => {
+    const files = globSync("{apps,modules,packages}/*/src/**/*.{ts,tsx}", { cwd: root }).map((f) =>
+      f.replaceAll("\\", "/"),
+    );
+    expect(files).toContain(FORM_MODULE);
+    const stray = files.flatMap((f) => strayFormImports(f, readFileSync(resolve(root, f), "utf8")));
+    expect(stray).toEqual([]);
+  });
+
+  it("refuses a planted import", () => {
+    const planted = `import { useForm } from "@tanstack/react-form";`;
+    expect(strayFormImports("modules/quizzes/src/pages/builder.tsx", planted)).toHaveLength(1);
+    expect(strayFormImports("apps/web/src/main.tsx", planted)).toHaveLength(1);
+    expect(strayFormImports(FORM_MODULE, planted)).toEqual([]);
   });
 });

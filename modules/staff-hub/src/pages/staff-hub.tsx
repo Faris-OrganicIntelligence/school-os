@@ -87,15 +87,13 @@ function Panes({
     return 21;
   });
   const change = (value: number) => resize(Math.min(32, Math.max(17, Math.round(value))));
+  // At once: a write put off is lost when the person leaves straight after resizing (issue 998).
   useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        localStorage.setItem(key, String(width));
-      } catch {
-        /* Size lasts for this visit. */
-      }
-    }, 250);
-    return () => clearTimeout(timer);
+    try {
+      localStorage.setItem(key, String(width));
+    } catch {
+      /* Size lasts for this visit. */
+    }
   }, [width]);
   return (
     <div
@@ -607,7 +605,6 @@ function Hub({ topic, message, channel, view, person }: Route) {
           <div className="min-h-0 min-w-0 flex-1">
             {expanded ? (
               <Conversation
-                key={message ?? topic}
                 topicId={topic}
                 messageId={message}
                 passage={selection && selection.id === message ? selection.passage : undefined}

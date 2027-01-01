@@ -12,6 +12,24 @@ The principal can do this, and any staff member the school gives **Change school
 
 Each of these changes saves at once. The next printout or alert uses it.
 
+## News on Home
+
+News leaves Home 14 days after it was posted. Under **News on Home**, choose another number of days. It saves at once and counts for news already posted too.
+
+Whoever posts an announcement can pick another **Last day on Home** for it. Nothing is deleted: **See all news** on Home opens everything a person was sent, newest first.
+
+## School hours and quiet hours
+
+1. Tick **Tell families the school's hours** and choose **From** and **Until**. When a parent writes to staff, they see that teachers and the office usually reply during these hours. When the box is clear, they see no times.
+2. Tick **Start everyone with quiet hours** to hold email and phone notifications at night. It is clear at first. Each person can choose their own [quiet hours](/quiet-hours/) or turn them off. A change here never changes their choice.
+
+## Reasons for an absence
+
+When a child is marked absent or late, parents can pick a ready-made reason on their home page. They can always write their own.
+
+1. Under **Reasons for an absence**, write one reason on each line. You can have up to 8, with up to 40 characters each. To offer none, clear the box.
+2. Choose **Save reasons**. Reasons that parents already sent keep their words.
+
 ## Grade categories
 
 Every new class starts with a copy of the school's list of categories and weights.

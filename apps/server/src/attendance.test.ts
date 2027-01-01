@@ -1,6 +1,6 @@
 // Needs PostgreSQL: set CONTROL_DATABASE_URL (CI does). The legal daily register (issue 130): teachers
 // and covering substitutes mark today's class, guardians hear of absences, the office corrects past days.
-import { PersonId, starterAccess } from "@school-os/contract";
+import { AttendanceStatus, changedVersion, PersonId, starterAccess } from "@school-os/contract";
 import { ORPCError } from "@orpc/client";
 import { DEMO } from "@school-os/fake-data";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -116,6 +116,12 @@ describePostgres("attendance on PostgreSQL", () => {
     expect(followed.filter((day) => !day?.fromSectionId)).toEqual([]);
   });
 
+  const atOnce = async (id: PersonId) => {
+    const { notice } = index.schoolSchema;
+    const rows = await schoolDb.select().from(notice).where(eq(notice.recipientId, id));
+    return rows.map((n) => n.atOnce);
+  };
+
   it("a teacher marks today; the register, the office list and the guardian's inbox follow", async () => {
     const { teacher, section, roster, student, guardian, quiet } = await mathClass();
     const before = await teacher.attendance.sectionToday({ sectionId: section.id });
@@ -147,6 +153,8 @@ describePostgres("attendance on PostgreSQL", () => {
     const inbox = await as(guardian.guardianId).core.inbox();
     expect(inbox).toHaveLength(1);
     expect(inbox[0]!.title).toContain(student.givenName);
+    // The child may be thought to be at school: this never waits for quiet hours (issue 759).
+    expect(await atOnce(guardian.guardianId)).toEqual([true]);
     const quietInbox = quiet ? await as(quiet.guardianId).core.inbox() : [];
     expect(quietInbox).toHaveLength(0);
 
@@ -174,6 +182,7 @@ describePostgres("attendance on PostgreSQL", () => {
     expect(inbox.some((n) => n.title.startsWith("سُجّل تأخر") && n.title.includes(takenOn))).toBe(
       true,
     );
+    expect(new Set(await atOnce(guardian.guardianId))).toEqual(new Set([true, false]));
     // Only today and the week before: older or future days need the office.
     const late = [{ studentId: other.id, status: "present" as const }];
     for (const date of [dayFrom(today, -8), dayFrom(today, 1)])
@@ -326,6 +335,9 @@ describePostgres("attendance on PostgreSQL", () => {
       date: today,
       sectionId: null,
       status: "absent",
+      was: (await office.attendance.register({ from: today, to: today })).find(
+        (r) => r.student.id === student.id,
+      )!.record.status,
       reason: "Ill",
     });
     const { absences } = await office.attendance.absencesToday();
@@ -376,7 +388,7 @@ describePostgres("attendance on PostgreSQL", () => {
     );
   });
 
-  it("corrections of one day at once each audit the status they replaced", async () => {
+  it("corrections of one day at once each say what they replace, and audit it", async () => {
     const office = as(DEMO.office);
     const { today } = await office.core.me();
     const date = dayFrom(today, -20);
@@ -386,11 +398,12 @@ describePostgres("attendance on PostgreSQL", () => {
       .delete(m)
       .where(and(eq(m.studentId, studentId), eq(m.date, date), isNull(m.sectionId)));
     const statuses = ["absent", "tardy", "excused", "present"] as const;
-    await Promise.all(
-      statuses.map((status) =>
-        office.attendance.correct({ studentId, date, sectionId: null, status, reason: "Check" }),
-      ),
-    );
+    // Each opened on an empty day. All but the first are told of the mark there now, and save over it.
+    const save = async (status: AttendanceStatus, was: AttendanceStatus | null): Promise<unknown> =>
+      office.attendance
+        .correct({ studentId, date, sectionId: null, status, was, reason: "Check" })
+        .catch((e: unknown) => save(status, AttendanceStatus.parse(changedVersion(e))));
+    await Promise.all(statuses.map((status) => save(status, null)));
     const [principal] = await schoolDb
       .select()
       .from(index.schoolSchema.person)
@@ -503,6 +516,7 @@ describePostgres("attendance on PostgreSQL", () => {
     // Nothing taken: the empty absence list says nothing about who is here.
     expect(await status()).toEqual({
       absences: [],
+      alsoGiven: [],
       registers: { expected, missing: expected },
       needsMark: [],
       otherAway: 0,
@@ -518,6 +532,7 @@ describePostgres("attendance on PostgreSQL", () => {
     await take(last!);
     expect(await status()).toEqual({
       absences: [],
+      alsoGiven: [],
       registers: { expected, missing: 0 },
       needsMark: [],
       otherAway: 0,
@@ -530,6 +545,7 @@ describePostgres("attendance on PostgreSQL", () => {
       date: today,
       sectionId: null,
       status: "excused",
+      was: "present",
       reason: "Appointment",
     });
     await office.attendance.correct({
@@ -537,6 +553,7 @@ describePostgres("attendance on PostgreSQL", () => {
       date: today,
       sectionId: last!.sectionId,
       status: "absent",
+      was: "present",
       reason: "Left early",
     });
     expect(await status()).toMatchObject({ absences: [], otherAway: 2 });
@@ -779,6 +796,29 @@ describePostgres("attendance on PostgreSQL", () => {
     afterEach(async () => {
       await principal().groups.allowAttendance({ allowed: true });
       await principal().groups.delete({ id: group.id });
+    });
+
+    it("the office's Home keeps a started register on a day closed afterwards (issue 962)", async () => {
+      const snowDay = {
+        title: "Snow day",
+        kind: "holiday" as const,
+        startsAt: `${today}T00:00:00`,
+        endsAt: `${today}T23:59:00`,
+        allDay: true,
+        audience: { scope: "school" as const },
+      };
+      const holiday = await principal().calendar.saveSchoolEvent(snowDay);
+      try {
+        expect(await waiting()).toEqual([]);
+        await principal().calendar.deleteEvent({ id: holiday.id });
+        expect(await take(parent, [other])).toBe("ok");
+        await principal().calendar.saveSchoolEvent(snowDay);
+        expect(await waiting()).toEqual([kids[0]]);
+      } finally {
+        const events = await principal().calendar.events({ from: today, to: today });
+        for (const e of events.filter((x) => x.title === "Snow day"))
+          await principal().calendar.deleteEvent({ id: e.id });
+      }
     });
 
     it("the office marks that student and no other, and sees no other", async () => {

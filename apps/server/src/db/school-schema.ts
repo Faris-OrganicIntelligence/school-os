@@ -23,6 +23,7 @@ import {
   type LunchOrderer,
   type LeavingReason,
   type PersonId,
+  DEFAULT_ABSENCE_REASONS,
   STARTER_DRILL_KINDS,
   type QuizAccommodation,
   type QuizAnswer,
@@ -54,6 +55,7 @@ import {
   type Project,
   type ProjectLabel,
   type ProjectStage,
+  type ProjectVisibility,
   DEFAULT_GROUP_KINDS,
   type GroupKind,
   type GroupSchedule,
@@ -65,8 +67,13 @@ import {
   type ClosedGrades,
   DEFAULT_CLOSED_GRADES,
   DEFAULT_GRADE_CATEGORIES,
+  DEFAULT_NEWS_DAYS,
   DEFAULT_PRINT_SETTINGS,
   type PrintSettings,
+  type HomeKind,
+  type QuietHours,
+  type SavedHomeLayout,
+  type SchoolHours,
   type StandardCategories,
   type StandardSet,
 } from "@school-os/contract";
@@ -109,6 +116,11 @@ export const school = pgTable("school", {
     .array()
     .notNull()
     .default(["present", "absent", "tardy", "excused"]),
+  /** The ready-made reasons parents pick from for an absence (issue 769); the school changes them. */
+  absenceReasons: text("absence_reasons")
+    .array()
+    .notNull()
+    .default([...DEFAULT_ABSENCE_REASONS]),
   /** Calendar feed switches (#36). The public feed starts off until an admin turns it on. */
   feedSettings: jsonb("feed_settings")
     .$type<FeedSettings>()
@@ -121,6 +133,8 @@ export const school = pgTable("school", {
     .default([...DEFAULT_GROUP_KINDS]),
   /** May groups take attendance (issue 511)? Off until the school turns it on. */
   groupAttendance: boolean("group_attendance").notNull().default(false),
+  /** May those who run an open group change its students (issue 963)? The owner's default: yes. */
+  groupRunnersChange: boolean("group_runners_change").notNull().default(true),
   /** The interface languages this school offers (pull request 113); with one, the language switch is hidden. */
   languages: language().array().$type<School["languages"]>().notNull().default(["en", "ar"]),
   /** The language for people who haven't chosen one; one of `languages`. */
@@ -144,6 +158,12 @@ export const school = pgTable("school", {
     .default({ ...DEFAULT_PRINT_SETTINGS }),
   /** Do staff see emergency alerts in the app (issue 734)? Read when one is sent; the owner's default: yes. */
   staffAlerts: boolean("staff_alerts").notNull().default(true),
+  /** For how many days news stays on Home (issue 771); the school changes it. */
+  newsDays: integer("news_days").notNull().default(DEFAULT_NEWS_DAYS),
+  /** The quiet hours of everyone who hasn't chosen their own (issue 759); off until the school sets them. */
+  quietHours: jsonb("quiet_hours").$type<QuietHours>().notNull().default({ kind: "off" }),
+  /** When the school is open, said to families who write to staff (issue 759). Null: not said. */
+  schoolHours: jsonb("school_hours").$type<SchoolHours>(),
   /**
    * How the weekly memo goes out (issue 858). `since` is when sending by itself was last turned on
    * or moved, so a time already past then never fires. The migration leaves it off for schools that
@@ -205,6 +225,8 @@ export const person = pgTable(
     singleKeyShortcuts: boolean("single_key_shortcuts").notNull().default(true),
     // One choice for Messages and Staff Hub (issue 747).
     enterToSend: boolean("enter_to_send").notNull().default(true),
+    // One choice for every notification and Staff Hub (issue 759). Null: the school's start.
+    quietHours: jsonb("quiet_hours").$type<QuietHours>(),
     // Left the school: can't sign in, and their sessions stop, but their records stay (privacy.md).
     disabled: boolean().notNull().default(false),
     // A student's first day no longer at the school: no news from then (issue 925). Null: still here.
@@ -279,6 +301,28 @@ export const guardianship = pgTable(
     custodyNote: text("custody_note"),
   },
   (t) => [unique().on(t.guardianId, t.studentId), index().on(t.studentId)],
+);
+
+/**
+ * "No school contact": the office closed conversations about this student to this guardian (issue 789).
+ * A row is the restriction; none means none. `inConversation` (access.ts) reads it, only
+ * no-contact.ts writes it. Kept apart from `guardianship`, so no list of guardians carries the reason.
+ */
+export const noSchoolContact = pgTable(
+  "no_school_contact",
+  {
+    guardianId: text("guardian_id")
+      .$type<PersonId>()
+      .notNull()
+      .references(() => person.id),
+    studentId: text("student_id")
+      .$type<PersonId>()
+      .notNull()
+      .references(() => person.id),
+    schoolId: schoolId(),
+    reason: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.guardianId, t.studentId] }), index().on(t.studentId)],
 );
 
 export const section = pgTable(
@@ -444,6 +488,31 @@ export const attendanceMark = pgTable(
   (t) => [index().on(t.date, t.sectionId), index().on(t.studentId, t.date)],
 );
 
+/**
+ * Why a student was away, as one guardian told the office (issue 769): one row for each guardian and
+ * day, so no one replaces another's words. Apart from `attendanceMark`, so a corrected mark keeps it
+ * and it never changes a mark. Only absence-reasons.ts writes it.
+ */
+export const absenceReason = pgTable(
+  "absence_reason",
+  {
+    studentId: text("student_id")
+      .$type<PersonId>()
+      .notNull()
+      .references(() => person.id),
+    date: date({ mode: "string" }).notNull(),
+    guardianId: text("guardian_id")
+      .$type<PersonId>()
+      .notNull()
+      .references(() => person.id),
+    schoolId: schoolId(),
+    reason: text().notNull(),
+    /** The school's wall-clock time it was last changed. */
+    at: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.studentId, t.date, t.guardianId] }), index().on(t.date)],
+);
+
 /** Append-only (a trigger refuses update and delete). Fields beyond the common ones go in `details`. */
 export const auditEntry = pgTable(
   "audit_entry",
@@ -534,8 +603,13 @@ export const notice = pgTable(
     title: text().notNull(),
     body: text().notNull(),
     emergency: boolean().notNull().default(false),
+    /** About something today: its email and push don't wait for quiet hours (issue 759). */
+    atOnce: boolean("at_once").notNull().default(false),
     /** The app page its email link opens; null is the home page (issue 790). */
     path: text(),
+    /** What leaves the app (email, push) instead of the title and body, so a lock screen says nothing (issue 963). */
+    outsideTitle: text("outside_title"),
+    outsideBody: text("outside_body"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
       .notNull()
       .defaultNow(),
@@ -645,6 +719,23 @@ export const authVerification = pgTable(
     ...createdUpdated,
   },
   (t) => [index().on(t.identifier)],
+);
+
+/** A person's own changes to one home screen (issue 438). No row: the default. Only they read or write it. */
+export const homeLayout = pgTable(
+  "home_layout",
+  {
+    personId: text("person_id")
+      .$type<PersonId>()
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    home: text().$type<HomeKind>().notNull(),
+    layout: jsonb().$type<SavedHomeLayout>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.home] })],
 );
 
 /** Development only: the people the View as switch offers, in order. Only the seed writes it. */
@@ -1163,12 +1254,15 @@ export const project = pgTable(
     /** School-local wall time, as the contract has it. */
     changedAt: text("changed_at").notNull(),
     labels: jsonb().$type<ProjectLabel[]>().notNull(),
+    /** All staff, or only its owner and helpers (issue 843). `knowsProject` in access.ts reads it. */
+    visibility: text().$type<ProjectVisibility>().notNull().default("staff"),
     position: integer().notNull(),
   },
   (t) => [
     unique().on(t.stage, t.position),
     check("project_stage", sql`${t.stage} in ('idea', 'doing', 'waiting', 'done')`),
     check("project_position", sql`${t.position} >= 0`),
+    check("project_visibility", sql`${t.visibility} in ('staff', 'people')`),
   ],
 );
 
@@ -1200,6 +1294,64 @@ export const studentGroup = pgTable(
     ),
   ],
 );
+
+/**
+ * The last change to one student's place in one group (issue 963): Undo reverts only a change nobody
+ * has made over since, and the message to a new family waits until `notifyAt`. No foreign key: it
+ * outlives a deleted group, which Undo brings back.
+ */
+export const groupStudentChange = pgTable(
+  "group_student_change",
+  {
+    groupId: text("group_id").notNull(),
+    studentId: text("student_id")
+      .$type<PersonId>()
+      .notNull()
+      .references(() => person.id),
+    schoolId: schoolId(),
+    changeId: text("change_id").notNull(),
+    /** When the family's message goes; null when none waits. */
+    notifyAt: timestamp("notify_at", { withTimezone: true, mode: "string" }),
+    /** When it went; null until then. */
+    toldAt: timestamp("told_at", { withTimezone: true, mode: "string" }),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.studentId] }), index().on(t.notifyAt)],
+);
+
+/**
+ * One meeting of a group called off (issue 964), and who was told, so putting it back tells only
+ * them. A request sent again finds its own row by `changeId`. No foreign key to the group: it
+ * outlives a deleted group, which Undo brings back.
+ */
+export const groupCallOff = pgTable(
+  "group_call_off",
+  {
+    groupId: text("group_id").notNull(),
+    changeId: text("change_id").notNull(),
+    schoolId: schoolId(),
+    /** The meeting's school date, "YYYY-MM-DD". */
+    date: text().notNull(),
+    reason: text(),
+    told: jsonb().$type<PersonId[]>().notNull(),
+    /** Set once it is on after all; the row stays. */
+    putBackAt: timestamp("put_back_at", { withTimezone: true, mode: "string" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.changeId] }),
+    uniqueIndex()
+      .on(t.groupId, t.date)
+      .where(sql`${t.putBackAt} is null`),
+  ],
+);
+
+/** A deleted group as it was, with its nicknames, so Undo brings it back exactly (issue 963). */
+export const deletedGroup = pgTable("deleted_group", {
+  id: text().primaryKey(),
+  schoolId: schoolId(),
+  group: jsonb().$type<typeof studentGroup.$inferSelect>().notNull(),
+  aliases: jsonb().$type<Record<string, unknown>[]>().notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
 
 /** A nickname never grants access. Only an approved, current name participates in lookup. */
 export const nameAlias = pgTable(
@@ -1413,9 +1565,20 @@ export const calendarEvent = pgTable(
       .references(() => person.id),
     /** On the public school feed (#36). Never set for class or personal events. */
     public: boolean().notNull().default(false),
+    /** A shared event's place and short note (issue 820). */
+    place: text(),
+    note: text(),
   },
   (t) => [index().on(t.startsAt), check("calendar_event_dates", sql`${t.startsAt} <= ${t.endsAt}`)],
 );
+
+/** A deleted event as it was, so Undo brings back the same one, with its ID and feed UID (issue 819). */
+export const deletedCalendarEvent = pgTable("deleted_calendar_event", {
+  id: text().primaryKey(),
+  schoolId: schoolId(),
+  event: jsonb().$type<typeof calendarEvent.$inferSelect>().notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
 
 export const announcement = pgTable(
   "announcement",
@@ -1434,6 +1597,8 @@ export const announcement = pgTable(
     urgent: boolean().notNull(),
     /** Set only on an emergency alert's notice, when it is sent: who it was for (issue 734). */
     alertTo: text("alert_to").$type<AlertTo>(),
+    /** The last day on Home the sender picked (issue 771). Null: the school's `newsDays`. */
+    lastDay: text("last_day"),
   },
   (t) => [index().on(t.publishedAt)],
 );
@@ -1599,6 +1764,8 @@ export const messageThread = pgTable("message_thread", {
     .references(() => person.id),
   /** The brothers and sisters it is also about (issue 972). Empty in rows from before that was kept. */
   otherStudentIds: text("other_student_ids").array().$type<PersonId[]>().notNull().default([]),
+  /** False in rows from before every child was kept: it may be about others in its class too (issue 789). */
+  childrenKnown: boolean("children_known").notNull().default(false),
   sectionId: text("section_id")
     .$type<SectionId>()
     .references(() => section.id),

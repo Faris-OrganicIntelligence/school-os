@@ -24,6 +24,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 0,
+      "waiting": 0,
     },
     {
       "assignment": {
@@ -45,6 +46,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 2,
+      "waiting": 0,
     },
     {
       "assignment": {
@@ -66,6 +68,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 0,
+      "waiting": 0,
     },
     {
       "assignment": {
@@ -87,6 +90,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 3,
+      "waiting": 3,
     },
     {
       "assignment": {
@@ -108,6 +112,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 4,
+      "waiting": 0,
     },
     {
       "assignment": {
@@ -129,6 +134,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 4,
+      "waiting": 0,
     },
     {
       "assignment": {
@@ -151,6 +157,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 3,
+      "waiting": 0,
     },
     {
       "assignment": {
@@ -172,6 +179,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 4,
+      "waiting": 0,
     },
     {
       "assignment": {
@@ -193,6 +201,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 4,
+      "waiting": 0,
     },
     {
       "assignment": {
@@ -214,6 +223,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 3,
+      "waiting": 0,
     },
     {
       "assignment": {
@@ -235,6 +245,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 4,
+      "waiting": 0,
     },
     {
       "assignment": {
@@ -256,6 +267,7 @@ exports[`server on PostgreSQL > assignments (issue 128) > lists a class's seeded
         "submission": "online",
       },
       "turnedIn": 4,
+      "waiting": 0,
     },
   ],
   "categories": [
@@ -4263,6 +4275,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -4315,6 +4328,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -4367,6 +4381,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -4420,6 +4435,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -4472,6 +4488,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -4524,6 +4541,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -4577,6 +4595,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -4629,6 +4648,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -5086,6 +5106,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -5138,6 +5159,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -5190,6 +5212,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -5243,6 +5266,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -5295,6 +5319,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -5347,6 +5372,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -5400,6 +5426,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -5452,6 +5479,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -5910,6 +5938,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -5963,6 +5992,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -6015,6 +6045,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -6067,6 +6098,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -6119,6 +6151,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -6172,6 +6205,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -6224,6 +6258,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -6276,6 +6311,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -6329,6 +6365,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -6381,6 +6418,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -8811,6 +8849,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -8865,6 +8904,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -8919,6 +8959,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -8973,6 +9014,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9027,6 +9069,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9081,6 +9124,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9135,6 +9179,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9189,6 +9234,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9243,6 +9289,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9297,6 +9344,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9352,6 +9400,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9406,6 +9455,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9460,6 +9510,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9514,6 +9565,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9568,6 +9620,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9622,6 +9675,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9676,6 +9730,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9730,6 +9785,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9784,6 +9840,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9839,6 +9896,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9894,6 +9952,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -9948,6 +10007,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -10002,6 +10062,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -10057,6 +10118,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -10112,6 +10174,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -10166,6 +10229,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -11421,6 +11485,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -11475,6 +11540,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -11529,6 +11595,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -11583,6 +11650,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -11637,6 +11705,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -11691,6 +11760,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -11745,6 +11815,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -11799,6 +11870,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -11853,6 +11925,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -11907,6 +11980,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -11962,6 +12036,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12016,6 +12091,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12070,6 +12146,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12124,6 +12201,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12178,6 +12256,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12232,6 +12311,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12286,6 +12366,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12340,6 +12421,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12394,6 +12476,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12449,6 +12532,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12504,6 +12588,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12558,6 +12643,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12612,6 +12698,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12667,6 +12754,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12722,6 +12810,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -12776,6 +12865,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
       ],
     },
@@ -14026,6 +14116,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14080,6 +14171,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14134,6 +14226,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14188,6 +14281,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14242,6 +14336,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14296,6 +14391,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14350,6 +14446,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14404,6 +14501,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14458,6 +14556,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14512,6 +14611,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14566,6 +14666,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14621,6 +14722,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14675,6 +14777,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14729,6 +14832,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14783,6 +14887,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14837,6 +14942,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14891,6 +14997,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14945,6 +15052,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -14999,6 +15107,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -15053,6 +15162,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -15108,6 +15218,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -15163,6 +15274,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -15217,6 +15329,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -15271,6 +15384,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -15326,6 +15440,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -15381,6 +15496,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -15435,6 +15551,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -17807,6 +17924,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -17856,6 +17974,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -17903,6 +18022,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -17952,6 +18072,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18001,6 +18122,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18048,6 +18170,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18095,6 +18218,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18143,6 +18267,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18190,6 +18315,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18238,6 +18364,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18285,6 +18412,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18335,6 +18463,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18384,6 +18513,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18433,6 +18563,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18483,6 +18614,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18532,6 +18664,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18579,6 +18712,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18626,6 +18760,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18673,6 +18808,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -18720,6 +18856,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -19913,6 +20050,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -19962,6 +20100,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20011,6 +20150,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20060,6 +20200,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20109,6 +20250,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20158,6 +20300,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20207,6 +20350,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20256,6 +20400,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20305,6 +20450,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20354,6 +20500,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20403,6 +20550,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20453,6 +20601,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20502,6 +20651,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20551,6 +20701,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20600,6 +20751,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20649,6 +20801,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20698,6 +20851,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20747,6 +20901,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20796,6 +20951,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20845,6 +21001,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20895,6 +21052,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20945,6 +21103,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -20994,6 +21153,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -21043,6 +21203,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -21093,6 +21254,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -21143,6 +21305,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -21192,6 +21355,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -21994,6 +22158,121 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             "Sheikh Idris Diallo",
           ],
         },
+        {
+          "dueDates": [],
+          "letter": "B",
+          "missingCount": 0,
+          "percent": 88.7,
+          "recent": [
+            {
+              "lineItem": {
+                "assignedAt": "2026-11-20T08:00:00",
+                "categoryId": "section-60-cat-0",
+                "dueAt": "2026-11-24T23:59:00",
+                "gradingPeriodId": "q2",
+                "id": "section-60-item-8",
+                "kind": "homework",
+                "pointsPossible": 10,
+                "schoolId": "school-cedar-hill",
+                "sectionId": "section-60",
+                "source": "assignments",
+                "title": "Themes in Al-Asr",
+              },
+              "result": {
+                "comment": "Excellent work!",
+                "gradedAt": "2026-11-26T16:00:00",
+                "id": "section-60-item-8-student-demo-10",
+                "lineItemId": "section-60-item-8",
+                "schoolId": "school-cedar-hill",
+                "score": 10,
+                "status": "graded",
+                "studentId": "student-demo-10",
+                "submittedAt": "2026-11-24T20:00:00",
+              },
+            },
+            {
+              "lineItem": {
+                "assignedAt": "2026-11-18T08:00:00",
+                "categoryId": "section-60-cat-0",
+                "dueAt": "2026-11-23T23:59:00",
+                "gradingPeriodId": "q2",
+                "id": "section-60-item-7",
+                "kind": "homework",
+                "pointsPossible": 10,
+                "schoolId": "school-cedar-hill",
+                "sectionId": "section-60",
+                "source": "assignments",
+                "title": "Context and meaning",
+              },
+              "result": {
+                "gradedAt": "2026-11-25T16:00:00",
+                "id": "section-60-item-7-student-demo-10",
+                "lineItemId": "section-60-item-7",
+                "schoolId": "school-cedar-hill",
+                "score": 9,
+                "status": "graded",
+                "studentId": "student-demo-10",
+                "submittedAt": "2026-11-23T20:00:00",
+              },
+            },
+            {
+              "lineItem": {
+                "assignedAt": "2026-11-12T08:00:00",
+                "categoryId": "section-60-cat-2",
+                "description": "Covers everything since the last test. Bring a pencil.",
+                "dueAt": "2026-11-18T23:59:00",
+                "gradingPeriodId": "q2",
+                "id": "section-60-item-6",
+                "kind": "test",
+                "pointsPossible": 100,
+                "schoolId": "school-cedar-hill",
+                "sectionId": "section-60",
+                "source": "assignments",
+                "title": "Vocabulary in short surahs",
+              },
+              "result": {
+                "gradedAt": "2026-11-20T16:00:00",
+                "id": "section-60-item-6-student-demo-10",
+                "lineItemId": "section-60-item-6",
+                "schoolId": "school-cedar-hill",
+                "score": 93,
+                "status": "graded",
+                "studentId": "student-demo-10",
+                "submittedAt": "2026-11-18T20:00:00",
+              },
+            },
+          ],
+          "rules": {
+            "latePercentPerDay": 0,
+            "missingPercent": 0,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "teacherNames": [
+            "Ustadha Maryam Haddad",
+          ],
+        },
       ],
     },
     {
@@ -22257,6 +22536,43 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             "Sheikh Idris Diallo",
           ],
         },
+        {
+          "dueDates": [],
+          "letter": null,
+          "missingCount": 0,
+          "percent": null,
+          "recent": [],
+          "rules": {
+            "latePercentPerDay": 0,
+            "missingPercent": 0,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "teacherNames": [
+            "Ustadha Maryam Haddad",
+          ],
+        },
       ],
     },
     {
@@ -22515,6 +22831,44 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
           ],
           "sectionId": "section-59",
         },
+        {
+          "change": 0,
+          "points": [
+            {
+              "date": "2026-10-30",
+              "percent": 100,
+            },
+            {
+              "date": "2026-11-01",
+              "percent": 95,
+            },
+            {
+              "date": "2026-11-11",
+              "percent": 87.5,
+            },
+            {
+              "date": "2026-11-12",
+              "percent": 86.7,
+            },
+            {
+              "date": "2026-11-15",
+              "percent": 85,
+            },
+            {
+              "date": "2026-11-20",
+              "percent": 88.2,
+            },
+            {
+              "date": "2026-11-25",
+              "percent": 88.2,
+            },
+            {
+              "date": "2026-11-26",
+              "percent": 88.7,
+            },
+          ],
+          "sectionId": "section-60",
+        },
       ],
     },
     {
@@ -22567,6 +22921,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -22616,6 +22971,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -22665,6 +23021,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -22714,6 +23071,57 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-04T08:00:00",
+            "categoryId": "section-60-cat-0",
+            "dueAt": "2026-12-10T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-10",
+            "kind": "homework",
+            "pointsPossible": 10,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Themes in Al-Fatihah",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-10-student-demo-10",
+            "lineItemId": "section-60-item-10",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-demo-10",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -22763,6 +23171,57 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-09T08:00:00",
+            "categoryId": "section-60-cat-0",
+            "dueAt": "2026-12-11T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-11",
+            "kind": "homework",
+            "pointsPossible": 10,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Vocabulary in short surahs",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-11-student-demo-10",
+            "lineItemId": "section-60-item-11",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-demo-10",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -22812,6 +23271,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -22861,6 +23321,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -22910,6 +23371,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -22959,6 +23421,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23008,6 +23471,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23057,6 +23521,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23106,6 +23571,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23155,6 +23621,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23196,6 +23663,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "discussion",
         },
         {
           "lineItem": {
@@ -23245,6 +23713,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23294,6 +23763,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23343,6 +23813,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23392,6 +23863,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23441,6 +23913,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23482,6 +23955,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "quiz",
         },
         {
           "lineItem": {
@@ -23532,6 +24006,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23581,6 +24056,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23630,6 +24106,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23680,6 +24157,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23730,6 +24208,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -23780,6 +24259,108 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-09T08:00:00",
+            "categoryId": "section-60-cat-2",
+            "description": "Covers everything since the last test. Bring a pencil.",
+            "dueAt": "2026-12-18T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-12",
+            "kind": "test",
+            "pointsPossible": 100,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Context and meaning",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-12-student-demo-10",
+            "lineItemId": "section-60-item-12",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-demo-10",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-09T08:00:00",
+            "categoryId": "section-60-cat-0",
+            "dueAt": "2026-12-18T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-13",
+            "kind": "homework",
+            "pointsPossible": 10,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Themes in Al-Asr",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-13-student-demo-10",
+            "lineItemId": "section-60-item-13",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-demo-10",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -25057,6 +25638,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25111,6 +25693,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25165,6 +25748,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25219,6 +25803,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25273,6 +25858,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25327,6 +25913,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25381,6 +25968,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25435,6 +26023,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25489,6 +26078,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25543,6 +26133,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25598,6 +26189,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25652,6 +26244,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25706,6 +26299,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25760,6 +26354,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25814,6 +26409,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25868,6 +26464,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25922,6 +26519,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -25976,6 +26574,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -26030,6 +26629,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -26085,6 +26685,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -26140,6 +26741,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -26194,6 +26796,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -26248,6 +26851,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -26303,6 +26907,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -26358,6 +26963,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -26412,6 +27018,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -27667,6 +28274,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -27721,6 +28329,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -27775,6 +28384,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -27829,6 +28439,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -27883,6 +28494,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -27937,6 +28549,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -27991,6 +28604,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28045,6 +28659,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28099,6 +28714,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28153,6 +28769,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28208,6 +28825,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28262,6 +28880,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28316,6 +28935,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28370,6 +28990,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28424,6 +29045,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28478,6 +29100,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28532,6 +29155,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28586,6 +29210,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28640,6 +29265,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28695,6 +29321,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28750,6 +29377,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28804,6 +29432,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28858,6 +29487,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28913,6 +29543,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -28968,6 +29599,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -29022,6 +29654,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
       ],
     },
@@ -30272,6 +30905,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30326,6 +30960,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30380,6 +31015,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30434,6 +31070,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30488,6 +31125,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30542,6 +31180,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30596,6 +31235,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30650,6 +31290,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30704,6 +31345,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30758,6 +31400,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30812,6 +31455,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30867,6 +31511,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30921,6 +31566,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -30975,6 +31621,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31029,6 +31676,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31083,6 +31731,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31137,6 +31786,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31191,6 +31841,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31245,6 +31896,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31299,6 +31951,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31354,6 +32007,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31409,6 +32063,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31463,6 +32118,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31517,6 +32173,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31572,6 +32229,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31627,6 +32285,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -31681,6 +32340,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -34322,6 +34982,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34376,6 +35037,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34430,6 +35092,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34484,6 +35147,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34538,6 +35202,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34592,6 +35257,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34646,6 +35312,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34700,6 +35367,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34754,6 +35422,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34808,6 +35477,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34862,6 +35532,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34917,6 +35588,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -34971,6 +35643,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35025,6 +35698,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35079,6 +35753,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35133,6 +35808,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35187,6 +35863,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35241,6 +35918,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35295,6 +35973,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35349,6 +36028,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35404,6 +36084,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35459,6 +36140,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35513,6 +36195,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35567,6 +36250,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35622,6 +36306,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35677,6 +36362,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -35731,6 +36417,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -36624,6 +37311,135 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             "Sheikh Idris Diallo",
           ],
         },
+        {
+          "dueDates": [],
+          "letter": "B",
+          "missingCount": 0,
+          "percent": 88.7,
+          "recent": [
+            {
+              "lineItem": {
+                "assignedAt": "2026-11-20T08:00:00",
+                "categoryId": "section-60-cat-0",
+                "dueAt": "2026-11-24T23:59:00",
+                "gradingPeriodId": "q2",
+                "id": "section-60-item-8",
+                "kind": "homework",
+                "pointsPossible": 10,
+                "schoolId": "school-cedar-hill",
+                "sectionId": "section-60",
+                "source": "assignments",
+                "title": "Themes in Al-Asr",
+              },
+              "result": {
+                "comment": "Excellent work!",
+                "gradedAt": "2026-11-26T16:00:00",
+                "id": "section-60-item-8-student-demo-10",
+                "lineItemId": "section-60-item-8",
+                "schoolId": "school-cedar-hill",
+                "score": 10,
+                "status": "graded",
+                "studentId": "student-demo-10",
+                "submittedAt": "2026-11-24T20:00:00",
+              },
+            },
+            {
+              "lineItem": {
+                "assignedAt": "2026-11-18T08:00:00",
+                "categoryId": "section-60-cat-0",
+                "dueAt": "2026-11-23T23:59:00",
+                "gradingPeriodId": "q2",
+                "id": "section-60-item-7",
+                "kind": "homework",
+                "pointsPossible": 10,
+                "schoolId": "school-cedar-hill",
+                "sectionId": "section-60",
+                "source": "assignments",
+                "title": "Context and meaning",
+              },
+              "result": {
+                "gradedAt": "2026-11-25T16:00:00",
+                "id": "section-60-item-7-student-demo-10",
+                "lineItemId": "section-60-item-7",
+                "schoolId": "school-cedar-hill",
+                "score": 9,
+                "status": "graded",
+                "studentId": "student-demo-10",
+                "submittedAt": "2026-11-23T20:00:00",
+              },
+            },
+            {
+              "lineItem": {
+                "assignedAt": "2026-11-12T08:00:00",
+                "categoryId": "section-60-cat-2",
+                "description": "Covers everything since the last test. Bring a pencil.",
+                "dueAt": "2026-11-18T23:59:00",
+                "gradingPeriodId": "q2",
+                "id": "section-60-item-6",
+                "kind": "test",
+                "pointsPossible": 100,
+                "schoolId": "school-cedar-hill",
+                "sectionId": "section-60",
+                "source": "assignments",
+                "title": "Vocabulary in short surahs",
+              },
+              "result": {
+                "gradedAt": "2026-11-20T16:00:00",
+                "id": "section-60-item-6-student-demo-10",
+                "lineItemId": "section-60-item-6",
+                "schoolId": "school-cedar-hill",
+                "score": 93,
+                "status": "graded",
+                "studentId": "student-demo-10",
+                "submittedAt": "2026-11-18T20:00:00",
+              },
+            },
+          ],
+          "rules": {
+            "latePercentPerDay": 0,
+            "missingPercent": 0,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-10",
+              "student-13",
+              "student-24",
+              "student-37",
+              "student-39",
+              "student-4",
+              "student-43",
+              "student-44",
+              "student-45",
+              "student-47",
+              "student-49",
+              "student-51",
+              "student-52",
+              "student-9",
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "teacherNames": [
+            "Ustadha Maryam Haddad",
+          ],
+        },
       ],
     },
     {
@@ -36953,6 +37769,57 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             "Sheikh Idris Diallo",
           ],
         },
+        {
+          "dueDates": [],
+          "letter": null,
+          "missingCount": 0,
+          "percent": null,
+          "recent": [],
+          "rules": {
+            "latePercentPerDay": 0,
+            "missingPercent": 0,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-10",
+              "student-13",
+              "student-24",
+              "student-37",
+              "student-39",
+              "student-4",
+              "student-43",
+              "student-44",
+              "student-45",
+              "student-47",
+              "student-49",
+              "student-51",
+              "student-52",
+              "student-9",
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "teacherNames": [
+            "Ustadha Maryam Haddad",
+          ],
+        },
       ],
     },
     {
@@ -37211,6 +38078,44 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
           ],
           "sectionId": "section-59",
         },
+        {
+          "change": 0,
+          "points": [
+            {
+              "date": "2026-10-30",
+              "percent": 100,
+            },
+            {
+              "date": "2026-11-01",
+              "percent": 95,
+            },
+            {
+              "date": "2026-11-11",
+              "percent": 87.5,
+            },
+            {
+              "date": "2026-11-12",
+              "percent": 86.7,
+            },
+            {
+              "date": "2026-11-15",
+              "percent": 85,
+            },
+            {
+              "date": "2026-11-20",
+              "percent": 88.2,
+            },
+            {
+              "date": "2026-11-25",
+              "percent": 88.2,
+            },
+            {
+              "date": "2026-11-26",
+              "percent": 88.7,
+            },
+          ],
+          "sectionId": "section-60",
+        },
       ],
     },
     {
@@ -37270,6 +38175,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37326,6 +38232,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37382,6 +38289,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37445,6 +38353,71 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-04T08:00:00",
+            "categoryId": "section-60-cat-0",
+            "dueAt": "2026-12-10T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-10",
+            "kind": "homework",
+            "pointsPossible": 10,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Themes in Al-Fatihah",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-10-student-demo-10",
+            "lineItemId": "section-60-item-10",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-demo-10",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-10",
+              "student-13",
+              "student-24",
+              "student-37",
+              "student-39",
+              "student-4",
+              "student-43",
+              "student-44",
+              "student-45",
+              "student-47",
+              "student-49",
+              "student-51",
+              "student-52",
+              "student-9",
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37508,6 +38481,71 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-09T08:00:00",
+            "categoryId": "section-60-cat-0",
+            "dueAt": "2026-12-11T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-11",
+            "kind": "homework",
+            "pointsPossible": 10,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Vocabulary in short surahs",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-11-student-demo-10",
+            "lineItemId": "section-60-item-11",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-demo-10",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-10",
+              "student-13",
+              "student-24",
+              "student-37",
+              "student-39",
+              "student-4",
+              "student-43",
+              "student-44",
+              "student-45",
+              "student-47",
+              "student-49",
+              "student-51",
+              "student-52",
+              "student-9",
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37564,6 +38602,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37620,6 +38659,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37683,6 +38723,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37746,6 +38787,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37798,6 +38840,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37854,6 +38897,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37917,6 +38961,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -37980,6 +39025,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38024,6 +39070,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "discussion",
         },
         {
           "lineItem": {
@@ -38080,6 +39127,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38136,6 +39184,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38192,6 +39241,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38255,6 +39305,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38307,6 +39358,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38351,6 +39403,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "quiz",
         },
         {
           "lineItem": {
@@ -38408,6 +39461,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38464,6 +39518,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38520,6 +39575,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38584,6 +39640,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38648,6 +39705,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -38712,6 +39770,136 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-09T08:00:00",
+            "categoryId": "section-60-cat-2",
+            "description": "Covers everything since the last test. Bring a pencil.",
+            "dueAt": "2026-12-18T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-12",
+            "kind": "test",
+            "pointsPossible": 100,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Context and meaning",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-12-student-demo-10",
+            "lineItemId": "section-60-item-12",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-demo-10",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-10",
+              "student-13",
+              "student-24",
+              "student-37",
+              "student-39",
+              "student-4",
+              "student-43",
+              "student-44",
+              "student-45",
+              "student-47",
+              "student-49",
+              "student-51",
+              "student-52",
+              "student-9",
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-09T08:00:00",
+            "categoryId": "section-60-cat-0",
+            "dueAt": "2026-12-18T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-13",
+            "kind": "homework",
+            "pointsPossible": 10,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Themes in Al-Asr",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-13-student-demo-10",
+            "lineItemId": "section-60-item-13",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-demo-10",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-10",
+              "student-13",
+              "student-24",
+              "student-37",
+              "student-39",
+              "student-4",
+              "student-43",
+              "student-44",
+              "student-45",
+              "student-47",
+              "student-49",
+              "student-51",
+              "student-52",
+              "student-9",
+              "student-demo-10",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -39759,6 +40947,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -39811,6 +41000,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -39861,6 +41051,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -39913,6 +41104,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -39965,6 +41157,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40015,6 +41208,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40065,6 +41259,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40116,6 +41311,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40166,6 +41362,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40217,6 +41414,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40267,6 +41465,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40320,6 +41519,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40372,6 +41572,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40424,6 +41625,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40477,6 +41679,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40529,6 +41732,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40579,6 +41783,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40629,6 +41834,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40679,6 +41885,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -40729,6 +41936,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -41020,6 +42228,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -41073,6 +42282,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -41127,6 +42337,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -41397,6 +42608,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -41450,6 +42662,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -41503,6 +42716,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -41556,6 +42770,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -41610,6 +42825,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -41876,6 +43092,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -41929,6 +43146,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -41982,6 +43200,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -42036,6 +43255,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -43372,7 +44592,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
           "staff-math",
         ],
       },
-      "waiting": 4,
+      "waiting": 3,
     },
     {
       "lineItem": {
@@ -44647,6 +45867,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -44696,6 +45917,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -44745,6 +45967,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -44792,6 +46015,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -44839,6 +46063,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -44888,6 +46113,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -44936,6 +46162,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -44984,6 +46211,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45034,6 +46262,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45081,6 +46310,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45131,6 +46361,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45178,6 +46409,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45225,6 +46457,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45272,6 +46505,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45321,6 +46555,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45370,6 +46605,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45419,6 +46655,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45467,6 +46704,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45514,6 +46752,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45561,6 +46800,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -45608,6 +46848,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -46634,6 +47875,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -46681,6 +47923,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -46734,6 +47977,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -46781,6 +48025,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -46828,6 +48073,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -46875,6 +48121,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -46928,6 +48175,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -46981,6 +48229,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47035,6 +48284,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47088,6 +48338,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47135,6 +48386,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47183,6 +48435,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47231,6 +48484,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47278,6 +48532,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47331,6 +48586,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47384,6 +48640,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47438,6 +48695,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47491,6 +48749,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47544,6 +48803,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47591,6 +48851,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47638,6 +48899,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -47686,6 +48948,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -48875,6 +50138,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -48924,6 +50188,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -48973,6 +50238,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49022,6 +50288,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49071,6 +50338,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49121,6 +50389,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49170,6 +50439,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49219,6 +50489,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49268,6 +50539,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49317,6 +50589,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49366,6 +50639,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49415,6 +50689,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49464,6 +50739,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49513,6 +50789,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49562,6 +50839,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49611,6 +50889,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49660,6 +50939,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49709,6 +50989,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49759,6 +51040,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -49808,6 +51090,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -50610,6 +51893,120 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             "Sheikh Idris Diallo",
           ],
         },
+        {
+          "dueDates": [],
+          "letter": "B",
+          "missingCount": 1,
+          "percent": 81.8,
+          "recent": [
+            {
+              "lineItem": {
+                "assignedAt": "2026-11-18T08:00:00",
+                "categoryId": "section-60-cat-0",
+                "dueAt": "2026-11-23T23:59:00",
+                "gradingPeriodId": "q2",
+                "id": "section-60-item-7",
+                "kind": "homework",
+                "pointsPossible": 10,
+                "schoolId": "school-cedar-hill",
+                "sectionId": "section-60",
+                "source": "assignments",
+                "title": "Context and meaning",
+              },
+              "result": {
+                "gradedAt": "2026-11-25T16:00:00",
+                "id": "section-60-item-7-student-4",
+                "lineItemId": "section-60-item-7",
+                "schoolId": "school-cedar-hill",
+                "score": 8,
+                "status": "graded",
+                "studentId": "student-4",
+                "submittedAt": "2026-11-23T20:00:00",
+              },
+            },
+            {
+              "lineItem": {
+                "assignedAt": "2026-11-12T08:00:00",
+                "categoryId": "section-60-cat-2",
+                "description": "Covers everything since the last test. Bring a pencil.",
+                "dueAt": "2026-11-18T23:59:00",
+                "gradingPeriodId": "q2",
+                "id": "section-60-item-6",
+                "kind": "test",
+                "pointsPossible": 100,
+                "schoolId": "school-cedar-hill",
+                "sectionId": "section-60",
+                "source": "assignments",
+                "title": "Vocabulary in short surahs",
+              },
+              "result": {
+                "gradedAt": "2026-11-20T16:00:00",
+                "id": "section-60-item-6-student-4",
+                "lineItemId": "section-60-item-6",
+                "schoolId": "school-cedar-hill",
+                "score": 87,
+                "status": "graded",
+                "studentId": "student-4",
+                "submittedAt": "2026-11-18T20:00:00",
+              },
+            },
+            {
+              "lineItem": {
+                "assignedAt": "2026-11-10T08:00:00",
+                "categoryId": "section-60-cat-0",
+                "dueAt": "2026-11-13T23:59:00",
+                "gradingPeriodId": "q2",
+                "id": "section-60-item-5",
+                "kind": "homework",
+                "pointsPossible": 10,
+                "schoolId": "school-cedar-hill",
+                "sectionId": "section-60",
+                "source": "assignments",
+                "title": "Themes in Al-Fatihah",
+              },
+              "result": {
+                "gradedAt": "2026-11-15T16:00:00",
+                "id": "section-60-item-5-student-4",
+                "lineItemId": "section-60-item-5",
+                "schoolId": "school-cedar-hill",
+                "score": 9,
+                "status": "graded",
+                "studentId": "student-4",
+                "submittedAt": "2026-11-13T20:00:00",
+              },
+            },
+          ],
+          "rules": {
+            "latePercentPerDay": 0,
+            "missingPercent": 0,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-4",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "teacherNames": [
+            "Ustadha Maryam Haddad",
+          ],
+        },
       ],
     },
     {
@@ -50873,6 +52270,43 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             "Sheikh Idris Diallo",
           ],
         },
+        {
+          "dueDates": [],
+          "letter": null,
+          "missingCount": 0,
+          "percent": null,
+          "recent": [],
+          "rules": {
+            "latePercentPerDay": 0,
+            "missingPercent": 0,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-4",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "teacherNames": [
+            "Ustadha Maryam Haddad",
+          ],
+        },
       ],
     },
     {
@@ -51123,6 +52557,44 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
           ],
           "sectionId": "section-59",
         },
+        {
+          "change": 0,
+          "points": [
+            {
+              "date": "2026-10-30",
+              "percent": 90,
+            },
+            {
+              "date": "2026-11-01",
+              "percent": 90,
+            },
+            {
+              "date": "2026-11-11",
+              "percent": 87.5,
+            },
+            {
+              "date": "2026-11-12",
+              "percent": 85.8,
+            },
+            {
+              "date": "2026-11-15",
+              "percent": 86.3,
+            },
+            {
+              "date": "2026-11-20",
+              "percent": 86.6,
+            },
+            {
+              "date": "2026-11-24",
+              "percent": 81.3,
+            },
+            {
+              "date": "2026-11-25",
+              "percent": 81.8,
+            },
+          ],
+          "sectionId": "section-60",
+        },
       ],
     },
     {
@@ -51175,6 +52647,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51225,6 +52698,57 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-11-20T08:00:00",
+            "categoryId": "section-60-cat-0",
+            "dueAt": "2026-11-24T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-8",
+            "kind": "homework",
+            "pointsPossible": 10,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Themes in Al-Asr",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-8-student-4",
+            "lineItemId": "section-60-item-8",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "missing",
+            "studentId": "student-4",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-4",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51274,6 +52798,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "overdue",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51323,6 +52848,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51372,6 +52898,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51421,6 +52948,57 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-04T08:00:00",
+            "categoryId": "section-60-cat-0",
+            "dueAt": "2026-12-10T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-10",
+            "kind": "homework",
+            "pointsPossible": 10,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Themes in Al-Fatihah",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-10-student-4",
+            "lineItemId": "section-60-item-10",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-4",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-4",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51470,6 +53048,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51519,6 +53098,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51568,6 +53148,57 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-09T08:00:00",
+            "categoryId": "section-60-cat-0",
+            "dueAt": "2026-12-11T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-11",
+            "kind": "homework",
+            "pointsPossible": 10,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Vocabulary in short surahs",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-11-student-4",
+            "lineItemId": "section-60-item-11",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "submitted",
+            "studentId": "student-4",
+            "submittedAt": "2026-12-09T07:00:00",
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-4",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51617,6 +53248,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51666,6 +53298,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51715,6 +53348,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51764,6 +53398,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51813,6 +53448,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51862,6 +53498,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51911,6 +53548,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -51960,6 +53598,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52009,6 +53648,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52058,6 +53698,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52107,6 +53748,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52157,6 +53799,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52206,6 +53849,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52255,6 +53899,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "done",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52305,6 +53950,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52354,6 +54000,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52403,6 +54050,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52453,6 +54101,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52503,6 +54152,7 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
         },
         {
           "lineItem": {
@@ -52553,6 +54203,108 @@ exports[`server on PostgreSQL > gradebook and family grades (issue 129) > grades
             ],
           },
           "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-09T08:00:00",
+            "categoryId": "section-60-cat-2",
+            "description": "Covers everything since the last test. Bring a pencil.",
+            "dueAt": "2026-12-18T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-12",
+            "kind": "test",
+            "pointsPossible": 100,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Context and meaning",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-12-student-4",
+            "lineItemId": "section-60-item-12",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-4",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-4",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
+        },
+        {
+          "lineItem": {
+            "assignedAt": "2026-12-09T08:00:00",
+            "categoryId": "section-60-cat-0",
+            "dueAt": "2026-12-18T23:59:00",
+            "gradingPeriodId": "q2",
+            "id": "section-60-item-13",
+            "kind": "homework",
+            "pointsPossible": 10,
+            "schoolId": "school-cedar-hill",
+            "sectionId": "section-60",
+            "source": "assignments",
+            "title": "Themes in Al-Asr",
+          },
+          "result": {
+            "gradedAt": null,
+            "id": "section-60-item-13-student-4",
+            "lineItemId": "section-60-item-13",
+            "schoolId": "school-cedar-hill",
+            "score": null,
+            "status": "notSubmitted",
+            "studentId": "student-4",
+            "submittedAt": null,
+          },
+          "section": {
+            "courseName": "Tafseer 9–12",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+            ],
+            "endsAt": 530,
+            "gradeLevel": 9,
+            "id": "section-60",
+            "room": "Room 201",
+            "schoolId": "school-cedar-hill",
+            "startsAt": 480,
+            "studentIds": [
+              "student-4",
+            ],
+            "subject": "tafseer",
+            "teacherIds": [
+              "staff-tafseer",
+            ],
+          },
+          "state": "upcoming",
+          "submission": "online",
         },
       ],
     },
@@ -53967,6 +55719,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       "schoolId": "school-cedar-hill",
       "title": "Teaching assistant",
     },
+    "quietHours": {
+      "kind": "off",
+    },
     "school": {
       "accentHue": 165,
       "billingTool": {
@@ -53994,9 +55749,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -54174,6 +55937,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       "schoolId": "school-cedar-hill",
       "title": "Bookkeeper",
     },
+    "quietHours": {
+      "kind": "off",
+    },
     "school": {
       "accentHue": 165,
       "billingTool": {
@@ -54201,9 +55967,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -54256,6 +56030,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       "schoolId": "school-cedar-hill",
       "title": "2nd grade teacher",
     },
+    "quietHours": {
+      "kind": "off",
+    },
     "school": {
       "accentHue": 165,
       "billingTool": {
@@ -54283,9 +56060,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -54446,6 +56231,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
             "postAllStaff",
             "keepRegister",
             "overseeMessages",
+            "setNoContact",
             "grantCover",
             "managePeople",
             "manageCalendar",
@@ -54468,6 +56254,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       ],
       "schoolId": "school-cedar-hill",
       "title": "Office manager",
+    },
+    "quietHours": {
+      "kind": "off",
     },
     "school": {
       "accentHue": 165,
@@ -54496,9 +56285,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -56158,6 +57955,43 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       "subject": "math",
       "teacherIds": [
         "staff-homeroom-1",
+      ],
+    },
+    {
+      "courseName": "Tafseer 9–12",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+      ],
+      "endsAt": 530,
+      "gradeLevel": 9,
+      "id": "section-60",
+      "room": "Room 201",
+      "schoolId": "school-cedar-hill",
+      "startsAt": 480,
+      "studentIds": [
+        "student-10",
+        "student-13",
+        "student-24",
+        "student-37",
+        "student-39",
+        "student-4",
+        "student-43",
+        "student-44",
+        "student-45",
+        "student-47",
+        "student-49",
+        "student-51",
+        "student-52",
+        "student-9",
+        "student-demo-10",
+      ],
+      "subject": "tafseer",
+      "teacherIds": [
+        "staff-tafseer",
       ],
     },
     {
@@ -56655,6 +58489,29 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
           "staff-quran",
         ],
       },
+      {
+        "courseName": "Tafseer 9–12",
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5,
+        ],
+        "endsAt": 530,
+        "gradeLevel": 9,
+        "id": "section-60",
+        "room": "Room 201",
+        "schoolId": "school-cedar-hill",
+        "startsAt": 480,
+        "studentIds": [
+          "student-demo-10",
+        ],
+        "subject": "tafseer",
+        "teacherIds": [
+          "staff-tafseer",
+        ],
+      },
     ],
   ],
   "me": {
@@ -56670,6 +58527,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "parent",
       ],
       "schoolId": "school-cedar-hill",
+    },
+    "quietHours": {
+      "kind": "off",
     },
     "school": {
       "accentHue": 165,
@@ -56698,9 +58558,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -56805,6 +58673,7 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
             "contributeToMemo",
             "reviewMemo",
             "overseeMessages",
+            "setNoContact",
             "grantCover",
             "managePeople",
             "importGrades",
@@ -56842,6 +58711,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       "schoolId": "school-cedar-hill",
       "title": "Principal",
     },
+    "quietHours": {
+      "kind": "off",
+    },
     "school": {
       "accentHue": 165,
       "billingTool": {
@@ -56869,9 +58741,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -58534,6 +60414,43 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       ],
     },
     {
+      "courseName": "Tafseer 9–12",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+      ],
+      "endsAt": 530,
+      "gradeLevel": 9,
+      "id": "section-60",
+      "room": "Room 201",
+      "schoolId": "school-cedar-hill",
+      "startsAt": 480,
+      "studentIds": [
+        "student-10",
+        "student-13",
+        "student-24",
+        "student-37",
+        "student-39",
+        "student-4",
+        "student-43",
+        "student-44",
+        "student-45",
+        "student-47",
+        "student-49",
+        "student-51",
+        "student-52",
+        "student-9",
+        "student-demo-10",
+      ],
+      "subject": "tafseer",
+      "teacherIds": [
+        "staff-tafseer",
+      ],
+    },
+    {
       "courseName": "Islamic Studies 1",
       "days": [
         1,
@@ -58802,6 +60719,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       ],
       "schoolId": "school-cedar-hill",
     },
+    "quietHours": {
+      "kind": "off",
+    },
     "school": {
       "accentHue": 165,
       "billingTool": {
@@ -58829,9 +60749,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -59282,6 +61210,43 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
           "staff-quran",
         ],
       },
+      {
+        "courseName": "Tafseer 9–12",
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5,
+        ],
+        "endsAt": 530,
+        "gradeLevel": 9,
+        "id": "section-60",
+        "room": "Room 201",
+        "schoolId": "school-cedar-hill",
+        "startsAt": 480,
+        "studentIds": [
+          "student-10",
+          "student-13",
+          "student-24",
+          "student-37",
+          "student-39",
+          "student-4",
+          "student-43",
+          "student-44",
+          "student-45",
+          "student-47",
+          "student-49",
+          "student-51",
+          "student-52",
+          "student-9",
+          "student-demo-10",
+        ],
+        "subject": "tafseer",
+        "teacherIds": [
+          "staff-tafseer",
+        ],
+      },
     ],
   ],
   "me": {
@@ -59299,6 +61264,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "student",
       ],
       "schoolId": "school-cedar-hill",
+    },
+    "quietHours": {
+      "kind": "off",
     },
     "school": {
       "accentHue": 165,
@@ -59327,9 +61295,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -59604,6 +61580,43 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "staff-quran",
       ],
     },
+    {
+      "courseName": "Tafseer 9–12",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+      ],
+      "endsAt": 530,
+      "gradeLevel": 9,
+      "id": "section-60",
+      "room": "Room 201",
+      "schoolId": "school-cedar-hill",
+      "startsAt": 480,
+      "studentIds": [
+        "student-10",
+        "student-13",
+        "student-24",
+        "student-37",
+        "student-39",
+        "student-4",
+        "student-43",
+        "student-44",
+        "student-45",
+        "student-47",
+        "student-49",
+        "student-51",
+        "student-52",
+        "student-9",
+        "student-demo-10",
+      ],
+      "subject": "tafseer",
+      "teacherIds": [
+        "staff-tafseer",
+      ],
+    },
   ],
 }
 `;
@@ -59753,6 +61766,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       ],
       "schoolId": "school-cedar-hill",
     },
+    "quietHours": {
+      "kind": "off",
+    },
     "school": {
       "accentHue": 165,
       "billingTool": {
@@ -59780,9 +61796,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -59974,6 +61998,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       "schoolId": "school-cedar-hill",
       "title": "Math teacher",
     },
+    "quietHours": {
+      "kind": "off",
+    },
     "school": {
       "accentHue": 165,
       "billingTool": {
@@ -60001,9 +62028,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -60794,6 +62829,29 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
           "staff-quran",
         ],
       },
+      {
+        "courseName": "Tafseer 9–12",
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5,
+        ],
+        "endsAt": 530,
+        "gradeLevel": 9,
+        "id": "section-60",
+        "room": "Room 201",
+        "schoolId": "school-cedar-hill",
+        "startsAt": 480,
+        "studentIds": [
+          "student-4",
+        ],
+        "subject": "tafseer",
+        "teacherIds": [
+          "staff-tafseer",
+        ],
+      },
     ],
   ],
   "me": {
@@ -60810,6 +62868,9 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
       ],
       "schoolId": "school-cedar-hill",
       "title": "4th grade teacher",
+    },
+    "quietHours": {
+      "kind": "off",
     },
     "school": {
       "accentHue": 165,
@@ -60838,9 +62899,17 @@ exports[`server on PostgreSQL > me, sections and a roster of the seeded school a
         "ar",
       ],
       "name": "Cedar Hill Academy",
+      "newsDays": 14,
       "print": {
         "confidentialLine": true,
         "paperSize": "letter",
+      },
+      "quietHours": {
+        "kind": "off",
+      },
+      "schoolHours": {
+        "from": "08:00",
+        "to": "15:30",
       },
       "scoreScale": [
         {
@@ -61172,6 +63241,7 @@ exports[`server on PostgreSQL > offers the seeded View as people 1`] = `
           "contributeToMemo",
           "reviewMemo",
           "overseeMessages",
+          "setNoContact",
           "grantCover",
           "managePeople",
           "importGrades",
@@ -61223,6 +63293,7 @@ exports[`server on PostgreSQL > offers the seeded View as people 1`] = `
           "postAllStaff",
           "keepRegister",
           "overseeMessages",
+          "setNoContact",
           "grantCover",
           "managePeople",
           "manageCalendar",
@@ -61406,6 +63477,7 @@ exports[`server on PostgreSQL > quizzes (issue 302) > reads the seeded quizzes, 
   ],
   "shuffle": true,
   "timeLimit": 10,
+  "version": "RGhYgVGmeU1aC-SMdvR4M3MYpNrIQQCtIPkmqSH1-p4",
 }
 `;
 
@@ -61598,6 +63670,7 @@ exports[`server on PostgreSQL > quizzes (issue 302) > reads the seeded quizzes, 
   ],
   "shuffle": true,
   "timeLimit": 10,
+  "version": "RGhYgVGmeU1aC-SMdvR4M3MYpNrIQQCtIPkmqSH1-p4",
 }
 `;
 
@@ -62068,6 +64141,7 @@ exports[`server on PostgreSQL > rubrics (issue 300) > reads the seeded rubrics >
         "title": "Working shown",
       },
     ],
+    "version": "S_-Vtl-Gz9fbOTjxHIGOtSgw9HxHck562YsJRCM4fu0",
   },
 }
 `;
@@ -62316,6 +64390,7 @@ exports[`server on PostgreSQL > rubrics (issue 300) > reads the seeded rubrics >
         "title": "Working shown",
       },
     ],
+    "version": "S_-Vtl-Gz9fbOTjxHIGOtSgw9HxHck562YsJRCM4fu0",
   },
 }
 `;

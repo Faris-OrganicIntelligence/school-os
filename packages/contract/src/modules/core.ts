@@ -11,12 +11,12 @@ import {
   Notice,
   Person,
   PersonId,
-  PrintSettings,
   PushSubscription,
   School,
   Section,
   SectionId,
 } from "../schemas.ts";
+import { NewsDays, PrintSettings, QuietHours, SchoolHours } from "../school-settings.ts";
 
 // A small fixed palette, so every tint has a token that passes contrast in both themes (ADR 0006).
 export const ClassColor = z.enum(["blue", "teal", "green", "amber", "rose", "violet"]);
@@ -208,7 +208,8 @@ export const coreProcedures = {
     })
     .output(
       z.object({
-        person: Person,
+        /** `runsGroup`: they run a group and their roles alone don't show Groups, for the menu. */
+        person: Person.extend({ runsGroup: z.literal(true).optional() }),
         school: School,
         /** A parent's children, or the student themself. Empty for staff. */
         /** `left`: the student no longer attends; past records stay, class pages are closed. */
@@ -221,6 +222,8 @@ export const coreProcedures = {
         singleKeyShortcuts: z.boolean(),
         /** Whether Enter alone sends in Messages and Staff Hub, on a physical keyboard (issue 747). */
         enterToSend: z.boolean(),
+        /** When email and phone notifications wait: their own choice, or the school's start (issue 759). */
+        quietHours: QuietHours,
       }),
     ),
   viewers: api
@@ -257,6 +260,26 @@ export const coreProcedures = {
     })
     .input(z.object({ on: z.boolean() }))
     .output(z.object({ ok: z.boolean() })),
+  setQuietHours: api
+    .route({
+      method: "PUT",
+      path: "/me/quiet-hours",
+      summary:
+        "Choose when the signed-in person's email and phone notifications wait, or turn that off (issue 759)",
+    })
+    .input(QuietHours)
+    .output(z.object({ ok: z.boolean() })),
+  setHours: api
+    .route({
+      method: "PUT",
+      path: "/school/hours",
+      summary:
+        "The school's hours, and the quiet hours of everyone who hasn't chosen their own (issue 759). Needs changeSchoolSettings",
+    })
+    .errors({ FORBIDDEN: {} })
+    // Only what changed, so two people saving at once don't undo each other.
+    .input(z.object({ quietHours: QuietHours, schoolHours: SchoolHours }).partial())
+    .output(z.void()),
   setPrintSettings: api
     .route({
       method: "PUT",
@@ -267,6 +290,16 @@ export const coreProcedures = {
     .errors({ FORBIDDEN: {} })
     // Only the settings that changed, so two people saving at once don't undo each other.
     .input(PrintSettings.partial())
+    .output(z.void()),
+  setNewsDays: api
+    .route({
+      method: "PUT",
+      path: "/school/news-days",
+      summary:
+        "For how many days news stays on Home, unless its sender picked a last day (issue 771). Needs changeSchoolSettings",
+    })
+    .errors({ FORBIDDEN: {} })
+    .input(z.object({ days: NewsDays }))
     .output(z.void()),
   setStaffAlerts: api
     .route({
@@ -291,7 +324,10 @@ export const coreProcedures = {
         roles: z.array(StaffRole),
         grants: z.array(RoleGrant),
         /** Staff groups, with who is in each today. */
-        groups: z.array(StaffGroup.extend({ memberIds: z.array(PersonId) })),
+        /** `version` only on the groups the viewer may change: send it with a save. */
+        groups: z.array(
+          StaffGroup.extend({ memberIds: z.array(PersonId), version: z.string().optional() }),
+        ),
         /** Every class, to limit a role to some of them. */
         sections: z.array(
           Section.pick({ id: true, courseName: true, gradeLevel: true, room: true }),
@@ -347,7 +383,7 @@ export const coreProcedures = {
         "Make a staff group, or change one by its id: who is in it and the roles they get. Needs manageRoles; logged (issue 382)",
     })
     .errors({ FORBIDDEN: {}, NOT_FOUND: {}, BAD_REQUEST: apiErrors.BAD_REQUEST })
-    .input(StaffGroup.partial({ id: true }))
+    .input(StaffGroup.partial({ id: true }).extend({ version: z.string().optional() }))
     .output(StaffGroup),
   deleteGroup: api
     .route({

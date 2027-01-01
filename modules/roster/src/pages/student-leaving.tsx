@@ -3,6 +3,7 @@ import { useId, useRef, useState, type FormEvent, type ReactNode, type Ref } fro
 import { useTranslation } from "react-i18next";
 import {
   errorKind,
+  LastDay,
   LeavingReason,
   type LeavingBooking,
   type LeavingPreview,
@@ -264,7 +265,7 @@ export function Leaving({ student: s, children }: { student: StudentDetail; chil
 }
 
 /** A day the server takes. */
-export const validLastDay = (d: string) => d >= "2000-01-01" && d <= "2100-12-31";
+export const validLastDay = (d: string) => LastDay.safeParse(d).success;
 
 /** The last day and why, for one student or several. */
 export function LeavingFields({

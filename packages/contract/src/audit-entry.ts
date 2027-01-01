@@ -8,6 +8,7 @@ import { FeedSettings, SchoolEventKind } from "./modules/calendar.ts";
 import { SurveyRules } from "./modules/surveys.ts";
 import { ClosedGrades, GradingSettings, ResultStatus } from "./modules/gradebook.ts";
 import { GroupKind, StudentGroup } from "./modules/groups.ts";
+import { ProjectVisibility } from "./projects.ts";
 import { AdminPermission, Audience, PersonId, ProjectStage, Role, SectionId } from "./schemas.ts";
 
 // The core audit log (ADR 0007). It carries records several modules own, so it lives outside
@@ -32,6 +33,8 @@ const ClosedWork = z.object({
 /** A shared event as the audit log keeps it. */
 const SchoolEventRecord = z.object({
   title: z.string(),
+  place: z.string().optional(),
+  note: z.string().optional(),
   kind: SchoolEventKind,
   startsAt: z.string(),
   endsAt: z.string(),
@@ -89,7 +92,19 @@ export const AuditEntry = z.discriminatedUnion("action", [
     from: ProjectStage,
     to: ProjectStage,
   }),
-  AuditBase.extend({ action: z.literal("project.deleted"), title: z.string() }),
+  /** Who can see a project changed (issue 843): all staff, or only the people on it. */
+  AuditBase.extend({
+    action: z.literal("project.visibility"),
+    title: z.string(),
+    from: ProjectVisibility,
+    to: ProjectVisibility,
+  }),
+  AuditBase.extend({
+    action: z.literal("project.deleted"),
+    title: z.string(),
+    /** Set when only the people on it could see it: they, and the Principal, may read its entries. */
+    people: z.array(PersonId).optional(),
+  }),
   /** A group that isn't a class was made or changed (issue 483); `before` is null for a new one. */
   AuditBase.extend({
     action: z.literal("group.saved"),
@@ -97,6 +112,24 @@ export const AuditEntry = z.discriminatedUnion("action", [
     after: StudentGroup,
   }),
   AuditBase.extend({ action: z.literal("group.deleted"), before: StudentGroup }),
+  /** Who was added to and removed from a group (issue 963); the subject is the group. */
+  AuditBase.extend({
+    action: z.literal("group.students"),
+    name: z.string(),
+    added: z.array(PersonId),
+    removed: z.array(PersonId),
+  }),
+  AuditBase.extend({ action: z.literal("group.restored"), after: StudentGroup }),
+  /** One meeting called off, or put back (issue 964); the subject is the group. */
+  AuditBase.extend({
+    action: z.literal("group.calledOff"),
+    name: z.string(),
+    date: z.string(),
+    reason: z.string().optional(),
+  }),
+  AuditBase.extend({ action: z.literal("group.putBack"), name: z.string(), date: z.string() }),
+  /** The school's switch for whether those who run an open group change its students. */
+  AuditBase.extend({ action: z.literal("groupRunners.allowed"), allowed: z.boolean() }),
   /** The school's group kinds changed; the subject is the school. */
   AuditBase.extend({
     action: z.literal("groupKinds.saved"),
@@ -177,6 +210,16 @@ export const AuditEntry = z.discriminatedUnion("action", [
     groupId: Id.optional(),
     reason: z.string().optional(),
   }),
+  /**
+   * A guardian said why their child is away, or changed it; the subject is the student (issue 769).
+   * Staff never read one about their own child from another guardian (access.ts: knowsAbsenceReason).
+   */
+  AuditBase.extend({
+    action: z.literal("absenceReason.given"),
+    date: IsoDate,
+    before: z.string().nullable(),
+    after: z.string(),
+  }),
   /** A hosting operator opened this school's data; the subject is the school (ADR 0007). */
   AuditBase.extend({ action: z.literal("host.accessed"), reason: z.string() }),
   /** Principal or Office opened a thread they are not in; the subject is the thread. */
@@ -204,6 +247,7 @@ export const AuditEntry = z.discriminatedUnion("action", [
     after: SchoolEventRecord,
   }),
   AuditBase.extend({ action: z.literal("calendarEvent.deleted"), before: SchoolEventRecord }),
+  AuditBase.extend({ action: z.literal("calendarEvent.restored"), after: SchoolEventRecord }),
   /** The school's survey rules changed (issue 516); the subject is the school. */
   AuditBase.extend({
     action: z.literal("surveyRules.changed"),
@@ -262,6 +306,16 @@ export const AuditEntry = z.discriminatedUnion("action", [
     action: z.literal("student.leaving"),
     before: IsoDate.nullable(),
     after: IsoDate.nullable(),
+  }),
+  /**
+   * Messages between the school and this guardian about one child were stopped, or allowed again; the
+   * subject is the student (issue 789). Read only by those who may set it (access.ts: knowsNoContact).
+   */
+  AuditBase.extend({
+    action: z.literal("student.noContact"),
+    guardianId: PersonId,
+    on: z.boolean(),
+    reason: z.string(),
   }),
   /** A students-and-families import; the subject is the school. */
   AuditBase.extend({

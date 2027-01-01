@@ -190,7 +190,8 @@ export function StaffOnly({ children }: { children: ReactNode }) {
         <p className="mt-2">{t("denied")}</p>
       </div>
     );
-  if (q.error) return <QueryError className="p-6" kind={errorKind(q.error)} onRetry={q.refetch} />;
+  if (q.error && !q.data)
+    return <QueryError className="p-6" kind={errorKind(q.error)} onRetry={q.refetch} />;
   if (!q.data) return <Loading />;
   return <Provide data={q.data}>{children}</Provide>;
 }
@@ -235,11 +236,14 @@ export function Modal({
   title,
   description,
   close,
+  finalFocus,
   children,
 }: {
   title: string;
   description?: string;
   close: () => void;
+  /** What gets focus after closing, when what opened this is gone by then. */
+  finalFocus?: () => HTMLElement | null;
   children: ReactNode;
 }) {
   const t = useText();
@@ -259,6 +263,7 @@ export function Modal({
           touchSizes,
         )}
         showCloseButton={false}
+        {...(finalFocus && { finalFocus })}
       >
         <DialogHeader className="pe-10 text-start">
           <DialogTitle className="wrap-anywhere">{title}</DialogTitle>

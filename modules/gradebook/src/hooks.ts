@@ -1,7 +1,6 @@
 // The only file in this module that talks to the API (ADR 0002).
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useApi, type ApiCache } from "@school-os/contract/react";
+import { useApi, type ApiCache, readNow } from "@school-os/contract/react";
 import {
   changedVersion,
   type ErrorKind,
@@ -104,20 +103,6 @@ export function useGradingRules(sectionId: string) {
   });
 }
 
-/**
- * Loads the version now stored for an editor whose save was refused, and counts `round` up so the form
- * starts again from it. Kept apart from the query's own state: a refresh in the background must not
- * hold up the form.
- */
-export function useLoadTheirs(refetch: ReturnType<typeof useQuery>["refetch"]) {
-  const [round, setRound] = useState(0);
-  const { mutate, isPending, isError } = useMutation({
-    mutationFn: () => refetch({ throwOnError: true }),
-    onSuccess: () => setRound((n) => n + 1),
-  });
-  return { round, theirs: { load: () => mutate(), pending: isPending, failed: isError } };
-}
-
 /** Saves a class's categories and rules, then refreshes every grade and the lists that offer the categories. */
 export function useSetGradingRules() {
   const api = useApi();
@@ -137,4 +122,12 @@ export function useSetGradingRules() {
       },
     }),
   );
+}
+
+/** The class's rules as stored now. */
+export function useLoadGradingRules(sectionId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return () =>
+    readNow(queryClient, api.gradebook.gradingRules.queryOptions({ input: { sectionId } }));
 }
